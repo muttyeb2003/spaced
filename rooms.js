@@ -1,4 +1,4 @@
-import {roll,celebrate} from './motion.js'
+import {mark,roll,celebrate} from './motion.js'
 import {connect} from './connect.js'
 import {photo} from './photo.js'
 import {workspace} from './workspace.js'
@@ -21,17 +21,17 @@ function sample(){
 export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}){
  const B=(action,i,label='',cls='',title=label||action)=>'<button type="button" data-room="'+action+'" class="'+cls+'" aria-label="'+esc(title)+'">'+(i?icon(i):'')+label+'</button>'
  document.body.insertAdjacentHTML('afterbegin',`
- <header id="roomNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('tips','circle-help','','','Room help')}</nav></header>
+ <header id="roomNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('tips','circle-help','','','Room help')}</nav></header>
  <main id="room">
  <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
- <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
- <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Lighting')}${B('prices','','Budget')}${B('arView','scan','AR view')}</div>
+ <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><span id="planDimensions"></span><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
+ <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walkthrough')}${B('lighting','sun','Lighting')}${B('prices','wallet','Budget')}${B('arView','scan','AR view')}</div>
  <div class="rgrid">
  <article id="board">
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
  <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
- <div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","scan-line","Scan & measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
+ <section id="samples"><div><small>Flooring</small><strong id="floorName"></strong></div><div id="woods"></div></section><div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","scan-line","Scan & measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
  <aside id="panel"><article>
  <div class="row"><h3>Room size</h3>${B('size','pencil','Edit','text')}</div>
@@ -82,6 +82,10 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
 
  list=room.manual||arrange(room,room.mode)
  $('#rtitle h1').textContent=room.name
+ const floors=['Natural oak','Walnut','Porcelain','Smoked oak']
+ $('#planDimensions').textContent=room.size.slice(0,2).map(v=>(v/100).toFixed(2)).join(' × ')+' m'
+ $('#floorName').textContent=floors[room.floor||0]
+ $('#woods').innerHTML=floors.map((label,i)=>'<button type="button" data-room="wood'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+((room.floor||0)===i)+'"><span></span></button>').join('')
  $('#eyebrow').textContent='Room studio   /   '+(room.size[0]*room.size[1]/10000).toFixed(1)+' m²   /   '+room.items.length+' pieces'
  R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back to house':'House')
  R('walk').disabled=!engine
@@ -97,7 +101,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#variants').innerHTML=modes.map((name,i)=>B('layout'+i,['maximize-2','sun','bed-double'][i],name,!room.manual&&room.mode===i?'chosen':'')).join('')
  const [w,d]=room.size,free=(w*d-list.reduce((s,b)=>s+b.w*b.d,0))/10000
  roll($('#roomArea'),(w*d/10000).toFixed(1))
- $('#freeArea').textContent=free.toFixed(1)+' m² free  ·  '+list.length+' of '+room.items.length+' placed'
+ $('#freeArea').textContent=free.toFixed(1)+' m² free'
  const issues=access(room,list).map(b=>room.items.find(t=>t.id===b.id).name)
  const path=home.evaluate(room)
  const missing=room.items.filter(t=>!list.some(b=>b.id===t.id))
@@ -113,7 +117,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('rug').ariaLabel=room.rug?'Remove rug':'Add a rug'
  R('night').innerHTML=icon(room.night?'sun':'moon')
  R('capture').parentNode.hidden=flat
- $('#quickAdd').hidden=false;$('#mapTools').hidden=$('#mapActions').hidden=!flat
+ $('#samples').hidden=flat;$('#quickAdd').hidden=false;$('#mapTools').hidden=$('#mapActions').hidden=!flat
  $('#viewport').classList.toggle('mapOn',flat)
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
@@ -245,6 +249,12 @@ function adjust(action){
  if(a.startsWith('add-'))return edit(null,a.slice(4))
  if(a.startsWith('preview')){dialog.close();flat=false;render();return engine.ar(n,notify)}
  if(/^edit\d+$/.test(a))return edit(n)
+ if(a.startsWith('wood')){
+ change(()=>room.floor=n)
+ if(flat&&engine){flat=false;render()}
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#model').animate([{opacity:.62},{opacity:1}],240)
+ return
+ }
  if(a.startsWith('theme'))return change(()=>room.theme=n)
  if(a.startsWith('style'))return change(()=>room.items.find(t=>t.kind==='bed').style=n)
  if(a.startsWith('layout'))return change(()=>room.mode=n,true)

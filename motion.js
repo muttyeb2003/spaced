@@ -1,11 +1,12 @@
+export const mark='<svg viewBox="0 0 48 48" fill="none" stroke-width="4" stroke-linejoin="miter" aria-hidden="true"><path pathLength="1" stroke="currentColor" d="M4 42V17L24 5L44 17V42H32V24L16 15V42Z"/><path pathLength="1" stroke="#c96840" d="M22 42V26L26 28V42"/></svg>'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 window.opening=()=>{
  if(reduce.matches)return
  const intro=document.createElement('button')
  intro.id='opening'
  intro.ariaLabel='Skip opening'
- intro.innerHTML='<svg viewBox="0 0 100 110" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><path stroke="#c5baff" pathLength="1" d="M8 31 50 8 92 31 92 78 50 101 8 78Z"/><path stroke="#85edda" pathLength="1" d="M8 31 50 54 92 31 M50 54V101 M30 43 71 20"/></svg><strong>Spaced<span>.</span></strong>'
- intro.prepend(landscape());document.body.append(intro)
+ intro.innerHTML=mark+'<strong>Spaced</strong><small>ROOM STUDIO</small>'
+ document.body.append(intro)
  intro.onclick=()=>intro.remove()
  setTimeout(()=>intro.remove(),1320)
 }
@@ -44,37 +45,13 @@ export function celebrate(target){
   particle.textContent='✦'
   particle.className='spark'
   particle.style.left=x+width/2+'px';particle.style.top=y+height/2+'px'
-  particle.style.color=['#ffe6a8','#ccaaff','#85f9e1'][j%3]
+  particle.style.color=['#a8532f','#e9b376','#398571'][j%3]
   document.body.append(particle)
   const angle=j*Math.PI*2/9
   particle.animate([{transform:'scale(.2)'},{transform:'translate('+Math.cos(angle)*32+'px,'+Math.sin(angle)*28+'px) scale(1.1)',offset:.35},{transform:'translate('+Math.cos(angle)*62+'px,'+(Math.sin(angle)*52+10)+'px) scale(0)',opacity:0}],{duration:660,easing:'ease-out'}).onfinish=()=>particle.remove()
  }
 }
-function landscape(){
- const sky=document.createElement('div')
- sky.className='valley';sky.ariaHidden='true'
- let art='<svg viewBox="0 0 400 340" preserveAspectRatio="none">'
- for(let i=1;i<=64;i++){
- const x=(i*137)%400,y=(i*i*47)%270
- art+='<circle cx="'+x+'" cy="'+y+'" r="'+(.45+i%4*.21)+'" fill="#fff9e7" opacity="'+(.3+i%6*.1)+'"/>'
- }
- art+='<path d="M8 134 29 118 49 150 20 178 M361 99 388 120 366 148" fill="none" stroke="#e4d6ff" opacity=".38"/>'
- for(const [x,y] of [[8,134],[29,118],[49,150],[20,178],[361,99],[388,120],[366,148],[70,66],[340,212]]){
- art+='<path transform="translate('+x+' '+y+')" fill="#ffdf96" d="M0-6Q.5-.5 4 0Q.5.5 0 6Q-.5.5-4 0Q-.5-.5 0-6"/>'
- }
- art+='<path fill="#36345d" d="M0 227Q70 243 174 308Q295 245 400 229V340H0"/><path fill="#212042" d="M0 245Q170 258 258 308Q330 249 400 247V340H0"/>'
- for(let i=0;i<=49;i++){
- const x=i*8.3,y=277+32*Math.sin(i/49*Math.PI),h=9+(i*17)%24
- art+='<path fill="#101124" d="M'+x+' '+(y-h)+'l-6 '+(h+6)+'h12Z"/>'
- }
- sky.innerHTML=art+'<path fill="#101124" d="M0 275Q200 341 400 275V340H0"/><path fill="#101124" d="M36 289V266L49 256 62 266V290Z"/><path fill="#ffdc8f" d="M42 269h5v7h-5zm9 0h5v7h-5z"/></svg>'
- return sky
-}
 queueMicrotask(()=>{
- for(const id of ['viewport','visual']){
- const el=document.getElementById(id)
- if(el)el.prepend(landscape())
- }
  const dialog=document.querySelector('dialog')
  if(!dialog)return
  let start

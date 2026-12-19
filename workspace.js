@@ -41,8 +41,11 @@ function saveFile(filename,data,type){
 export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,getSaved,setSaved}){
  const btn=(a,s,c='light')=>'<button type="button" class="'+c+'" data-pro="'+a+'">'+s+'</button>'
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{notify('Storage full or disabled');return false}}
- const prefs={dark:true,...local('prefs2',{})}
- const theme=()=>document.documentElement.classList.toggle('dusk',!!prefs.dark)
+ const prefs={dark:false,...local('prefs2',{})}
+ const theme=()=>{
+ document.documentElement.classList.toggle('dusk',!!prefs.dark)
+ document.querySelector('meta[name=theme-color]').content=prefs.dark?'#202421':'#faf8f3'
+ }
  theme()
  const title=s=>'<div class="sectionTitle">'+s+'</div>'
  const menu=(a,i,s)=>btn(a,'<i data-lucide="'+i+'"></i>'+s,'toolTile')
