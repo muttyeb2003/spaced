@@ -1,3 +1,4 @@
+import {roll,celebrate} from './motion.js'
 import {connect} from './connect.js'
 import {photo} from './photo.js'
 import {workspace} from './workspace.js'
@@ -23,7 +24,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <header id="roomNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('tips','circle-help','','','Room help')}</nav></header>
  <main id="room">
  <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
- <div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
+ <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
  <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Lighting')}${B('prices','','Budget')}${B('arView','scan','AR view')}</div>
  <div class="rgrid">
  <article id="board">
@@ -40,7 +41,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <article id="finish"><div class="row"><h3>Room style</h3><span id="paletteName"></span></div><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</article>
  <article><div class="row"><h3 id="nitems"></h3>${B('empty','plus','New room','text')}</div><div id="rlist"></div></article>
  </aside></div></main>`)
- let circle=false,room=sample(),list=[],history=[],flat=location.hash!=='#3d',selected=null,snap=true,engine,saved=[],started=false
+ let circle=false,room=sample(),list=[],history=[],flat=location.hash==='#floor'||(location.hash!=='#3d'&&!matchMedia('(max-width:860px)').matches),selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
  const home=homeEditor({$,esc,dialog,modal,notify,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
@@ -95,6 +96,8 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#rlist').innerHTML=room.items.map(t=>B('edit'+t.id,catalog[t.kind][4],'<span>'+esc(t.name)+'<small>'+t.size.join(' × ')+' cm</small></span>'+(list.some(b=>b.id===t.id)?icon('pencil'):'<em class="warn">Unplaced</em>'),'ritem',t.name)).join('')||'<p>Add a bed, table or chair to try a layout.</p>'
  $('#variants').innerHTML=modes.map((name,i)=>B('layout'+i,['maximize-2','sun','bed-double'][i],name,!room.manual&&room.mode===i?'chosen':'')).join('')
  const [w,d]=room.size,free=(w*d-list.reduce((s,b)=>s+b.w*b.d,0))/10000
+ roll($('#roomArea'),(w*d/10000).toFixed(1))
+ $('#freeArea').textContent=free.toFixed(1)+' m² free  ·  '+list.length+' of '+room.items.length+' placed'
  const issues=access(room,list).map(b=>room.items.find(t=>t.id===b.id).name)
  const path=home.evaluate(room)
  const missing=room.items.filter(t=>!list.some(b=>b.id===t.id))
@@ -110,7 +113,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('rug').ariaLabel=room.rug?'Remove rug':'Add a rug'
  R('night').innerHTML=icon(room.night?'sun':'moon')
  R('capture').parentNode.hidden=flat
- $('#quickAdd').hidden=true;$('#mapTools').hidden=$('#mapActions').hidden=!flat
+ $('#quickAdd').hidden=false;$('#mapTools').hidden=$('#mapActions').hidden=!flat
  $('#viewport').classList.toggle('mapOn',flat)
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
@@ -222,7 +225,7 @@ function adjust(action){
  function saveRoom(){
  try{
  const copy=[structuredClone(room),...saved.filter(r=>r.name!==room.name)]
- localStorage.spacedRooms=JSON.stringify(copy);saved=copy;notify('Room saved in this browser')
+ localStorage.spacedRooms=JSON.stringify(copy);saved=copy;celebrate(R('saveRoom'));notify('Room saved in this browser')
  }catch{notify('Browser storage unavailable')}
  }
  // Some touch browsers suppress the synthetic click following a floor drag.
@@ -316,4 +319,7 @@ function adjust(action){
  })
  window.addEventListener('hashchange',()=>switchMode(location.hash==='#packing'))
  switchMode(location.hash==='#packing')
+ const mobile=matchMedia('(max-width:860px)')
+ const tabs=()=>mobile.matches?$('#mapActions').after($('#studioTabs')):$('#workbench').before($('#studioTabs'))
+ tabs();mobile.addEventListener('change',tabs)
 }

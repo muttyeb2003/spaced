@@ -1,0 +1,132 @@
+#areaReadout,#packReadout,.grip{display:none}
+.valley{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}
+.valley svg{width:100%;height:100%;display:block}
+.dusk :is(#viewport:not(.mapOn),#visual)>.valley,#opening>.valley{display:block}
+#opening .valley svg{width:100%;height:100%;filter:none}
+#opening .valley path{animation:none;stroke-dasharray:none}
+#opening>strong,#opening>svg{position:relative}
+#opening{background:radial-gradient(ellipse at 50% 66%,#645687,#303663 38%,#101124 78%)}
+.spark{pointer-events:none;position:fixed;z-index:12000;font-size:15px}
+.dusk #room #viewport:not(.mapOn),.dusk #visual{background:radial-gradient(ellipse at 50% 76%,#b37e96 0%,#524e97 37%,#282e60 67%,#161932 100%)}
+.dusk #room #viewport.night{background:radial-gradient(ellipse at 50% 62%,#655692,#262456 50%,#11132c)}
+.dusk #visual #scene small,.dusk #visual #hint{color:#f7f4ff;background:#18182fd9;border:1px solid #d0b8ff42;padding:5px 9px;border-radius:10px}
+.dusk #visual .toolbar button,.dusk #visual .zooms button,.dusk #visual .switch{color:#f4f1ff;background:#1e213f;border-color:#ffffff20}
+.dusk #visual .toolbar .active{background:#c2b7ff;color:#161736}
+.dusk #visual #steps button,.dusk #visual #steps small{color:#fafaff}
+.dusk #clearance,.dusk #clearance.tight{background:#23264a;color:#d3ccff;padding:12px 16px}
+.dusk #clearance.tight{color:#ffe5a7;background:#322941}
+.dusk #stats{background:#191c35}
+.dusk #stats strong,.dusk #stats span{color:#fff}
+.dusk #packingNav,.dusk #roomNav{background:#101124;border:0}
+.dusk #roomNav nav strong b,.dusk #packingNav nav strong b{background:transparent;color:#c9bbff;width:26px;height:32px;margin-right:5px;transform:rotate(-9deg)}
+.dusk nav strong b svg{width:25px;height:25px}
+.dusk #roomNav nav button,.dusk #packingNav nav button{color:#ede9ff;background:transparent;border:0}
+.dusk #roomNav nav button[data-room=library],.dusk #packingNav nav button[data-a=plans]{background:#ffffff0c;border:1px solid #ffffff16;border-radius:18px}
+.dusk #room #workbench button{color:#d3caff;background:transparent;font-weight:650}
+.dusk #room #workbench button:first-child::before{display:none}
+.dusk #room #workbench button:active{color:#fff;background:#8175bf44}
+.dusk #room #workbench{background:#101124f5}
+.dusk .catalog button,.dusk .hub .toolTile{border:1px solid #ffffff12;border-radius:18px;background:linear-gradient(130deg,#282b4c,#20223e)!important;color:#f4f1ff}
+.dusk :is(.catalog button,.ritem)>svg:first-child,.dusk .toolTile svg{color:#c8beff;background:transparent}
+.dusk .toolTile:nth-child(3n+2) svg{color:#8de8d8}
+.dusk .toolTile:nth-child(3n+3) svg{color:#ffd495}
+.dusk #room #panel article,.dusk #packing aside article,.dusk dialog{border-color:#343752;background:linear-gradient(145deg,#202341,#181b34)}
+.dusk #room .ritem,.dusk #packing .entry{border-color:#ffffff13}
+.dusk #packing .entry,.dusk #packing #container{color:white}
+.dusk #room .text,.dusk #packing .text,.dusk dialog .text{color:#bdb4ff}
+.dusk .hub .projectHero{background:radial-gradient(ellipse at 90% 110%,#695c98,#383565 60%,#2c2e54)}
+.dusk dialog button.primary,.dusk #packing .primary,.dusk #room #quickAdd .dark{background:linear-gradient(110deg,#d2caff,#b4a8ff);color:#13152b;box-shadow:0 6px 24px #8a74f31a}
+.dusk #room #doorsBar{border:1px solid #353852;border-radius:18px;background:#1d203b}
+.dusk #room #doorsBar button:last-child{background:#36365b;color:#dfd8ff;border-radius:13px}
+.dusk #toast{background:#d7ceff;color:#181532;box-shadow:0 8px 30px #08062266}
+#areaReadout strong span,#packReadout strong span{display:inline-block}
+@media(prefers-reduced-motion:no-preference){
+.valley circle:nth-child(3n){animation:glimmer 3s infinite alternate}
+.valley circle:nth-child(4n){animation:glimmer 4s -2s infinite alternate}
+#opening>svg{animation:floatIn .82s both}
+#toast:not([hidden]){animation:lift .26s both}
+#room:not([hidden]) #areaReadout,#packing:not([hidden]) #packReadout,#stats>div,#doorsBar:not([hidden]),#quickAdd:not([hidden]){animation:lift .34s ease-out both}
+#stats>div:nth-child(2),#quickAdd:not([hidden]){animation-delay:.07s}
+#stats>div:nth-child(3){animation-delay:.14s}
+#room #model:not([hidden]),#packing:not([hidden]) #scene{animation:floatIn .56s cubic-bezier(.21,.95,.4,1) both}
+.catalog button,.ritem,.entry{animation:lift .24s both}
+:is(.catalog button,.entry,.ritem):nth-child(n+3){animation-delay:.06s}
+:is(.catalog button,.entry,.ritem):nth-child(n+5){animation-delay:.12s}
+#statusImage:not(:empty):has(+ #matches:empty){animation:glimmer 1.8s infinite alternate}
+}
+@keyframes glimmer{from{opacity:.45}to{opacity:1}}
+@keyframes floatIn{from{opacity:0;transform:translateY(16px) scale(.92)}70%{opacity:1;transform:translateY(-3px) scale(1.008)}to{transform:none}}
+@media(max-width:860px){
+.grip{display:grid;place-items:center;height:28px;margin:-10px auto 0;touch-action:none;cursor:grab;width:100%}
+.grip:after{content:"";width:42px;height:4px;background:#999aba88;border-radius:4px}
+dialog::before{display:none}
+dialog input:not([type=radio],[type=checkbox]),dialog select{font-size:16px!important}
+dialog[open]{scroll-padding-bottom:40px;overscroll-behavior:contain}
+.dusk body.roomMode,.dusk body{background:#101124}
+#areaReadout,#packReadout{display:block;text-align:center;font-size:24px;line-height:1.1;margin:0 auto 9px}
+#areaReadout strong,#packReadout strong{font-size:clamp(40px,6svh,54px);letter-spacing:-2px;font-weight:750;font-variant-numeric:tabular-nums}
+#areaReadout small,#packReadout small{display:block;font-weight:700;font-size:13px;line-height:1.5;margin-top:4px}
+.dusk :is(#areaReadout,#packReadout) small{color:#89e8da}
+#eyebrow{display:none}
+#rtitle{position:relative;justify-content:center;margin:2px 0 0;min-height:40px}
+#rtitle h1{font-size:16px;letter-spacing:-.3px;line-height:1.3;text-align:center;overflow-wrap:anywhere;white-space:normal}
+#rtitle>div:first-child{max-width:68%;gap:1px}
+#rtitle>div:last-child{display:contents}
+#rtitle [data-room=saveRoom],#rtitle [data-room=back]{position:absolute;right:4px;top:0;font-size:0;gap:0;padding:10px;width:42px;height:42px;border-radius:50%}
+#rtitle [data-room=back]{left:4px;right:auto}
+#rtitle button svg{width:18px;height:18px}
+.dusk #rtitle [data-room=saveRoom]{background:#292849;color:#d5ceff;border:1px solid #454263}
+#room #viewport:not(.mapOn),#packing #visual:not(.full){height:clamp(330px,43svh,530px)}
+.dusk #room #viewport:not(.mapOn),.dusk #packing #visual{background:radial-gradient(ellipse at 50% 85%,#c98c9d 0%,#5c539a 32%,#2b3067 59%,#101124 85%)}
+.dusk #room #viewport.night{background:radial-gradient(ellipse at 50% 70%,#685993,#22254f 54%,#101124 77%)}
+.dusk #room #board,.dusk #packing .stage{border:none;overflow:visible;background:none;box-shadow:none}
+.dusk #room #viewport:not(.mapOn),.dusk #packing #visual:not(.full){margin-inline:-10px}
+#room #viewport.mapOn{border-radius:22px;margin-bottom:12px}
+#room #model{inset:41px 4px 26px}
+#room .rtools{inset:0 14px auto}
+#room .mapOn .rtools{inset:8px 6px auto}
+.dusk #room .rtools>div{border:1px solid #ffffff12;border-radius:16px;background:#1f223e}
+#room .rtools button{border-radius:12px;min-height:35px}
+#room #rhint{bottom:9px;font-size:11px}
+#room #doorsBar{padding:6px 10px}
+#room #quickAdd{padding:12px 0 3px;gap:9px}
+#room #quickAdd button{min-height:52px;border-radius:16px;font-size:14px}
+.dusk #room #quickAdd .primary{background:#252746;color:#ddd7ff;border:1px solid #424363}
+#room #studioTabs{padding:6px 0 3px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#room #studioTabs button{flex-direction:column;gap:5px;min-height:60px;font-size:11px}
+#room #studioTabs button svg{display:block;width:19px;height:19px}
+#room #workbench{border-radius:0;padding-top:8px}
+#room #workbench button{gap:6px}
+#room #variants{padding:6px 0}
+#room #report{text-align:center}
+#packingNav nav{height:60px;padding-top:env(safe-area-inset-top)}
+#packing .heading{margin:3px 0 8px}
+#packing .heading h1{font-size:17px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+#packing .heading .dark{font-size:0;gap:0}
+#packing #stats{border-radius:0 0 20px 20px}
+#packing #clearance{border-radius:16px 16px 0 0}
+#packing .toolbar{inset:6px 15px auto}
+#packing #status{left:16px}
+#packing .zooms{right:16px}
+#packing .toolbar button,#packing .zooms button{min-width:38px;min-height:38px}
+}
+@media(min-width:861px){#room #quickAdd{display:none}}
+@media(max-width:365px){#room #rhint{font-size:9px}#room .rtools button{gap:2px;padding:6px}#room #quickAdd button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){[data-pro=replay]{display:none!important}}
+@media(max-width:860px){
+#room #model{inset:55px 4px 26px}
+.dusk #packing #visual:not(.full){margin-inline:0}
+#packing .stage{min-width:0}
+#packingNav nav{min-width:0}
+}
+.dusk #packing #clearance{color:#e6e2ff}
+.dusk #packing #clearance.tight{color:#ffe5a7}
+.dusk #room #viewport.night:not(.mapOn){background:radial-gradient(ellipse at 50% 70%,#685993,#22254f 54%,#101124 77%)}
+.dusk #roomNav,.dusk #packingNav{background:#101124!important}
+.dusk #room #mapActions button:not(:disabled){background:#353558;color:#edeaff}
+.dusk #room #report .pathGood{color:#12332d}
+.dusk #packing #visual #steps{background:#242644;border:1px solid #555a83}
+.dusk #packing #visual #steps button{color:white;background:#38365c}
+.dusk #roomNav nav button[data-room=tips]{border-radius:50%}
+.dusk .hub .toolTile:active{filter:brightness(1.25)}
+@media(min-width:861px){.dusk #room #viewport:not(.mapOn){background:radial-gradient(ellipse at 50% 70%,#a581a5,#4d4888 35%,#171934 78%)}}

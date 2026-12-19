@@ -9,7 +9,7 @@ try{
  p.on('pageerror',e=>errors.push(e.message))
  const tap=a=>p.locator('[data-room="'+a+'"]').tap()
  await p.goto(process.argv[2]||pathToFileURL('index.html').href)
- await tap('toggleDoor');await p.waitForTimeout(700)
+ await tap('floor');await tap('toggleDoor');await p.waitForTimeout(700)
  assert.equal(await p.getAttribute('#doorLine','transform'),'rotate(-90)')
  await tap('orbit');await p.waitForTimeout(800)
  await p.screenshot({path:'../opened.png'})

@@ -1,4 +1,4 @@
-import './motion.js'
+import {roll,celebrate} from './motion.js'
 import {vehicleForm} from './vehicles.js'
 import {rooms} from './rooms.js'
 import {setupMeasure} from './measure.js'
@@ -25,7 +25,7 @@ try{const saved=JSON.parse(localStorage.spaced||'[]');if(Array.isArray(saved))st
 document.body.innerHTML=`
 <header id="packingNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','My plans')}${btn('help','circle-help','Help')}</nav></header>
 <main id="packing"><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
-<div class="layout">
+<div id="packReadout"><div><strong id="usedVolume"></strong>%</div><small id="packedCount"></small></div><div class="layout">
 <aside><article><div class="row"><h3>Container</h3>${btn('space','pencil','Edit','text')}</div><button id="container" data-a="space"></button>${btn('space','car-front','Find or scan a car boot','text')}</article>
 <article class="items"><button data-room="moving" class="light">Moving checklist & QR labels</button>${btn('manifest','layers','Passenger list','text')}<div class="row"><h3>Items <em id="count"></em></h3>${btn('add','plus','Add item','text')}</div><div id="list"></div>
 ${btn('optimize','boxes','Optimize packing','primary')}</article></aside>
@@ -64,6 +64,7 @@ function update(reset=false){
  }
  $('#clearance').classList.toggle('tight',!!tight.length||!!(plan.limit&&unknown))
  const fit=packed.length,all=plan.items.length,used=packed.reduce((s,t)=>s+vol(t.d),0),capacity=vol(plan.space),percent=Math.round(used/capacity*100)
+ roll($('#usedVolume'),String(percent));$('#packedCount').textContent=fit+' of '+all+' packed · '+((capacity-used)/1000).toFixed(1)+' L free'
  $('#title').textContent=plan.name
  $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box','car-front'][plan.type])}</b><div>${esc(plan.vehicle||types[plan.type])}<small>${plan.space.join(' × ')} cm</small></div>${icon('chevron-right')}`
  $('#count').textContent=all
@@ -137,7 +138,7 @@ document.addEventListener('click',e=>{
  case 'close':dialog.close();break
  case 'save':
  let copy=[structuredClone(plan),...store.filter(t=>t.name!==plan.name)]
- try{localStorage.spaced=JSON.stringify(copy);store=copy;notify('Saved on this device')}catch{notify('Storage unavailable in this browser')}break
+ try{localStorage.spaced=JSON.stringify(copy);store=copy;celebrate(document.querySelector('[data-a=save]'));notify('Saved on this device')}catch{notify('Storage unavailable in this browser')}break
  case 'plans':modal('My plans','<p>Saved in this browser. Saving the same name replaces that plan.</p>'+store.map((t,i)=>btn('load'+i,'folder-open',esc(t.name),'light')).join('')+btn('example','luggage','Load weekend example','light'));break
  case 'example':plan=demo();dialog.close();update(true);break
  case 'rename':case 'new':modal(a==='new'?'New plan':'Rename plan',nameField(a==='new'?'':plan.name)+(a==='new'?'<p>Save your current plan first to keep it.</p>':''),f=>{if(a==='new')plan={...demo(),items:[]};plan.name=f.get('name').trim();update(true)});break
@@ -202,3 +203,4 @@ function moveBox(id){
 if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline setup unavailable. Keep this tab open.'))
 }
+
