@@ -4,7 +4,7 @@ Open index.html to start in Rooms. Use Packing for the original luggage planner.
 
 ## Arrange a room
 
-Edit room size or create a new empty room from Rooms. Use the furniture catalogue to add up to 16 pieces. Enter dimensions or use guided AR where supported. Save before switching rooms. Names identify saved rooms. All storage stays in the current browser.
+Edit room size or create a new empty room from Rooms. Use the furniture catalogue to add up to 16 pieces. Enter dimensions or use guided AR where supported. Save before switching rooms. Names identify saved rooms. Storage defaults to this browser. Explicit sharing and file linking can transfer designs.
 
 Open floor favours wall and corner placement. Window desk prioritizes a work surface near the fixed window. Bed access prioritizes side space. The search tests a limited set of positions and orders. Suggestions can coincide and are not guaranteed optimal. The entry square is reserved. Free area counts all floor without furniture, including the entry. The clearance hint checks the central part of bed sides and the front of selected furniture. It does not test paths, door swings or building rules.
 
@@ -69,3 +69,11 @@ Use Projects → Shopping to compare two sets of manual prices. Moving includes 
 Projects → Settings toggles the dark interface and optional haptics on supported devices. Projects → Design challenges checks badges on this device. The gallery, recovery, prices and moving lists are browser-local. There is no account service, payment collection, public social feed or cross-device synchronization.
 
 Run node check-projects.js to exercise room file transfer, two-browser review, moving labels, quote comparison, floor changes, styles and the roof box preset.
+
+## Mobile studio
+
+Use Projects for Photo scan, Blueprint and Live sync. The opening can be replayed in Settings. Reduced motion skips the opening. Use HTTPS or localhost for the detector. Deploy the entire detector folder alongside index.html. The detector runs on demand and needs internet for the initial model download. Pictures remain on the device. Review the predicted category and enter measured dimensions. Blueprint estimates one rectangular room from an upright image and known width.
+
+Live sync exchanges one room using WebRTC data channels. Save both designs first, exchange invite and reply privately, and take turns editing. Keep both tabs open. Disconnect with the status button. Changing rooms stops sync. The optional Google STUN setting assists connection discovery. Restrictive networks may require sharing a snapshot instead. Supported desktop browsers can link a JSON file in a cloud-synced folder. Use only one writer. Folder sync depends on your provider. No hosted account storage is included.
+
+Run node check-live.js in a network environment with local device discovery. Run node check-file.js for simulated file conflict tests. Set TEST_PHOTO to a local real furniture photo for node check-vision.js. The detector weights are bundled, and npm run build regenerates the browser scripts.

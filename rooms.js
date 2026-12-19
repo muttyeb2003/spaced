@@ -1,3 +1,5 @@
+import {connect} from './connect.js'
+import {photo} from './photo.js'
 import {workspace} from './workspace.js'
 import {finishesPanel} from './finishes.js'
 import {homeEditor} from './house.js'
@@ -20,15 +22,15 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  document.body.insertAdjacentHTML('afterbegin',`
  <header id="roomNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('tips','circle-help','','','Room help')}</nav></header>
  <main id="room">
- <section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
+ <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
  <div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
- <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Light & style')}${B('prices','','Budget')}${B('arView','scan','View in AR')}</div>
+ <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Lighting')}${B('prices','','Budget')}${B('arView','scan','AR view')}</div>
  <div class="rgrid">
  <article id="board">
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
  <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
- <div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
+ <div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","scan-line","Scan & measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
  <aside id="panel"><article>
  <div class="row"><h3>Room size</h3>${B('size','pencil','Edit','text')}</div>
@@ -43,6 +45,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
  const home=homeEditor({$,esc,dialog,modal,notify,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
  const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
+ const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
  function switchMode(pack){
  stop()
  $('#packing').hidden=$('#packingNav').hidden=!pack
@@ -78,6 +81,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
 
  list=room.manual||arrange(room,room.mode)
  $('#rtitle h1').textContent=room.name
+ $('#eyebrow').textContent='Room studio   /   '+(room.size[0]*room.size[1]/10000).toFixed(1)+' m²   /   '+room.items.length+' pieces'
  R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back to house':'House')
  R('walk').disabled=!engine
  R('arView').disabled=!engine
@@ -106,7 +110,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('rug').ariaLabel=room.rug?'Remove rug':'Add a rug'
  R('night').innerHTML=icon(room.night?'sun':'moon')
  R('capture').parentNode.hidden=flat
- $('#mapTools').hidden=$('#mapActions').hidden=!flat
+ $('#quickAdd').hidden=true;$('#mapTools').hidden=$('#mapActions').hidden=!flat
  $('#viewport').classList.toggle('mapOn',flat)
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
@@ -135,6 +139,7 @@ function floor(path=home.evaluate(room)){
  const hint=$('#rhint')
  function info(b){
  const piece=room.items.find(t=>t.id===b?.id)
+ $('#mapActions').hidden=!piece;$('#quickAdd').hidden=!!piece
  $('#mapSelection').textContent=piece?piece.name+' · '+b.w+' × '+b.d+' cm':'Select furniture'
  for(const a of ['rotateMap','position','editMap'])R(a).disabled=!piece
  hint.textContent=piece?'Left '+b.x+' · Top '+b.z+' · Right '+(W-b.x-b.w)+' · Bottom '+(D-b.z-b.d)+' cm':'25 cm grid · Tap to select · Drag to move'
@@ -196,7 +201,7 @@ function adjust(action){
  },newRoom?'Create room':'Update room')
  }
  function choose(scan=false){
- modal(scan?'Measure in AR':'Add furniture',(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search furniture" aria-label="Search furniture"><div class="catalog">'+Object.entries(catalog).map(([k,[name,,,,i]])=>B('add-'+k,i,name,'light')).join('')+'</div>')
+ modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search furniture" aria-label="Search furniture"><div class="catalog">'+Object.entries(catalog).map(([k,[name,,,,i]])=>B('add-'+k,i,name,'light')).join('')+'</div>')
  $('#findPieces').oninput=e=>dialog.querySelectorAll('.catalog button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
  }
  function edit(id,kind){
@@ -244,6 +249,8 @@ function adjust(action){
  if(a.startsWith('loadRoom')){dialog.close();return change(()=>room=structuredClone(saved[n]))}
  switch(a){
  case 'home':case 'pack':location.hash=a==='pack'?'packing':'rooms';switchMode(a==='pack');break
+ case 'sync':sync.open();break
+ case 'photo':case 'blueprint':photo(a==='blueprint',{modal,dialog,edit,size,B});break
  case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
  case 'housePlan':home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break
@@ -273,8 +280,8 @@ function adjust(action){
  animate(start);break}
  case 'size':size();break
  case 'empty':size(true);break
- case 'scan':choose(true);break
- case 'catalog':choose();break
+ case 'quickScan':case 'scan':choose(true);break
+ case 'quickPiece':case 'catalog':choose();break
  case 'back':if(history.length){room=history.pop();try{localStorage.spacedDraft=JSON.stringify(room)}catch{}render()}break
  case 'orbit':case 'floor':flat=a==='floor';render();break
  case 'night':change(()=>room.night=!room.night);break

@@ -1,3 +1,4 @@
+import './motion.js'
 import {vehicleForm} from './vehicles.js'
 import {rooms} from './rooms.js'
 import {setupMeasure} from './measure.js'
@@ -80,7 +81,7 @@ function modal(title,content,submit,ok='Done'){
  if(dialog.querySelector('#toast'))document.body.append($('#toast'))
  dialog.innerHTML='<form><div class="row"><h2>'+title+'</h2>'+btn('close','x')+'</div>'+content+(submit?'<button class="primary">'+ok+'</button>':'')+'</form>'
  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(new FormData(e.target))!==false)dialog.close()}
- setupMeasure(dialog);icons();if(!dialog.open)dialog.showModal()
+ setupMeasure(dialog);icons();dialog.scrollTop=0;if(!dialog.open)dialog.showModal()
 }
 function nameField(n){return '<label>Name<input name="name" required maxlength="36" pattern=".*\\S.*" value="'+esc(n)+'"></label>'}
 function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Mark corners or measure one edge. Images stay on this device.</small>'}

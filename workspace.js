@@ -41,7 +41,7 @@ function saveFile(filename,data,type){
 export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,getSaved,setSaved}){
  const btn=(a,s,c='light')=>'<button type="button" class="'+c+'" data-pro="'+a+'">'+s+'</button>'
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{notify('Storage full or disabled');return false}}
- const prefs=local('prefs2',{})
+ const prefs={dark:true,...local('prefs2',{})}
  const theme=()=>document.documentElement.classList.toggle('dusk',!!prefs.dark)
  theme()
  const title=s=>'<div class="sectionTitle">'+s+'</div>'
@@ -54,7 +54,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  function dashboard(){
  const r=get(),saved=getSaved(),draft=local('spacedDraft',null)
  show('Projects',`<div class="projectHero"><div><small>IN THE EDITOR</small><h3>${esc(r.name)}</h3><span>${(r.size[0]*r.size[1]/10000).toFixed(1)} m² · ${r.items.length} pieces</span></div>${btn('resume','Continue')}</div>
- <div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','circle-help','Settings')}</div>
+ <div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','circle-help','Settings')}${B('photo','camera','Photo scan','toolTile')}${B('blueprint','grid-2x2','Blueprint','toolTile')}${B('sync','refresh-cw','Live sync','toolTile')}</div>
  ${draft?btn('recover','Recover last edit · '+esc(draft.name)):''}
  ${btn('challenge','Design challenges & badges')}
  ${title('My rooms · '+saved.length)}<div class="pair">${B('empty','plus','New room','dark')}${btn('copy','Save a copy')}</div>
@@ -92,7 +92,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  }
  function shopping(){
  const r=get(),prices=local('suppliers2',{})
- show('Shopping list','<p>Compare your Budget prices against a second quote. Enter prices in PKR.</p>'+r.items.map((t,i)=>'<label>'+esc(t.name)+' · '+(t.cost==null?'No first price':currency(t.cost))+'<input data-quote="'+i+'" type="number" min="0" max="999999999" placeholder="Alternative price" value="'+(prices[r.name+':'+t.id]??'')+'"></label>').join('')+'<div id="shopTotal" class="good"></div>'+btn('csv','Export list and prices'))
+ show('Shopping list','<p>Compare your Budget prices against a second quote. Search stores by category. Enter prices in PKR manually.</p>'+r.items.map((t,i)=>'<label>'+esc(t.name)+' · '+(t.cost==null?'No first price':currency(t.cost))+'<span class="stores">'+[['IKEA','https://www.ikea.com/us/en/search/?q='],['Daraz','https://www.daraz.pk/catalog/?q=']].map(([label,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+encodeURIComponent(catalog[t.kind][0])+'">'+label+' ↗</a>').join('')+'</span><input data-quote="'+i+'" type="number" min="0" max="999999999" placeholder="Alternative price" value="'+(prices[r.name+':'+t.id]??'')+'"></label>').join('')+'<div id="shopTotal" class="good"></div>'+btn('csv','Export list and prices'))
  const update=()=>{
  let total=0,missing=0
  const lines=[['Piece','Width','Depth','Height','Price PKR','Alternative PKR']]
@@ -111,7 +111,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  }
  function share(){
  const r=get()
- show('Share a copy','<p>Send an editable snapshot. Changes stay separate. The file includes room and furniture names and prices. It does not include other projects.</p>'+report(r)+btn('invite','Create review link','primary')+btn('backup','Download room file')+btn('send','Share via phone')+'<details><summary>Proposal details</summary><label>Business name<input id="brand" maxlength="60"></label><label>Prepared for<input id="client" maxlength="60"></label><label>Delivery and installation (PKR)<input id="delivery" type="number" min="0" max="99999999" value="0"></label><small>Only included in your printout.</small></details>'+btn('print','Print or save PDF')+'<small>Open files in Projects → Import a room.</small>')
+ show('Share a copy','<p>Send an editable snapshot. Changes stay separate. The file includes room and furniture names and prices. It does not include other projects.</p>'+report(r)+B('sync','refresh-cw','Sync & collaborate','light')+btn('invite','Create review link','primary')+btn('backup','Download room file')+btn('send','Share via phone')+'<details><summary>Proposal details</summary><label>Business name<input id="brand" maxlength="60"></label><label>Prepared for<input id="client" maxlength="60"></label><label>Delivery and installation (PKR)<input id="delivery" type="number" min="0" max="99999999" value="0"></label><small>Only included in your printout.</small></details>'+btn('print','Print or save PDF')+'<small>Open files in Projects → Import a room.</small>')
  const data=JSON.stringify(r),file=new File([data],'Spaced-room.json',{type:'application/json'})
  dialog.querySelector('[data-pro=backup]').onclick=()=>saveFile(file.name,data,file.type)
  dialog.querySelector('[data-pro=send]').onclick=async()=>{
@@ -204,9 +204,10 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  case 'moving':moving();break
  case 'shop':shopping();break
  case 'setup':
- show('Your workspace','<label><input id="nightUi" type="checkbox" '+(prefs.dark?'checked':'')+'> Dark interface</label><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback on supported phones</label><p>1. Set room size, then add furniture.</p><p>2. Tap a piece to turn it or enter a position. Check 3D and Walk before moving real furniture.</p><p>3. Save a version, then try Compare. Share exports a portable copy.</p><p>Check accessibility and fit against real measurements. Everything in this preview is free.</p>'+btn('projects','Projects'))
+ show('Your workspace',btn('replay','Replay opening')+'<label><input id="nightUi" type="checkbox" '+(prefs.dark?'checked':'')+'> Dark interface</label><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback on supported phones</label><p>1. Set room size, then add furniture.</p><p>2. Tap a piece to turn it or enter a position. Check 3D and Walk before moving real furniture.</p><p>3. Save a version, then try Compare. Share exports a portable copy.</p><p>Check accessibility and fit against real measurements. Everything in this preview is free.</p>'+btn('projects','Projects'))
  for(const [id,key] of [['nightUi','dark'],['buzz','buzz']])dialog.querySelector('#'+id).onchange=e=>{prefs[key]=e.target.checked;theme();put('prefs2',prefs)}
  break
+ case 'replay':dialog.close();window.opening();break
  case 'invite':reviewLink();break
  case 'challenge':challenge();break
  case 'projects':dashboard();break

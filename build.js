@@ -2,7 +2,7 @@ import {build} from 'esbuild'
 import fs from 'node:fs'
 const js=(await build({entryPoints:['app.js'],bundle:true,write:false,minify:true,format:'iife'})).outputFiles[0].text
 const font=fs.readFileSync('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2').toString('base64')
-fs.writeFileSync('index.html',`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Spaced — Room & packing planner</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#192c39"><script>if(location.protocol.startsWith('http')){const link=document.createElement('link');link.rel='manifest';link.href='./manifest.webmanifest';document.head.append(link)}</script><style>@font-face{font-family:M;src:url(data:font/woff2;base64,${font})} ${fs.readFileSync('style.css')} ${fs.readFileSync('rooms.css')}</style><body><script>${js.replaceAll('</script','<\\/script')}</script></body></html>`)
+fs.writeFileSync('index.html',`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Spaced — Room & packing planner</title><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101124"><script>if(location.protocol.startsWith('http')){const link=document.createElement('link');link.rel='manifest';link.href='./manifest.webmanifest';document.head.append(link)}</script><style>@font-face{font-family:M;src:url(data:font/woff2;base64,${font})} ${fs.readFileSync('style.css')} ${fs.readFileSync('rooms.css')}</style><body><script>${js.replaceAll('</script','<\\/script')}</script></body></html>`)
 import {createHash} from 'node:crypto'
 const assets=['index.html','manifest.webmanifest','icon-192.png','icon-512.png']
 const hash=createHash('sha256')
@@ -10,3 +10,4 @@ for(const file of assets)hash.update(fs.readFileSync(file))
 fs.writeFileSync('sw.js',`const version='${hash.digest('hex').slice(0,16)}'
 const files=${JSON.stringify(assets)}
 `+fs.readFileSync('worker.js','utf8'))
+await build({entryPoints:['recognize.js'],bundle:true,minify:true,format:'esm',outfile:'detector/vision.js'})

@@ -199,7 +199,7 @@ dialog input[type=color]{padding:3px!important;height:45px}
 dialog:has(.hub){width:min(94vw,530px)}
 .catalog{max-height:60dvh;overflow:auto}
 html.dusk,html.dusk body{background:#101e22;color:#f1f7f4;color-scheme:dark}
-.dusk :is(header,article,dialog,.light,.toolTile,#variants button,.parcel,.routePanel,footer,#container,#doorsBar,.catalog button,.projectItem button,.rtools>div,.rtools>button,#steps,#mapActions button,#bedStyles button,#roomNav nav button[data-room=library]){background:#203438;color:#edf8f4;border-color:#365054}
+.dusk :is(header,article,dialog,.light,.toolTile,#variants button,.parcel,.routePanel,footer,#container,#doorsBar,.catalog button,.projectItem button,.rtools>div,.rtools>button,#steps,#mapActions button,#bedStyles button,#roomNav nav button[data-room=library]){background:#1a1d35;color:#eeefff;border-color:#303450}
 .dusk :is(#report,#meters,#paletteName,.text,small,p,#studioTabs button){color:#bad3ce}
 .dusk :is(.hub input,dialog input:not([type=radio],[type=checkbox]),dialog select){background:#14272a;color:#f1faf6;border-color:#567475}
 .dusk :is(.good,.bad,.warn,.good small,.bad small,.pathGood,#clearance,#ar,#ar p,#ar small,.garage,.garage small,.garage p,.explore section,.explore small,#visual .toolbar button,#visual .zooms button){color:#142c2d}
@@ -236,3 +236,90 @@ html.dusk,html.dusk body{background:#101e22;color:#f1f7f4;color-scheme:dark}
 .levelBar{display:flex;gap:8px}.levelBar select{min-width:0}.levelBar button{flex:none}
 @media(max-width:440px){#mapTools button{padding:7px 5px}.rtools{inset:8px 6px auto}#mapTools{gap:0}.rtools button{font-size:11px}}
 @media(max-width:355px){#mapTools svg{width:14px}.rtools div:first-child button svg{display:none}}
+
+/* Night studio */
+#eyebrow{font-size:10px;letter-spacing:1.4px;font-weight:800;text-transform:uppercase;color:#537172;margin:16px 0 0;white-space:pre}
+html.dusk,html.dusk body,html.dusk body.roomMode{background:#0e1021;color:#f5f4ff}
+.dusk body.roomMode{background:radial-gradient(ellipse at 70% 14%,#222347,transparent 54%),#0e1021;background-attachment:fixed}
+.dusk #eyebrow,.dusk :is(#report,#meters,#paletteName,small,p,#studioTabs button){color:#c5c6e3}
+.dusk :is(header,article,dialog,.light,.toolTile,#variants button,.parcel,.routePanel,footer,#container,#doorsBar,.catalog button,.projectItem button,.rtools>div,#steps,#mapActions button,#bedStyles button,#roomNav nav button){background:#1a1d35;border-color:#303450;color:#eeefff}
+.dusk :is(.hub input,dialog input:not([type=radio],[type=checkbox]),dialog select){background:#101329;color:white;border-color:#414565}
+.dusk #roomNav{background:transparent;border:0}
+.dusk #roomNav nav strong b,.dusk .dark,.dusk #room button.chosen,.dusk #workbench button:first-child,.dusk .primary{background:linear-gradient(125deg,#d6ceff,#b3a6ff);color:#181630}
+.dusk :is(.rtools button,.text),.dusk #roomNav nav strong span{color:#c8beff}
+.dusk #radd .primary,.dusk #doorsBar button:last-child{background:#a0efda;color:#102934}
+.dusk #workbench{background:#191c33}
+.dusk #room #viewport{background:radial-gradient(ellipse at 52% 60%,#57567c,#292c50 67%,#222441)}
+.dusk #room #viewport.night{background:radial-gradient(ellipse at center,#373564,#10112a)}
+.dusk #room #viewport.mapOn{background:radial-gradient(ellipse,#f7f6ff,#dfdff1)}
+.dusk #viewport:not(.mapOn) #rhint{color:#e4deff}
+.dusk #studioTabs,.dusk #mapActions,.dusk #doorsBar,.dusk .ritem{border-color:#333656}
+.dusk .projectHero{background:linear-gradient(120deg,#3d396d,#292d52)}
+.dusk .projectHero small{color:#e1ddff}
+.dusk button:hover:not(.primary,.chosen,.dark){background-color:#373857;color:white}
+.dusk #roomNav nav button{border-radius:14px}
+.dusk .rtools>div{background:#15162dec}
+.dusk #report strong{color:#91e7d7}
+.dusk #room #board{border-radius:24px;box-shadow:0 16px 36px #06051a35}
+#rtitle{margin-top:3px}
+#opening{position:fixed;inset:0;z-index:99999;width:100%;height:100%;border-radius:0;display:flex;flex-direction:column;gap:18px;justify-content:center;background:radial-gradient(ellipse at center,#38365f,#101124 65%);color:white;animation:vanish .27s 1s both}
+#opening svg{width:82px;height:90px;filter:drop-shadow(0 0 24px #baadff88)}
+#opening path{stroke-dasharray:1;animation:sketch .7s ease-out both}
+#opening path+path{animation-delay:.16s}
+#opening strong{font-size:35px;letter-spacing:-1.5px;animation:lift .5s .22s both}
+#opening span{color:#9bf2d8}
+@keyframes vanish{to{opacity:0;visibility:hidden}}
+@keyframes sketch{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes lift{from{opacity:0;transform:translateY(12px)}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(45px) scale(.98)}}
+@keyframes spread{from{scale:0;opacity:.3}to{scale:1;opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+button:not(#opening){transition:scale .22s cubic-bezier(.2,1.7,.4,1),background-color .2s}
+button:not(#opening):active{scale:.94}
+.ripple{pointer-events:none;position:absolute;width:240px;height:240px;margin:-120px;border-radius:50%;background:currentColor;animation:spread .44s ease-out both}
+dialog[open]{animation:sheetUp .28s cubic-bezier(.17,.86,.32,1)}
+dialog .toolsGrid button,.hub>section,#model:not([hidden]){animation:lift .32s both}
+.toolsGrid button:nth-child(n+3){animation-delay:.045s}
+.toolsGrid button:nth-child(n+5){animation-delay:.09s}
+}
+@media(max-width:860px){
+#roomNav{padding-top:env(safe-area-inset-top)}
+#roomNav nav{height:60px;gap:5px}
+#roomNav nav button{min-height:39px;padding:8px}
+#roomNav nav strong{letter-spacing:-.7px}
+#eyebrow{margin:7px 0 1px}
+#rtitle{margin:0 0 4px}
+#rtitle h1{font-size:23px;letter-spacing:-.7px}
+#studioTabs{border:none;padding-bottom:5px}
+#studioTabs button{font-size:12px;gap:5px}
+#room{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+#room #workbench{position:fixed;bottom:0;left:0;right:0;margin:0;z-index:8;border-radius:22px 22px 0 0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0d0d241c;backdrop-filter:blur(20px);border-top:1px solid #8887bb44}
+.dusk #room #workbench{background:#181a32f2}
+#room #workbench button{font-size:11px;gap:5px;min-height:52px;border-radius:14px}
+#room #workbench svg{width:20px;height:20px}
+#room #viewport.mapOn,#room #viewport{height:clamp(325px,44svh,560px)}
+dialog[open]{margin:auto auto 0;border-radius:26px 26px 0 0;width:min(530px,100vw);padding:12px 18px calc(22px + env(safe-area-inset-bottom));max-height:92dvh}
+dialog::before{content:"";display:block;width:38px;height:4px;background:#9999b483;border-radius:5px;margin:0 auto 10px}
+dialog::backdrop{background:#09091a99;backdrop-filter:blur(7px)}
+dialog .hub button{min-height:44px;border-radius:14px}
+#toast{bottom:100px}
+html{scroll-padding-bottom:95px}
+}
+@media(max-width:360px){#roomNav nav button{padding:5px;font-size:11px}#roomNav nav button svg{width:15px}#roomNav nav strong{font-size:16px}#rtitle h1{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.stores{display:flex;gap:12px;margin-top:8px}.stores a{padding:10px 14px;border-radius:10px;background:#ded9ff;color:#24234a}
+#matches:empty,#statusImage:empty{display:none}
+.dusk .toolTile{background:#262a49!important}
+.dusk .projectHero .light{background:#cec6ff;color:#15132e}
+.dusk #roomNav nav button[data-room=library]{background:#2a2d50}
+.dusk #report .warn strong{color:inherit}
+#sessionStatus{margin-top:8px;min-height:42px;width:100%}
+.hub textarea{display:block;width:100%;height:65px;margin-top:5px;background:#eff0fa;color:#15172d;border-radius:12px;padding:9px;font-size:16px}
+#quickAdd{display:flex;gap:10px;padding:10px 12px 5px}
+#quickAdd button{flex:1;min-height:45px;padding:8px 3px;font-size:13px}
+.dusk #room #quickAdd .primary{background:#9fead9;color:#141b31}
+.dusk #room #variants button.chosen{background:#35345e;color:#ebe6ff;box-shadow:inset 0 0 0 1px #8980c7}
+.dusk #room #variants button.chosen svg{color:#bdb1ff}
+.dusk .hub button.dark{background:#c3b9ff;color:#14162b}
+.dusk #roomNav nav button[data-room=library]{background:#282c4c}
+@media(min-width:1000px){#studioTabs{top:19px}}
