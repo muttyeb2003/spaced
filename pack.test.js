@@ -29,3 +29,7 @@ test('moving a support cannot leave a floating box',()=>{
  assert.ok(layoutValid([base,upper],[4,2,4]))
  assert.ok(!layoutValid([{...base,p:[1,0,0]},upper],[4,2,4]))
 })
+import {distance} from './measure.js'
+test('AR converts 3D metres to centimetres',()=>{
+ assert.equal(distance({x:1,y:1,z:1},{x:1.3,y:1.4,z:1}),50)
+})

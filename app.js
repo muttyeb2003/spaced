@@ -1,3 +1,4 @@
+import {setupMeasure} from './measure.js'
 import {createIcons,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
 import {viewer} from './scene'
 import {pack,vol,turns,reason,clearance,layoutValid} from './pack'
@@ -65,10 +66,10 @@ function modal(title,content,submit,ok='Done'){
  stop()
  dialog.innerHTML='<form><div class="row"><h2>'+title+'</h2>'+btn('close','x')+'</div>'+content+(submit?'<button class="primary">'+ok+'</button>':'')+'</form>'
  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(new FormData(e.target))!==false)dialog.close()}
- icons();if(!dialog.open)dialog.showModal()
+ setupMeasure(dialog);icons();if(!dialog.open)dialog.showModal()
 }
 function nameField(n){return '<label>Name<input name="name" required maxlength="36" pattern=".*\\S.*" value="'+esc(n)+'"></label>'}
-function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'}
+function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Measure two points. Camera images stay on this device.</small>'}
 function edit(id){
  let t=plan.items.find(t=>t.id===id),a=t||{d:[30,20,15],name:'',color:colors[plan.items.length%6],kind:'parcel'}
  if(!t&&plan.items.length>=18)return notify('Up to 18 items per plan')

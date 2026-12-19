@@ -22,3 +22,14 @@ dialog .map{height: min(32dvh,270px);cursor:move}
 dialog button,dialog h2{overflow-wrap:anywhere}
 .dims{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:450px){dialog{padding:15px}form{gap:11px}form .row{gap:2px}form .row button{font-size:12px;padding:7px 4px}nav{gap:2px}.heading div:first-child{flex:1}h1{font-size:18px}footer{padding:12px}#clearance{padding:9px 12px}}
+#ar{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:space-between;padding:4vh 4vw;background:transparent}
+.arHead,.arPanel{background:white;border-radius:18px;padding:12px;box-shadow:0 3px 20px #14364530}
+.arHead,#axes{display:flex;align-items:center;justify-content:space-between}
+#axes button{padding:9px;flex:1}
+#axes .active{background:#192c39;color:white}
+#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 2px #173246}
+#aim.ready{border-color:#24dfb6;background:radial-gradient(#142635 2px,transparent 3px)}
+.arPanel label[hidden]{display:none}
+.arPanel .row{margin:10px 0}
+.arPanel small{text-align:center}
+@media(max-height:550px){.arPanel{width:44%;align-self:flex-end}.arHead{position:absolute;width:40%}.arPanel small{display:none}}
