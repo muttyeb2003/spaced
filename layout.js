@@ -1,4 +1,5 @@
 export const catalog={
+ toilet:['Toilet',42,70,78,'box'],sink:['Sink',62,48,85,'box'],shower:['Shower',90,90,200,'box'],
  bed:['Bed',152,205,108,'bed-double'],desk:['Desk',124,60,76,'monitor'],chair:['Chair',49,51,86,'armchair'],
  table:['Table',130,80,75,'table-2'],sofa:['Sofa',194,88,88,'sofa'],wardrobe:['Wardrobe',118,58,200,'door-closed'],
  nightstand:['Nightstand',45,42,52,'lamp'],plant:['Plant',46,46,105,'leaf'],shelf:['Bookcase',85,32,165,'library-big'],custom:['Custom',80,70,90,'box']
@@ -35,7 +36,7 @@ function options(room,list,item,mode){
  xs.add(t.x-w);xs.add(t.x+t.w)
  zs.add(t.z-d);zs.add(t.z+t.d)
  }
- if(mode===1&&item.kind==='desk')xs.add(Math.round(W*.74-w/2))
+ if((mode===1||room.pref===3)&&item.kind==='desk')xs.add(Math.round(W*.74-w/2))
  const seat=item.kind==='chair'&&work?target(work,work.r,(work.r%2?w:d)/2+6):null
  if(seat){xs.add(Math.round(seat[0]-w/2));zs.add(Math.round(seat[1]-d/2))}
  for(const x of xs)for(const z of zs){
@@ -49,6 +50,10 @@ function options(room,list,item,mode){
  if(mode===1&&item.kind==='desk')score-=Math.hypot(cx-W*.74,z)*3+(r===0?0:300)
  if(mode===1&&item.kind==='bed')score+=r===1?60:0
  if(mode===2&&item.kind==='bed')score+=Math.min(75,side)*3+(r===0?50:0)
+ if(room.pref===1)score+=side===0?120:0
+ if(room.pref===2&&item.kind==='desk')score+=(r===1?300:0)+Math.min(120,z)
+ if(room.pref===3&&item.kind==='desk')score-=3*Math.hypot(cx-W*.74,z)
+ if(room.pref===4&&item.kind==='bed')score-=4*Math.hypot(cx-W/2,z)
  if(item.kind==='nightstand'){
  const bed=list.find(t=>t.kind==='bed')
  if(bed){const [a,c]=target(bed,(bed.r+2)%4,-20);score-=Math.hypot(cx-a,cz-c)*1.5+(bed.r===r?0:40)}

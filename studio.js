@@ -1,3 +1,5 @@
+import {walkRoom,previewAR} from './explore.js'
+import {sunlight} from './lifestyle.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -65,6 +67,11 @@ export function studio(el,select){
  glow.position.set(W*.31,height*.72,D*.35)
  glow.intensity=room.night?S*S*.53:0
  key.position.set(S*1.1,2*S,.7*S)
+ if(room.sun&&!room.night){
+ const {up,right,out,lit}=sunlight(room.sun)
+ key.position.set(right*S*2,Math.max(.05,up)*S*2,-out*S*2)
+ key.intensity=lit?2.7:.35;sky.intensity=up<=0?.68:1.85
+ }
  Object.assign(key.shadow.camera,{left:-S,right:S,top:S,bottom:-S,near:1,far:5*S})
  key.shadow.camera.updateProjectionMatrix()
  root=new T.Group();scene.add(root);root.position.set(-W/2,-height*.31,-D/2)
@@ -128,6 +135,12 @@ export function studio(el,select){
  const piece=(color,x,y,z,s,t,u,r=0)=>box(g,color,x*w,y*h,z*d,s*w,t*h,u*d,r)
  const legs=(y,col=wood)=>{for(const i of [-1,1])for(const j of [-1,1])piece(col,i*.42,y/2,j*.42,.065,y,.075,1)}
  switch(item.kind){
+ case 'toilet':
+ piece(snow,0,.27,.1,.92,.54,.77,16);piece(snow,0,.54,-.35,1,.92,.29,4);piece('#bed7df',0,.55,.1,.68,.03,.53,11);break
+ case 'sink':
+ piece(wood,0,.4,0,.95,.8,.94,2);piece(snow,0,.86,0,1,.2,1,5);piece('#bddce3',0,.97,0,.8,.045,.68,6);break
+ case 'shower':
+ piece(snow,0,.03,0,1,.06,1);piece('#aaddde',0,.5,-.48,1,1,.04);piece('#aaddde',-.48,.5,0,.04,1,1);break
  case 'bed':{
  const style=item.style||0
  const frameColor=[wood,c,deep,wood][style]
@@ -215,6 +228,8 @@ export function studio(el,select){
  ctx.drawImage(canvas,0,0)
  return image.toDataURL('image/png')
  }
- return {show,reset,resize,snapshot}
+ return {show,reset,resize,snapshot,
+ walk:(room,list,notify)=>walkRoom(root,room,list,notify),
+ ar:(id,notify)=>previewAR(objects.find(g=>g.userData.id===id),notify)}
 }
 

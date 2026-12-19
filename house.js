@@ -1,0 +1,163 @@
+import {footprint,route,walls,placed,improve} from './routes.js'
+import {overlaps} from './layout.js'
+const uses=['Bedroom','Bathroom','Living','Kitchen','Hall','Study','Other']
+const colors=['#e1f3e9','#daedf8','#fff0db','#f6e8da','#eeeef2','#eae5fb','#ebf1ee']
+const empty=(name,x,z,w,d,uid)=>({name,use:name,x,z,uid,items:[],size:[w,d,270],theme:0,mode:0,door:0})
+export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
+ let home,index=0,undo=[],image=null,drawing=false,notice=''
+ let target=null
+ const button=(a,label,c='light')=>'<button class="'+c+'" type="button" data-house="'+a+'">'+label+'</button>'
+ function persist(){
+ try{localStorage.spacedHouse=JSON.stringify(home)}catch{notify('Browser storage unavailable. Keep this page open.')}
+ }
+ function initialize(room){
+ if(home)return
+ try{home=JSON.parse(localStorage.spacedHouse||'null')}catch{}
+ if(!home){
+ const bedroom={...structuredClone(room),x:0,z:0,uid:1,use:'Bedroom'}
+ const [w,d]=room.size
+ home={rooms:[bedroom,empty('Bathroom',0,d,Math.min(200,w),180,2)],doors:{},width:75,side:'either',start:1}
+ if(w>=360)home.rooms.push(empty('Hall',200,d,w-200,180,3))
+ }
+ }
+ function remember(){
+ undo.push(structuredClone(home));if(undo.length>15)undo.shift()
+ }
+ function valid(r,i){
+ return r.x>=0&&r.z>=0&&r.x+r.size[0]<=3000&&r.z+r.size[1]<=3000&&!home.rooms.some((q,j)=>i!==j&&overlaps(footprint(q),footprint(r)))
+ }
+ function enter(current){
+ initialize(current)
+ if(target!=null){
+ const i=home.rooms.findIndex(r=>r.uid===target)
+ const r=home.rooms[i]
+ if(r){
+ const copy={...structuredClone(current),uid:r.uid,use:r.use,x:r.x,z:r.z}
+ if(!valid(copy,i))return notify('Room overlaps its neighbour. Adjust its size before returning.')
+ remember();home.rooms[i]=copy;index=i;persist()
+ }
+ target=null
+ }
+ show()
+ }
+ function show(){
+ const r=home.rooms[index],path=route(home),{segments,doors}=walls(home)
+ const W=Math.max(...home.rooms.map(r=>r.x+r.size[0]),image?.w||0),D=Math.max(...home.rooms.map(r=>r.z+r.size[1]),image?.d||0)
+ const w=W+(drawing?350:0),d=D+(drawing?300:0),u=Math.max(w,d)/390
+ const tag=(x,y,t,f)=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${f}" font-weight="800" fill="#153e3e" stroke="#fff" stroke-width="${u*3}" paint-order="stroke">${esc(t)}</text>`
+ const art=home.rooms.map((s,i)=>{
+ const [a,b]=s.size
+ const f=Math.min(16*u,a/Math.max(4,s.name.length*.7+1),b*.2)
+ return `<g data-zone="${i}" transform="translate(${s.x} ${s.z})"><rect width="${a}" height="${b}" opacity="${image?.45:1}" fill="${colors[uses.indexOf(s.use)]}"/>${placed(s).map(p=>`<rect x="${p.x}" y="${p.z}" width="${p.w}" height="${p.d}" rx="4" stroke="#466565" stroke-width="${u}" fill="${p.kind==='bed'?'#81b39e':'#c0d1c9'}"/>`).join('')}${i===index?`<rect x="4" y="4" width="${Math.max(0,a-8)}" height="${Math.max(0,b-8)}" fill="none" stroke="#25a984" stroke-width="${u*4}"/>`:''}${tag(a/2,b/2-f*.42,s.name,f)}${tag(a/2,b/2+f*.87,a+' × '+b,Math.min(f*.84,a/8))}</g>`
+ }).join('')
+ const line=path.points?.map(p=>p.join(',')).join(' ')
+ const shape=`<svg id="building" xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 ${w+20} ${d+20}">${image?`<image href="${image.src}" width="${image.w}" height="${image.d}"/>`:''}${art}
+ <g pointer-events="none">${segments.map(s=>`<path stroke="#214440" stroke-width="${u*3.5}" d="M${s.x} ${s.z}l${s.w} ${s.d}"/>`).join('')}
+ ${line?`<polyline points="${line}" fill="none" stroke="#09af88" stroke-width="${home.width}" opacity=".19" stroke-linecap="square" stroke-linejoin="miter"/><polyline points="${line}" fill="none" stroke="#046c5b" stroke-width="${u*4}" stroke-linecap="round" stroke-linejoin="round"/>${[path.points[0],path.points.at(-1)].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${7*u}" fill="#007961" stroke="white" stroke-width="${2*u}"/>`).join('')}`:''}</g></svg>`
+ const opts=uses.map(v=>'<option '+(r.use===v?'selected':'')+'>'+v+'</option>').join('')
+ const input=(name,val,title,min=0,max=3000)=>'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
+ modal('House plan',`<div class="house">${shape}<div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}${button('undo','Undo')}</div>
+ <div class="routePanel"><h3>Bathroom access</h3><p>From bedside to just inside the bathroom</p>
+ <div class="${line?'good':'bad'}" role="status"><strong>${line?'Route found · '+(path.length/100).toFixed(2)+' m':path.message}</strong><small>Planning estimate only. Check real door swings, thresholds, turns and fixtures.</small></div>
+ <label>Clear width</label><div class="homeTools">${[60,75,90].map(n=>button('width'+n,n+' cm',home.width===n?'dark':'light')).join('')}</div>
+ <label>Starting room<select id="fromRoom">${home.rooms.map((s,i)=>placed(s).some(v=>v.kind==='bed')?'<option value="'+s.uid+'" '+(s.uid===home.start?'selected':'')+'>'+esc(s.name)+'</option>':'').join('')}</select></label>
+ <label>Bedside<select id="side">${['Either side','Left or top','Right or bottom'].map((s,i)=>'<option value="'+['either','low','high'][i]+'" '+(home.side===['either','low','high'][i]?'selected':'')+'>'+s+'</option>').join('')}</select></label>
+ ${button('improve','Try a shorter route','primary')}<small>${esc(notice||'Tests alternative furniture arrangements in one room at a time. Undo restores the previous plan.')}</small></div>
+ <h3>Rooms and walls</h3><div class="houseRooms">${home.rooms.map((q,i)=>button('room'+i,esc(q.name),index===i?'dark':'light')).join('')}</div>
+ ${button('furnish','Furnish '+esc(r.name),'primary')}
+ <label>Name<input maxlength="32" name="rname" value="${esc(r.name)}" required></label><label>Room type<select name="use">${opts}</select></label>
+ <div class="pair">${input('rx',r.x,'Left (cm)')}${input('rz',r.z,'Top (cm)')}${input('rw',r.size[0],'Width (cm)',50,1500)}${input('rd',r.size[1],'Depth (cm)',50,1500)}</div>
+ <div class="homeTools">${button('update','Apply room','dark')}${button('remove','Remove')}</div>
+ <h3>Shared doors</h3><small>Touching rooms get a centred opening. Set width to zero for a solid wall. Adjust the offset from the top or left.</small>
+ ${doors.map((g,i)=>'<div><strong>'+esc(home.rooms[g.a].name)+' / '+esc(home.rooms[g.b].name)+'</strong><div class="pair">'+input('door'+i,g.width,'Width (cm)',0,g.max)+input('offset'+i,g.offset,'Offset (%)',0,100)+'</div></div>').join('')}
+ ${doors.length?button('doors','Apply openings'):'<p>No shared walls yet.</p>'}
+ <details><summary>Trace a blueprint</summary><p>Choose a PNG or JPEG. Enter the full image width in cm, then draw rooms over the image. Tracing stays on this device. The background clears on reload.</p>
+ ${input('scale',image?.w||W,'Image width (cm)',50,3000)}<input type="file" id="trace" accept="image/png,image/jpeg">
+ <div class="homeTools">${button('scale','Set scale')}${button('hide','Hide image')}</div></details>
+ ${button('export','Download house plan')}<small>One house saves in this browser. Up to 12 rooms on a 30 × 30 m canvas. The first room starts from the current design. House walls and doors are controlled here.</small></div>`)
+ dialog.scrollTop=0
+ const root=dialog.querySelector('.house'),svg=$('#building'),form=dialog.querySelector('form')
+ form.onsubmit=e=>e.preventDefault()
+ const field=n=>form.elements.namedItem(n)
+ function commit(fn){remember();notice='';fn();persist();show()}
+ function add(q){
+ if(home.rooms.length>=12)return notify('12 rooms maximum')
+ if(!valid(q,-1))return notify('Keep rooms separate and inside 30 m')
+ commit(()=>{index=home.rooms.push(q)-1;drawing=false})
+ }
+ function next(x,z,a,b){const q=empty('Other',x,z,a,b,Date.now());q.name='Room '+(home.rooms.length+1);return q}
+ if(drawing){
+ $('#building').insertAdjacentHTML('beforebegin','<p>Drag a rectangle from one corner to the opposite corner. Edges snap to nearby walls. Minimum 50 cm.</p>')
+ const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ function snap(v,k){
+ const edges=home.rooms.flatMap(r=>k?[r.z,r.z+r.size[1]]:[r.x,r.x+r.size[0]])
+ const edge=edges.sort((a,b)=>Math.abs(v-a)-Math.abs(v-b))[0]
+ return Math.abs(v-edge)<12*u?edge:Math.max(0,Math.round(v/5)*5)
+ }
+ svg.style.touchAction='none'
+ svg.onpointerdown=e=>{
+ const p=coord(e),x=snap(p.x,0),z=snap(p.y,1)
+ const rect=document.createElementNS(svg.namespaceURI,'rect');svg.append(rect);rect.setAttribute('fill','#14b89d66')
+ svg.setPointerCapture(e.pointerId)
+ let q
+ svg.onpointermove=e=>{
+ const end=coord(e),a=snap(end.x,0),b=snap(end.y,1)
+ q=next(Math.min(x,a),Math.min(z,b),Math.abs(a-x),Math.abs(b-z))
+ for(const [name,n] of Object.entries({x:q.x,y:q.z,width:q.size[0],height:q.size[1]}))rect.setAttribute(name,n)
+ }
+ svg.onpointerup=()=>{svg.onpointermove=null;rect.remove();if(q&&Math.min(...q.size)>=50&&Math.max(...q.size)<=1500)add(q);else notify('Draw a room between 50 and 1500 cm per side')}
+ svg.onpointercancel=show
+ }
+ }
+ $('#side').onchange=e=>commit(()=>home.side=e.target.value)
+ $('#fromRoom').onchange=e=>commit(()=>home.start=+e.target.value)
+ $('#trace').onchange=async e=>{
+ const file=e.target.files[0];if(!file||!field('scale').reportValidity())return
+ try{
+ if(!['image/jpeg','image/png'].includes(file.type)||file.size>12000000)throw Error()
+ const bmp=await createImageBitmap(file),canvas=document.createElement('canvas')
+ canvas.width=Math.min(1440,bmp.width);canvas.height=Math.round(canvas.width*bmp.height/bmp.width)
+ if(canvas.height>4000)throw Error()
+ canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);bmp.close()
+ const w=+field('scale').value
+ image={w,d:w*canvas.height/canvas.width,src:canvas.toDataURL('image/jpeg',.8)};drawing=true;show()
+ }catch{notify('Use a smaller PNG or JPEG under 12 MB')}
+ }
+ root.onclick=e=>{
+ const zone=e.target.closest('[data-zone]')
+ if(zone&&!drawing){index=+zone.dataset.zone;show();return}
+ const a=e.target.closest('[data-house]')?.dataset.house
+ if(!a)return
+ if(a.startsWith('room')){index=+a.slice(4);show();return}
+ if(a.startsWith('width'))return commit(()=>home.width=+a.slice(5))
+ switch(a){
+ case 'add':add(next(Math.max(...home.rooms.map(s=>s.x+s.size[0])),0,250,300));break
+ case 'draw':drawing=!drawing;show();break
+ case 'undo':if(undo.length){home=undo.pop();index=0;notice='';persist();show()}else notify('No changes yet');break
+ case 'improve':{
+ const better=improve(home)
+ if(better)commit(()=>{home.rooms=better;notice='Changed furniture placement. Use Undo to restore.'})
+ else{notice='No shorter route found. Try another door position or move furniture.';show()}
+ break}
+ case 'remove':if(home.rooms.length>1)commit(()=>{home.rooms.splice(index,1);index=0});else notify('Keep one room');break
+ case 'doors':
+ if(doors.every((_,i)=>field('door'+i).reportValidity()&&field('offset'+i).reportValidity()))commit(()=>doors.forEach((g,i)=>home.doors[g.key]={width:+field('door'+i).value,offset:+field('offset'+i).value}))
+ break
+ case 'update':{
+ if(!['rx','rz','rw','rd','rname'].every(k=>field(k).reportValidity()))return
+ const q={...r,name:field('rname').value.trim()||'Room',use:field('use').value,x:+field('rx').value,z:+field('rz').value,size:[+field('rw').value,+field('rd').value,r.size[2]]}
+ if(!valid(q,index))return notify('Check overlap or outside wall limits')
+ if(String(q.size)!==String(r.size)){delete q.manual;q.door=Math.min(q.door,...q.size)}
+ commit(()=>home.rooms[index]=q);break}
+ case 'furnish':target=r.uid;dialog.close();openRoom(structuredClone(r));break
+ case 'hide':image=null;drawing=false;show();break
+ case 'scale':if(image&&field('scale').reportValidity()){image.d*=+field('scale').value/image.w;image.w=+field('scale').value;show()}break
+ case 'export':{
+ const clone=svg.cloneNode(true);clone.querySelector('image')?.remove()
+ const url=URL.createObjectURL(new Blob([clone.outerHTML],{type:'image/svg+xml'}))
+ const l=document.createElement('a');l.href=url;l.download='Spaced-house.svg';l.click();setTimeout(()=>URL.revokeObjectURL(url),30000);break}
+ }
+ }
+ }
+ return {enter,detach(){target=null},isEditing:()=>target!=null}
+}

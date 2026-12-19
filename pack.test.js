@@ -60,3 +60,16 @@ test('four point scan handles a rotated floor edge and rejects invalid height',(
  assert.equal(scanSize([...p,{y:-1}]),null)
  assert.equal(scanSize([p[0],p[0],p[1],{y:1}]),null)
 })
+import {route,walls} from './routes.js'
+test('bedside route crosses an open doorway but not walls or blocking furniture',()=>{
+ const bed={kind:'bed',x:0,z:0,w:120,d:200,r:0}
+ const h={rooms:[{uid:1,x:0,z:0,size:[300,300],manual:[bed]},{uid:2,x:0,z:300,size:[300,200],use:'Bathroom',manual:[]}],width:75,doors:{}}
+ assert.ok(route(h).points)
+ h.doors['1-2']={width:65,offset:50}
+ assert.ok(!route(h).points)
+ h.width=60;assert.ok(route(h).points)
+ h.rooms[0].manual.push({x:0,z:225,w:300,d:25})
+ assert.ok(!route(h).points)
+ h.rooms[0].manual.pop();h.rooms[1].z=310
+ assert.equal(walls(h).doors.length,0);assert.ok(!route(h).points)
+})

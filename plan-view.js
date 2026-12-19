@@ -1,3 +1,4 @@
+import {sunPatch} from './lifestyle.js'
 import {entrance} from './layout.js'
 import {palettes} from './studio.js'
 
@@ -37,5 +38,5 @@ export function planSVG(room,list,selected,esc){
  <path d="M${W*.575} 0h${W*.33}" stroke="#72cbe8" stroke-width="${8*u}"/>
  ${room.rug?`<rect x="${W*.26}" y="${D*.32}" width="${W*.54}" height="${D*.46}" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
  ${e.w?`<g transform="translate(${room.right?W:0} ${D}) scale(${room.right?-1:1} 1)"><rect y="${-e.w}" width="${e.w}" height="${e.w}" fill="#ffefd9"/><path d="M0 0h${e.w}" stroke="#fffef9" stroke-width="${10*u}"/><path d="M0 0V${-e.w}A${e.w} ${e.w} 0 0 1 ${e.w} 0" fill="none" stroke="#ba8152" stroke-width="${2*u}" stroke-dasharray="5 3"/></g>${text(e.x+e.w/2,D-e.w*.33,'Entry',Math.min(14*u,e.w*.19))}`:''}
- ${shapes}</svg>`
+ ${sunPatch(room)}${shapes}</svg>`
 }

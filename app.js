@@ -1,3 +1,4 @@
+import {vehicleForm} from './vehicles.js'
 import {rooms} from './rooms.js'
 import {setupMeasure} from './measure.js'
 import {createIcons,Moon,Camera,BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
@@ -24,7 +25,7 @@ document.body.innerHTML=`
 <header id="packingNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','My plans')}${btn('help','circle-help','Help')}</nav></header>
 <main id="packing"><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
 <div class="layout">
-<aside><article><div class="row"><h3>Container</h3>${btn('space','pencil','Edit','text')}</div><button id="container" data-a="space"></button></article>
+<aside><article><div class="row"><h3>Container</h3>${btn('space','pencil','Edit','text')}</div><button id="container" data-a="space"></button>${btn('space','car-front','Find or scan a car boot','text')}</article>
 <article class="items"><div class="row"><h3>Items <em id="count"></em></h3>${btn('add','plus','Add item','text')}</div><div id="list"></div>
 ${btn('optimize','boxes','Optimize packing','primary')}</article></aside>
 <article class="stage"><section id="visual"><div id="scene"></div><div class="toolbar"><div class="switch">${btn('3D','box','3D')}${btn('Top','grid-2x2','Top')}</div><div>${btn('Reset','rotate-ccw')}${btn('Expand','expand')}</div></div>
@@ -63,7 +64,7 @@ function update(reset=false){
  $('#clearance').classList.toggle('tight',!!tight.length||!!(plan.limit&&unknown))
  const fit=packed.length,all=plan.items.length,used=packed.reduce((s,t)=>s+vol(t.d),0),capacity=vol(plan.space),percent=Math.round(used/capacity*100)
  $('#title').textContent=plan.name
- $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box'][plan.type])}</b><div>${types[plan.type]}<small>${plan.space.join(' × ')} cm</small></div>${icon('chevron-right')}`
+ $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box'][plan.type])}</b><div>${esc(plan.vehicle||types[plan.type])}<small>${plan.space.join(' × ')} cm</small></div>${icon('chevron-right')}`
  $('#count').textContent=all
  $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}<small>${t.d.join(' × ')} cm</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced · '+missing(t)+'</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
  $('#stats').innerHTML=`<div><b style="--p:${percent}%"></b><div><small>Space used</small><strong>${percent}%</strong></div></div><div><small>Items packed</small><strong>${fit} <span>/ ${all}</span></strong></div><div><small>Free volume</small><strong>${+((capacity-used)/1000).toFixed(1)} L</strong></div>${btn('guide','play','Packing steps','dark')}`
@@ -114,7 +115,8 @@ function edit(id){
  }
 }
 function space(){
- modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+weightField('limit','Maximum load',plan.limit)+'<p>Use clear inside dimensions. For a boot, allow for wheel arches, the opening and the closed lid.</p>',f=>{delete plan.layout;plan.limit=+f.get("limit");plan.type=+f.get('type');plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
+ modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+weightField('limit','Maximum load',plan.limit)+'<p>Use clear inside dimensions. For a boot, allow for wheel arches, the opening and the closed lid.</p>',f=>{delete plan.layout;plan.limit=+f.get("limit");plan.type=+f.get('type');plan.vehicle=plan.type?'':f.get('vehicle').trim();plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
+ vehicleForm(dialog,plan,esc)
  $('[name=type]').onchange=e=>dialog.querySelectorAll('[name=d]').forEach((f,i)=>f.value=presets[+e.target.value][i])
 }
 function stop(){clearInterval(playing);playing=null}
