@@ -38,3 +38,18 @@ test('weight limit uses integer grams, unknown values remain placeable',()=>{
  assert.equal(pack(items,[5,5,5],.3).length,3)
  assert.equal(pack(items,[5,5,5]).length,4)
 })
+import {catalog,arrange,clear} from './layout.js'
+test('room planner respects entry, height, rotation and floor collisions',()=>{
+ for(let i=0;i<12;i++){
+ const room={size:[250+i*20,330,190],door:90,right:i%2,items:Object.keys(catalog).map((kind,id)=>({id,kind,size:catalog[kind].slice(1,4)}))}
+ for(const mode of [0,1,2]){
+ const list=arrange(room,mode)
+ assert.ok(list.length>=3)
+ assert.equal(new Set(list.map(b=>b.id)).size,list.length)
+ for(const b of list){
+ assert.ok(clear(room,b,list));assert.notEqual(b.kind,'wardrobe')
+ assert.equal(b.w,room.items[b.id].size[b.r%2])
+ }
+ }
+ }
+})
