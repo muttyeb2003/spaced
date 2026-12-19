@@ -73,3 +73,20 @@ test('bedside route crosses an open doorway but not walls or blocking furniture'
  h.rooms[0].manual.pop();h.rooms[1].z=310
  assert.equal(walls(h).doors.length,0);assert.ok(!route(h).points)
 })
+import {floorEstimate} from './sweep.js'
+import {sunlight} from './lifestyle.js'
+import {cars} from './vehicles.js'
+test('floor sweep measures sampled rectangle and rejects a line',()=>{
+ const p=Array.from({length:10},(_,i)=>({x:i%5,z:Math.floor(i/5)*3}))
+ assert.deepEqual(floorEstimate(p),[400,300])
+ assert.equal(floorEstimate(p.map(t=>({...t,z:0}))),null)
+})
+test('noon and midnight window lighting differ',()=>{
+ assert.ok(sunlight({hour:12}).lit)
+ assert.ok(!sunlight({hour:0}).lit)
+ assert.ok(!sunlight({hour:12,facing:0}).lit)
+})
+test('car records keep floor and opening separate',()=>{
+ assert.equal(cars.length,11)
+ for(const c of cars){assert.ok(c.fold>c.d&&c.w>0&&c.h>0&&c.opening>0&&c.url.startsWith('https://ridc.org.uk/'))}
+})

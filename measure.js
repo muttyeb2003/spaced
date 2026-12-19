@@ -1,3 +1,4 @@
+import {floorEstimate} from './sweep.js'
 const names=['Width','Depth','Height']
 export function distance(a,b){
  return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)*100
@@ -19,15 +20,20 @@ export function setupMeasure(dialog){
  const scan=document.createElement('button')
  scan.type='button';scan.className='dark';scan.id='scanSize';scan.textContent='Scan 3 dimensions · 4 points'
  button.before(scan)
+ const sweep=document.createElement('button')
+ sweep.type='button';sweep.className='light';sweep.id='sweep';sweep.textContent='Auto scan floor · Experimental'
+ if(dialog.querySelector('[name=type]')?.value==='room')button.before(sweep)
+ sweep.onclick=()=>start(true,true)
  const available=window.isSecureContext&&navigator.xr&&location.protocol!=='file:'
  if(!available){
- scan.disabled=button.disabled=true
+ sweep.disabled=scan.disabled=button.disabled=true
  note.textContent='AR needs a supported phone over HTTPS or localhost. Enter measurements above.'
  return
  }
  scan.onclick=()=>start(true)
  button.onclick=()=>start(false)
- async function start(scanning){
+ async function start(scanning,auto=false){
+ let sampledAt=0,sweeping=false
  const prompts=['Mark the front left corner at floor level.','Mark the front right corner at floor level.','Mark a back corner at floor level.','Mark the highest point on top.']
  let points=[],result
  
@@ -56,6 +62,10 @@ export function setupMeasure(dialog){
  b.classList.toggle('active',i===j)
  b.textContent=names[j]+(done.has(j)?' ✓':'')
  })
+ if(auto){
+ get('#progress').textContent='Aim down at the floor to start'
+ sweeping=false;mark.textContent='Start at floor'
+ }
  label.textContent='Move slowly to find a surface.'
  }
  function cleanup(){
@@ -65,12 +75,12 @@ export function setupMeasure(dialog){
  gl?.getExtension('WEBGL_lose_context')?.loseContext()
  overlay.remove()
  if(!dialog.open)dialog.showModal()
- scan.disabled=button.disabled=false
+ sweep.disabled=scan.disabled=button.disabled=false
  }
  async function leave(){
  try{await session?.end()}catch{}finally{cleanup()}
  }
- scan.disabled=button.disabled=true
+ sweep.disabled=scan.disabled=button.disabled=true
  dialog.close()
  reset(0)
  get('#leave').onclick=leave
@@ -82,9 +92,24 @@ export function setupMeasure(dialog){
  const inputs=[...overlay.querySelectorAll('.dims input')]
  if(review){
  if(!inputs.every(f=>f.reportValidity()))return
- fields.forEach((f,i)=>f.value=inputs[i].value)
- note.textContent='Three AR estimates applied. Verify against a tape.'
+ fields.forEach((f,i)=>{if(!auto||i<2)f.value=inputs[i].value})
+ note.textContent=auto?'Visible floor estimate only. Check both axes, swap width and depth if needed, and enter height.':'Three AR estimates applied. Verify against a tape.'
  return leave()
+ }
+ if(auto){
+ if(!sweeping){
+ if(!point||performance.now()-stamp>300)return
+ points=[point];sweeping=true;mark.disabled=true;mark.textContent='Review floor'
+ get('#progress').textContent='1 samples · Sweep the perimeter'
+ return
+ }
+ result=floorEstimate(points);if(!result)return
+ review=true
+ inputs[0].value=result[0];inputs[1].value=result[1]
+ inputs[2].required=false;inputs[2].closest('label').hidden=true
+ get('.dims').hidden=false;get('#progress').textContent='Observed floor (cm)'
+ label.textContent='Check orientation and missing edges. Height stays unchanged.'
+ mark.textContent='Use floor';return
  }
  if(!point||performance.now()-stamp>300)return
  points.push(point);point=null;mark.disabled=true
@@ -136,7 +161,20 @@ export function setupMeasure(dialog){
  point=pose?.transform.position;stamp=performance.now()
  get('#aim').classList.toggle('ready',!!point)
  if(scanning&&!point&&points.length&&!review&&!f.getViewerPose(local))reset(0)
- if(!review){
+ if(!review&&auto){
+ const viewerPose=f.getViewerPose(local)
+ const level=point&&viewerPose&&pose.transform.matrix?.[5]>.92&&viewerPose.transform.position.y-point.y>.45
+ if(!sweeping)mark.disabled=!level
+ if(sweeping&&level&&stamp-sampledAt>100&&points.length<450&&(!points.length||Math.abs(points[0].y-point.y)<.065)){
+ sampledAt=stamp
+ if(points.every(p=>distance(p,point)>6))points.push(point)
+ const dims=floorEstimate(points)
+ mark.disabled=!dims
+ get('#progress').textContent=points.length+' samples'+(dims?' · '+dims.join(' × ')+' cm':'')
+ }
+ const msg=level&&!sweeping?'Aim at the floor, away from tables and raised surfaces.':level?'Sweep the visible floor edges and corners slowly. Retake if the starting surface was wrong.':'Point down at a flat floor. Move slowly to regain tracking.'
+ if(label.textContent!==msg)label.textContent=msg
+ }else if(!review){
  mark.disabled=!point
  const text=scanning&&point?prompts[points.length]:!point?'Tracking lost · Move slowly over a textured surface.':first?'Aim at the end · '+distance(first,point).toFixed(1)+' cm':'Aim the centre ring at the start of the edge.'
  if(label.textContent!==text)label.textContent=text

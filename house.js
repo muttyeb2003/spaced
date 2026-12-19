@@ -5,7 +5,7 @@ const colors=['#e1f3e9','#daedf8','#fff0db','#f6e8da','#eeeef2','#eae5fb','#ebf1
 const empty=(name,x,z,w,d,uid)=>({name,use:name,x,z,uid,items:[],size:[w,d,270],theme:0,mode:0,door:0})
 export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  let home,index=0,undo=[],image=null,drawing=false,notice=''
- let target=null
+ let target=null,openDesign,replaceDrawing=false
  const button=(a,label,c='light')=>'<button class="'+c+'" type="button" data-house="'+a+'">'+label+'</button>'
  function persist(){
  try{localStorage.spacedHouse=JSON.stringify(home)}catch{notify('Browser storage unavailable. Keep this page open.')}
@@ -28,6 +28,7 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  }
  function enter(current){
  initialize(current)
+ openDesign=structuredClone(current)
  if(target!=null){
  const i=home.rooms.findIndex(r=>r.uid===target)
  const r=home.rooms[i]
@@ -38,7 +39,7 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  }
  target=null
  }
- show()
+ persist();show()
  }
  function show(){
  const r=home.rooms[index],path=route(home),{segments,doors}=walls(home)
@@ -50,6 +51,7 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  const f=Math.min(16*u,a/Math.max(4,s.name.length*.7+1),b*.2)
  return `<g data-zone="${i}" transform="translate(${s.x} ${s.z})"><rect width="${a}" height="${b}" opacity="${image?.45:1}" fill="${colors[uses.indexOf(s.use)]}"/>${placed(s).map(p=>`<rect x="${p.x}" y="${p.z}" width="${p.w}" height="${p.d}" rx="4" stroke="#466565" stroke-width="${u}" fill="${p.kind==='bed'?'#81b39e':'#c0d1c9'}"/>`).join('')}${i===index?`<rect x="4" y="4" width="${Math.max(0,a-8)}" height="${Math.max(0,b-8)}" fill="none" stroke="#25a984" stroke-width="${u*4}"/>`:''}${tag(a/2,b/2-f*.42,s.name,f)}${tag(a/2,b/2+f*.87,a+' × '+b,Math.min(f*.84,a/8))}</g>`
  }).join('')
+ const incomplete=home.rooms.some(s=>placed(s).length!==s.items.length)
  const line=path.points?.map(p=>p.join(',')).join(' ')
  const shape=`<svg id="building" xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 ${w+20} ${d+20}">${image?`<image href="${image.src}" width="${image.w}" height="${image.d}"/>`:''}${art}
  <g pointer-events="none">${segments.map(s=>`<path stroke="#214440" stroke-width="${u*3.5}" d="M${s.x} ${s.z}l${s.w} ${s.d}"/>`).join('')}
@@ -58,13 +60,16 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  const input=(name,val,title,min=0,max=3000)=>'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
  modal('House plan',`<div class="house">${shape}<div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}${button('undo','Undo')}</div>
  <div class="routePanel"><h3>Bathroom access</h3><p>From bedside to just inside the bathroom</p>
- <div class="${line?'good':'bad'}" role="status"><strong>${line?'Route found · '+(path.length/100).toFixed(2)+' m':path.message}</strong><small>Planning estimate only. Check real door swings, thresholds, turns and fixtures.</small></div>
+ <div class="${line?'good':'bad'}" role="status"><strong>${line?'Route found · '+(path.length/100).toFixed(2)+' m':path.message}</strong><small>${incomplete?'Some items are unplaced and excluded. ':''}Planning estimate only. Check real door swings, thresholds, turns and fixtures.</small></div>
  <label>Clear width</label><div class="homeTools">${[60,75,90].map(n=>button('width'+n,n+' cm',home.width===n?'dark':'light')).join('')}</div>
+ <label><input type="checkbox" id="guard" ${home.guard!==false?'checked':''}> Protect the route while furnishing</label>
+ <small>Reject furniture changes that remove a route. House wall and door edits can still change access.</small>
  <label>Starting room<select id="fromRoom">${home.rooms.map((s,i)=>placed(s).some(v=>v.kind==='bed')?'<option value="'+s.uid+'" '+(s.uid===home.start?'selected':'')+'>'+esc(s.name)+'</option>':'').join('')}</select></label>
  <label>Bedside<select id="side">${['Either side','Left or top','Right or bottom'].map((s,i)=>'<option value="'+['either','low','high'][i]+'" '+(home.side===['either','low','high'][i]?'selected':'')+'>'+s+'</option>').join('')}</select></label>
  ${button('improve','Try a shorter route','primary')}<small>${esc(notice||'Tests alternative furniture arrangements in one room at a time. Undo restores the previous plan.')}</small></div>
  <h3>Rooms and walls</h3><div class="houseRooms">${home.rooms.map((q,i)=>button('room'+i,esc(q.name),index===i?'dark':'light')).join('')}</div>
  ${button('furnish','Furnish '+esc(r.name),'primary')}
+ ${button('bring','Copy furniture from '+esc(openDesign.name))}<small>Copying replaces the selected room’s furniture. Use Undo to restore it.</small>
  <label>Name<input maxlength="32" name="rname" value="${esc(r.name)}" required></label><label>Room type<select name="use">${opts}</select></label>
  <div class="pair">${input('rx',r.x,'Left (cm)')}${input('rz',r.z,'Top (cm)')}${input('rw',r.size[0],'Width (cm)',50,1500)}${input('rd',r.size[1],'Depth (cm)',50,1500)}</div>
  <div class="homeTools">${button('update','Apply room','dark')}${button('remove','Remove')}</div>
@@ -73,7 +78,8 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  ${doors.length?button('doors','Apply openings'):'<p>No shared walls yet.</p>'}
  <details><summary>Trace a blueprint</summary><p>Choose a PNG or JPEG. Enter the full image width in cm, then draw rooms over the image. Tracing stays on this device. The background clears on reload.</p>
  ${input('scale',image?.w||W,'Image width (cm)',50,3000)}<input type="file" id="trace" accept="image/png,image/jpeg">
- <div class="homeTools">${button('scale','Set scale')}${button('hide','Hide image')}</div></details>
+ <div class="homeTools">${button('scale','Set scale')}${button('hide','Hide image')}</div>
+ ${button('traceNew','Trace a fresh house')}<small>Replaces existing rooms when you draw the first rectangle. Undo restores the previous plan.</small></details>
  ${button('export','Download house plan')}<small>One house saves in this browser. Up to 12 rooms on a 30 × 30 m canvas. The first room starts from the current design. House walls and doors are controlled here.</small></div>`)
  dialog.scrollTop=0
  const root=dialog.querySelector('.house'),svg=$('#building'),form=dialog.querySelector('form')
@@ -81,6 +87,10 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  const field=n=>form.elements.namedItem(n)
  function commit(fn){remember();notice='';fn();persist();show()}
  function add(q){
+ if(replaceDrawing){
+ if(q.x+q.size[0]>3000||q.z+q.size[1]>3000)return notify('Stay within 30 m')
+ return commit(()=>{home.rooms=[q];home.doors={};home.start=q.uid;index=0;replaceDrawing=drawing=false})
+ }
  if(home.rooms.length>=12)return notify('12 rooms maximum')
  if(!valid(q,-1))return notify('Keep rooms separate and inside 30 m')
  commit(()=>{index=home.rooms.push(q)-1;drawing=false})
@@ -88,6 +98,10 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  function next(x,z,a,b){const q=empty('Other',x,z,a,b,Date.now());q.name='Room '+(home.rooms.length+1);return q}
  if(drawing){
  $('#building').insertAdjacentHTML('beforebegin','<p>Drag a rectangle from one corner to the opposite corner. Edges snap to nearby walls. Minimum 50 cm.</p>')
+ if(replaceDrawing){
+ svg.querySelectorAll('g').forEach(g=>g.remove())
+ svg.previousElementSibling.textContent='Trace the first room. This will replace the house. Undo restores it.'
+ }
  const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
  function snap(v,k){
  const edges=home.rooms.flatMap(r=>k?[r.z,r.z+r.size[1]]:[r.x,r.x+r.size[0]])
@@ -109,6 +123,7 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  svg.onpointercancel=show
  }
  }
+ $('#guard').onchange=e=>{home.guard=e.target.checked;persist()}
  $('#side').onchange=e=>commit(()=>home.side=e.target.value)
  $('#fromRoom').onchange=e=>commit(()=>home.start=+e.target.value)
  $('#trace').onchange=async e=>{
@@ -132,7 +147,9 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  if(a.startsWith('width'))return commit(()=>home.width=+a.slice(5))
  switch(a){
  case 'add':add(next(Math.max(...home.rooms.map(s=>s.x+s.size[0])),0,250,300));break
- case 'draw':drawing=!drawing;show();break
+ case 'traceNew':drawing=replaceDrawing=true;show();break
+ case 'draw':replaceDrawing=false;drawing=!drawing;show();break
+ case 'bring':commit(()=>{r.items=structuredClone(openDesign.items);r.mode=openDesign.mode;r.theme=openDesign.theme;delete r.manual});break
  case 'undo':if(undo.length){home=undo.pop();index=0;notice='';persist();show()}else notify('No changes yet');break
  case 'improve':{
  const better=improve(home)
@@ -150,7 +167,7 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  if(String(q.size)!==String(r.size)){delete q.manual;q.door=Math.min(q.door,...q.size)}
  commit(()=>home.rooms[index]=q);break}
  case 'furnish':target=r.uid;dialog.close();openRoom(structuredClone(r));break
- case 'hide':image=null;drawing=false;show();break
+ case 'hide':image=null;replaceDrawing=drawing=false;show();break
  case 'scale':if(image&&field('scale').reportValidity()){image.d*=+field('scale').value/image.w;image.w=+field('scale').value;show()}break
  case 'export':{
  const clone=svg.cloneNode(true);clone.querySelector('image')?.remove()
@@ -159,5 +176,15 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  }
  }
  }
- return {enter,detach(){target=null},isEditing:()=>target!=null}
+ function evaluate(room){
+ if(target==null)return null
+ const original=home.rooms.find(r=>r.uid===target)
+ if(!original)return null
+ const copy={...room,uid:target,use:original.use,x:original.x,z:original.z}
+ const candidate={...home,rooms:home.rooms.map(r=>r===original?copy:r)}
+ const result=route(candidate)
+ const openings=walls(candidate).doors.filter(g=>g.width&&[g.a,g.b].some(i=>candidate.rooms[i].uid===target)).map(g=>g.axis?[g.lo-copy.x,g.at-copy.z,g.width,0]:[g.at-copy.x,g.lo-copy.z,0,g.width])
+ return {...result,openings,locked:home.guard!==false,width:home.width,local:result.points?.map(([x,z])=>[x-copy.x,z-copy.z])}
+ }
+ return {enter,evaluate,detach(){target=null},isEditing:()=>target!=null}
 }

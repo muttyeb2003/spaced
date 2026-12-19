@@ -37,7 +37,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  let room=sample(),list=[],history=[],flat=location.hash!=='#3d',selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
- const home=homeEditor({$,esc,dialog,modal,notify,openRoom:q=>{flat=true;change(()=>room=q);scrollTo(0,0)}})
+ const home=homeEditor({$,esc,dialog,modal,notify,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
  function switchMode(pack){
  stop()
  $('#packing').hidden=$('#packingNav').hidden=!pack
@@ -52,9 +52,13 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  window.scrollTo(0,0)
  }
  function change(fn,solve=false){
+ const previousRoute=home.evaluate(room)
  history.push(structuredClone(room));if(history.length>25)history.shift()
  fn();if(solve)delete room.manual
- render()
+ if(previousRoute?.locked&&previousRoute.points&&!home.evaluate(room)?.points){
+ room=history.pop();render();notify('Move cancelled to keep the bathroom route clear');return false
+ }
+ render();return true
  }
  function render(){
 
@@ -74,10 +78,12 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#variants').innerHTML=modes.map((name,i)=>B('layout'+i,['maximize-2','sun','bed-double'][i],name,!room.manual&&room.mode===i?'chosen':'')).join('')
  const [w,d]=room.size,free=(w*d-list.reduce((s,b)=>s+b.w*b.d,0))/10000
  const issues=access(room,list).map(b=>room.items.find(t=>t.id===b.id).name)
+ const path=home.evaluate(room)
  const missing=room.items.filter(t=>!list.some(b=>b.id===t.id))
  $('#report').innerHTML='<div><strong>'+list.length+'/'+room.items.length+'</strong> placed &nbsp; · &nbsp; <strong>'+free.toFixed(1)+' m²</strong> free'+(room.manual?' · Manual':'')+'</div>'+
  (missing.length?'<small class="warn">No position found for '+missing.map(t=>esc(t.name)).join(', ')+'. Check dimensions or try a different layout.</small>':'')+
  (issues.length?'<small>Less than 50 cm of clearance near '+issues.map(esc).join(', ')+'.</small>':'')
+ if(path)$('#report').insertAdjacentHTML('afterbegin','<small class="'+(path.points?'pathGood':'warn')+'">'+(path.points?'Bathroom route · '+(path.length/100).toFixed(2)+' m · '+path.width+' cm wide'+(path.locked?' · Protected':''):path.message)+'</small>')
  $('#model').hidden=flat;$('#blue').hidden=!flat
  R('orbit').classList.toggle('chosen',!flat);R('floor').classList.toggle('chosen',flat)
  $('#viewport').classList.toggle('night',!!room.night&&!flat)
@@ -90,12 +96,19 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
  $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Pinch to zoom · Tap to edit'
- if(flat)floor();else engine.show(room,list)
+ if(flat)floor(path);else engine.show(room,list)
  icons()
  }
-function floor(){
+function floor(path=home.evaluate(room)){
  const [W,D]=room.size,svg=$('#blue')
- svg.innerHTML=planSVG(room,list,selected,esc)
+ svg.innerHTML=planSVG(path?{...room,door:0}:room,list,selected,esc)
+ if(path)for(const [x,z,w,d] of path.openings){
+ svg.firstChild.insertAdjacentHTML('beforeend',`<path d="M${x} ${z}l${w} ${d}" stroke="#fffef9" stroke-width="${Math.max(W,D)/42}" pointer-events="none"/>`)
+ }
+ if(path?.local){
+ const points=path.local.map(q=>q.join(',')).join(' ')
+ svg.firstChild.insertAdjacentHTML('beforeend',`<defs><clipPath id="clipRoute"><rect width="${W}" height="${D}"/></clipPath></defs><g pointer-events="none" clip-path="url(#clipRoute)" fill="none"><polyline points="${points}" stroke="#009e81" opacity=".15" stroke-width="${path.width}" stroke-linecap="square"/><polyline points="${points}" stroke="#006858" stroke-width="4" stroke-linejoin="round"/></g>`)
+ }
  const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.firstChild.getScreenCTM().inverse())
  const hint=$('#rhint')
  function info(b){
@@ -126,7 +139,7 @@ function floor(){
  info(dest)
  if(!ok)hint.textContent='Blocked · Move clear of the entry and other furniture'
  }
- g.onpointercancel=floor
+ g.onpointercancel=()=>floor()
  g.onpointerup=ev=>{
  if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<5){floor();return}
  place(dest)
@@ -136,8 +149,7 @@ function floor(){
 }
 function place(dest){
  if(!clear(room,dest,list)){notify('Blocked by a wall, entry or another piece');floor();return false}
- change(()=>room.manual=list.map(t=>t.id===dest.id?dest:t))
- return true
+ return change(()=>room.manual=list.map(t=>t.id===dest.id?dest:t))
 }
 function adjust(action){
  const b=list.find(v=>v.id===selected),t=room.items.find(v=>v.id===selected)
@@ -200,7 +212,7 @@ function adjust(action){
  const n=Number(a.match(/\d+$/)?.[0])
  if(a.startsWith('add-'))return edit(null,a.slice(4))
  if(a.startsWith('preview')){dialog.close();flat=false;render();return engine.ar(n,notify)}
- if(a.startsWith('edit'))return edit(n)
+ if(/^edit\d+$/.test(a))return edit(n)
  if(a.startsWith('theme'))return change(()=>room.theme=n)
  if(a.startsWith('style'))return change(()=>room.items.find(t=>t.kind==='bed').style=n)
  if(a.startsWith('layout'))return change(()=>room.mode=n,true)
@@ -209,7 +221,7 @@ function adjust(action){
  switch(a){
  case 'home':case 'pack':location.hash=a==='pack'?'packing':'rooms';switchMode(a==='pack');break
  case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
- case 'housePlan':home.enter(room);break
+ case 'housePlan':home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break
  case 'prices':budget(room,{modal,esc,change});break
  case 'walk':flat=false;render();engine.walk(room,list,notify);break
@@ -233,7 +245,9 @@ function adjust(action){
  case 'rotateMap':case 'position':case 'editMap':adjust(a);break
  case 'snap':snap=!snap;render();break
  case 'exportPlan':{
- const file=new Blob([planSVG(room,list,null,esc)],{type:'image/svg+xml'})
+ const copy=$('#blue svg').cloneNode(true)
+ copy.querySelectorAll('.focusRing').forEach(r=>r.remove())
+ const file=new Blob([copy.outerHTML],{type:'image/svg+xml'})
  const url=URL.createObjectURL(file),link=document.createElement('a')
  link.download='Spaced-floor-plan.svg';link.href=url;link.click()
  setTimeout(()=>URL.revokeObjectURL(url),30000)
@@ -248,3 +262,4 @@ function adjust(action){
  window.addEventListener('hashchange',()=>switchMode(location.hash==='#packing'))
  switchMode(location.hash==='#packing')
 }
+

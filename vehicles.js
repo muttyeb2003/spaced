@@ -52,6 +52,51 @@ export const cars=[
   "h": 73,
   "opening": 105,
   "url": "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/sportage-16-t-gdi-ecodynamics-gt-line-awd-dct-5dr"
+ },
+ {
+  "name": "Suzuki Baleno 1.0 · 2016 hatch",
+  "w": 100.7,
+  "d": 71,
+  "fold": 139,
+  "h": 83,
+  "opening": 83.5,
+  "url": "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/baleno-10-5dr-hatch-2016"
+ },
+ {
+  "name": "Toyota Prius Executive Hybrid · 2016",
+  "w": 84.6,
+  "d": 91.5,
+  "fold": 169.5,
+  "h": 71.7,
+  "opening": 91.3,
+  "url": "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/prius-18-hybrid-executive-5dr-hatch-2016"
+ },
+ {
+  "name": "Toyota RAV4 · 2019",
+  "w": 100,
+  "d": 101,
+  "fold": 180.5,
+  "h": 86.5,
+  "opening": 104,
+  "url": "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/rav4-5dr-saloon-2019"
+ },
+ {
+  "name": "Hyundai Tucson 1.6 Hybrid · 2021",
+  "w": 104,
+  "d": 91,
+  "fold": 172.5,
+  "h": 80.8,
+  "opening": 102,
+  "url": "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/tucson-16-hybrid-5dr-saloon-2021-1"
+ },
+ {
+  "name": "Honda CR-V 1.5 · 2019",
+  "w": 100.8,
+  "d": 96,
+  "fold": 180,
+  "h": 91.8,
+  "opening": 106,
+  "url": "https://ridc.org.uk/features-reviews/out-and-about/choosing-car/car/cr-v-15-5dr-saloon-2019"
  }
 ]
 export function vehicleForm(dialog,plan,esc){

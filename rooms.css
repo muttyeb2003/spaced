@@ -143,3 +143,8 @@ dialog.explore{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0
 .explore button{font-size:14px;min-height:47px;padding:8px;color:white;background:#163833;flex:1}
 .explore button:active{background:#017664}
 @media(max-width:370px){.explore button{font-size:12px;padding:6px}}
+.pathGood{padding:6px!important;background:#ddf7ec;color:#075843;border-radius:8px;margin-bottom:5px}
+.house label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
+.house input[type=checkbox]{width:21px;height:21px}
+#workbench button{font-size:15px}
+@media(max-width:650px){#workbench button{font-size:12px;min-height:55px}}

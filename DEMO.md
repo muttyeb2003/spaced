@@ -1,13 +1,13 @@
-# Spaced — See it before you move it
+# Spaced · Find space before you move things
 
 **One-liner**  
-Measure furniture, compare room layouts in 3D and see how your luggage could fit before loading.
+Arrange rooms and luggage, compare layouts and check whether a route from the bed to the bathroom stays clear.
 
-**26-second walkthrough**  
-“Before moving a heavy bed, try the room in Spaced. Rotate the view, move the desk towards the window, or compare bed frames and finishes. Switch on evening lighting, then check the floor plan. Bed access makes space on both sides. Save a design you like and try the next idea.”
+**Short walkthrough**  
+“Can someone get from the bed to the bathroom after we move this chair? Pick a clear width. Spaced draws a path around the furniture. Close the doorway and the route disappears. Undo the change and try a different layout. Now walk through the room at seated height, compare daylight and check your furnishing budget.”
 
-**Problem and audience**  
-Renters and students can test a room arrangement before buying furniture or moving it upstairs. A retailer could pay for a future catalogue of true-to-size furniture models. That is a business hypothesis.
+**Who might pay**  
+Households can use the essentials for free. Interior designers could pay for client proposals and version comparisons. Furniture retailers could pay for reusable, true-to-size product libraries. Those are hypotheses to validate.
 
-**Demo notes**  
-Use the example in a browser. No account required. The optional guided AR feature needs compatible hardware and has only been simulated. The room search compares rectangular arrangements and cannot guarantee an optimal layout. The original luggage planner remains under Packing. Built with JavaScript, Three.js, Lucide, Manrope and esbuild with AI assistance.
+**Scope**  
+The app estimates space with rectangles. Floor sampling and AR previews require compatible hardware. A displayed route does not certify accessibility. The prototype uses JavaScript, Three.js, Lucide, Manrope and esbuild with AI assistance. Vehicle measurements link to RiDC test records.

@@ -35,3 +35,20 @@ Choose Measure in AR in an item or container form. Centre the ring at each endpo
 
 Before demonstrating, compare both edges of an A4 sheet (21 × 29.7 cm) and a longer tape-measured edge three times each on a textured surface. Record the raw estimates before rounding. Try denying permission, interrupt tracking, rotate the phone and exit mid-measurement. Check install and offline reopening in Chrome separately. Physical phone accuracy and installation are unverified.
 
+## Plan a home
+
+House opens a multi-room example based on the first room you bring in. Edit up to 12 rectangular rooms. Use Draw room or enter exact positions and dimensions. Select each shared doorway’s width and offset. Zero closes it. A blueprint stays local and can be traced as a scaled background. Trace a fresh house replaces the layout on the first successful rectangle. Undo restores the previous plan.
+
+Select a room, tap Furnish, adjust furniture, then tap Back to house to keep those changes in the house. This is separate from the named room library. One house is stored per browser origin. SVG export excludes the underlying blueprint.
+
+Bathroom access tests a square of the selected width along a 5 cm grid. The path begins near the middle of one side of the first placed bed in the chosen room. It ends just inside a bathroom. The path can turn. Only placed objects and modelled walls count. The route lock rejects changes that remove an existing route while furnishing. Opening, wall and room edits in House can still block it. If a plan changes, check the route again. The estimate cannot certify accessibility or assess slopes, door swing, toilet transfers, hardware, fall hazards or turning requirements.
+
+## Explore and compare
+
+- Walk opens the current room in first person. Drag to look, use movement controls or WASD, and switch eye heights. The walk is a visual room preview. The house map handles connections between rooms.
+- Light & style includes four finish presets and four optional placement preferences. The seasonal sun display estimates a patch of light through the back window at a chosen latitude and solar hour. Exterior obstacles, exact dates and local clock changes are excluded.
+- Budget adds the prices you enter, in PKR, including unplaced items. Blank prices are flagged.
+- View in AR uses a placed model at its planned scale on a compatible phone. Measure → Room dimensions → Auto scan floor samples visible floor points after you confirm a floor. The tool estimates a rectangular footprint over visible samples. Verify hidden edges and axis order and enter the height separately.
+- Packing → Find or scan a car boot searches 11 test vehicle records. Pick Seats up or Folded. Enter interior height separately. Each profile links to its RiDC measurements. Specifications can differ across markets and variants. Unlisted vehicles can use custom measurements.
+
+Run node check-house.js for the house, budget, car and lighting flows. Physical AR, camera permissions, accuracy, install behaviour and performance on a real Android phone still need testing.

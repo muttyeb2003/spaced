@@ -25,8 +25,8 @@ try{
  s.requestHitTestSource=async()=>({cancel(){}})
  s.updateRenderState=()=>{}
  s.requestAnimationFrame=fn=>requestAnimationFrame(t=>fn(t,{
- getViewerPose:()=>true,
- getHitTestResults:()=>window.lost?[]:[{getPose:()=>({transform:{position:window.xyz||{x:window.pos||0,y:0,z:0}}})}]
+ getViewerPose:()=>({transform:{position:{y:1.55}}}),
+ getHitTestResults:()=>window.lost?[]:[{getPose:()=>({transform:{matrix:[0,0,0,0,0,1],position:window.xyz||{x:window.pos||0,y:0,z:0}}})}]
  }))
  return s
  }}
@@ -73,6 +73,19 @@ try{
  await p.click('dialog .primary')
  assert.match(await p.textContent('#rlist'),/152 × 82 × 76/)
  console.log('Simulated guided four-point scan to furniture passed')
+ await p.click('[data-room=size]')
+ await p.evaluate(()=>window.xyz={x:0,y:0,z:0})
+ await p.click('#sweep')
+ await p.click('#mark')
+ for(let i=0;i<10;i++){
+ await p.evaluate(xyz=>window.xyz=xyz,{x:i%5,y:0,z:i<5?0:3})
+ await p.waitForFunction(n=>document.querySelector('#progress').textContent.startsWith(n+' samples'),i+1)
+ }
+ await p.click('#mark')
+ await p.click('#mark')
+ await p.waitForSelector('dialog[open]')
+ assert.deepEqual(await p.locator('[name=d]').evaluateAll(fs=>fs.map(f=>f.value)),['400','300','270'])
+ console.log('Simulated automatic floor sweep passed')
  assert.deepEqual(errors,[])
  console.log('Offline reload, simulated AR denial, tracking loss, rounding, retake, manual correction, exit and apply passed')
 }finally{await browser?.close();server.close()}
