@@ -171,3 +171,6 @@ function moveBox(id){
  rect.onlostpointercapture=()=>rect.onpointermove=null
  check()
 }
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline setup unavailable. Keep this tab open.'))
+}
