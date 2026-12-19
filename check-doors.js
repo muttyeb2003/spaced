@@ -25,7 +25,7 @@ try{
  }
  await tap('floor')
  assert.equal(await p.getAttribute('#doorLine','transform'),'translate(-90 0)')
- await tap('saveRoom');await p.reload();await tap('library');await tap('loadRoom0')
+ await tap('saveRoom');await p.reload();await tap('library');await p.tap('.libraryToggle');await tap('loadRoom0')
  assert.match(await p.innerText('[data-room=doors]'),/Sliding oak/)
  assert.deepEqual(errors,[]);console.log('Doors passed')
 }finally{await browser.close()}

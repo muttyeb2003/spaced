@@ -42,9 +42,12 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const btn=(a,s,c='light')=>'<button type="button" class="'+c+'" data-pro="'+a+'">'+s+'</button>'
  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{notify('Storage full or disabled');return false}}
  const prefs={dark:false,...local('prefs2',{})}
+ prefs.mode??=prefs.dark?'dark':'light'
  const theme=()=>{
+ prefs.dark=prefs.mode==='dark'
+ document.documentElement.classList.toggle('grey',prefs.mode==='grey')
  document.documentElement.classList.toggle('dusk',!!prefs.dark)
- document.querySelector('meta[name=theme-color]').content=prefs.dark?'#202421':'#faf8f3'
+ document.querySelector('meta[name=theme-color]').content=prefs.dark?'#1b201d':prefs.mode==='grey'?'#bfc1bd':'#faf8f3'
  }
  theme()
  const title=s=>'<div class="sectionTitle">'+s+'</div>'
@@ -54,16 +57,27 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const l=r.manual||arrange(r,r.mode)
  return '<div class="tinyPlan">'+planSVG(r,l,null,esc)+'</div><strong>'+esc(r.name)+'</strong><small>'+l.length+' / '+r.items.length+' placed · '+currency(cost(r))+' priced</small>'
  }
- function dashboard(){
+ function dashboard(library=false){
  const r=get(),saved=getSaved(),draft=local('spacedDraft',null)
  show('Projects',`<div class="projectHero"><div><small>IN THE EDITOR</small><h3>${esc(r.name)}</h3><span>${(r.size[0]*r.size[1]/10000).toFixed(1)} m² · ${r.items.length} pieces</span></div>${btn('resume','Continue')}</div>
- <div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','circle-help','Settings')}${B('photo','camera','Photo scan','toolTile')}${B('blueprint','grid-2x2','Blueprint','toolTile')}${B('sync','refresh-cw','Live sync','toolTile')}</div>
+ <button type="button" class="libraryToggle" aria-expanded="false" aria-controls="myRooms"><i data-lucide="folder-open"></i>My rooms · ${saved.length}<i data-lucide="chevron-down"></i></button>
+ <div id="projectTools"><div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','circle-help','Settings')}${B('photo','camera','Photo scan','toolTile')}${B('blueprint','grid-2x2','Blueprint','toolTile')}${B('sync','refresh-cw','Live sync','toolTile')}</div>
+ ${btn('challenge','Design challenges & badges')}</div>
+ <section id="myRooms" hidden>
  ${draft?btn('recover','Recover last edit · '+esc(draft.name)):''}
- ${btn('challenge','Design challenges & badges')}
- ${title('My rooms · '+saved.length)}<div class="pair">${B('empty','plus','New room','dark')}${btn('copy','Save a copy')}</div>
+ <div class="pair">${B('empty','plus','New room','dark')}${btn('copy','Save a copy')}</div>
  ${saved.map((q,i)=>'<div class="projectItem">'+B('loadRoom'+i,'house',esc(q.name),'light',q.name)+btn('del'+i,'Remove','text')+'</div>').join('')}
  ${B('sample','bed-double','Example bedroom','light')}
- ${title('Import a room')}<input aria-label="Import a Spaced room" id="importRoom" type="file" accept=".json,application/json"><small>Rooms stay in this browser. Export a backup from Share before clearing browser data.</small>`)
+ ${title('Import a room')}<input aria-label="Import a Spaced room" id="importRoom" type="file" accept=".json,application/json"><small>Rooms stay in this browser. Export a backup from Share before clearing browser data.</small></section>`)
+ const toggle=dialog.querySelector('.libraryToggle')
+ const view=expanded=>{
+ toggle.setAttribute('aria-expanded',String(expanded))
+ dialog.querySelector('#myRooms').hidden=!expanded
+ dialog.querySelector('#projectTools').hidden=expanded
+ dialog.scrollTop=0
+ }
+ toggle.onclick=()=>view(toggle.getAttribute('aria-expanded')!=='true')
+ view(library)
  dialog.querySelector('#importRoom').onchange=async e=>{
  try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error()
  const data=JSON.parse(await file.text());load(readDesign(data));dialog.close();notify('Imported a copy')}
@@ -185,7 +199,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  if(a.startsWith('del')){
  const next=getSaved().slice()
  if(!confirm('Remove '+next[n].name+' from saved rooms?'))return
- next.splice(n,1);setSaved(next);dashboard()
+ next.splice(n,1);setSaved(next);dashboard(true)
  }
  if(a.startsWith('qr')||a.startsWith('drop')){
  const boxes=local('moveBoxes2',[]),box=boxes[n]
@@ -200,15 +214,16 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const q=structuredClone(get()),s=getSaved()
  q.name=q.name.slice(0,24)+' copy '+(s.length+1)
  while(s.some(t=>t.name===q.name))q.name+='x'
- setSaved([q,...s]);dashboard();break}
+ setSaved([q,...s]);dashboard(true);break}
  case 'ideas':ideas();break
  case 'compare':compare();break
  case 'share':share();break
  case 'moving':moving();break
  case 'shop':shopping();break
  case 'setup':
- show('Your workspace',btn('replay','Replay opening')+'<label><input id="nightUi" type="checkbox" '+(prefs.dark?'checked':'')+'> Dark interface</label><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback on supported phones</label><p>1. Set room size, then add furniture.</p><p>2. Tap a piece to turn it or enter a position. Check 3D and Walk before moving real furniture.</p><p>3. Save a version, then try Compare. Share exports a portable copy.</p><p>Check accessibility and fit against real measurements. Everything in this preview is free.</p>'+btn('projects','Projects'))
- for(const [id,key] of [['nightUi','dark'],['buzz','buzz']])dialog.querySelector('#'+id).onchange=e=>{prefs[key]=e.target.checked;theme();put('prefs2',prefs)}
+ show('Your workspace','<fieldset class="modes"><legend>Appearance</legend>'+['Light','Grey','Dark'].map((label,i)=>'<label><input type="radio" name="interface" id="'+['lightUi','greyUi','nightUi'][i]+'" value="'+label.toLowerCase()+'" '+(prefs.mode===label.toLowerCase()?'checked':'')+'><span></span>'+label+'</label>').join('')+'</fieldset><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback on supported phones</label>'+btn('replay','Replay opening')+'<details><summary>Quick guide</summary><p>Set room size, then add furniture. Tap a piece to edit it. Check 3D and Walk before moving real furniture. Verify measurements and access in person.</p></details>'+btn('projects','Projects'))
+ for(const input of dialog.querySelectorAll('[name=interface]'))input.onchange=()=>{prefs.mode=input.value;theme();put('prefs2',prefs)}
+ dialog.querySelector('#buzz').onchange=e=>{prefs.buzz=e.target.checked;put('prefs2',prefs)}
  break
  case 'replay':dialog.close();window.opening();break
  case 'invite':reviewLink();break

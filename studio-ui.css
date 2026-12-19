@@ -186,3 +186,116 @@ html .grip:after{background:var(--stroke)}
 html #room #workbench button svg{stroke-width:1.75}
 html #room #workbench button:nth-child(4)::before{display:none}
 @media(min-width:861px){#room #eyebrow{display:none}#room #workbench{margin:14px 0}#room #rtitle{margin-top:24px}}
+/* Compact inspector */
+html.grey{--paper:#bfc1bd;--ink:#19231f;--card:#d8dad6;--wash:#c9ccc7;--stroke:#9da49e;--brand:#283d34;--mark:#fafbf8;--canvas:#cfd2cd;--grid:#38453b30;--muted:#39453f;--accent:#813c22}
+.modes{border:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;margin:0}
+.modes legend{font-weight:800;padding:0 0 10px}
+.modes label{position:relative;border:2px solid var(--stroke);padding:6px;border-radius:14px;cursor:pointer;text-align:center}
+.modes label:has(:checked){border-color:var(--accent);color:var(--accent)}
+.modes input{position:absolute;inset:0!important;width:100%!important;height:100%!important;margin:0;cursor:pointer;opacity:0}
+.modes label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.modes span{display:block;border-radius:8px;height:56px;margin-bottom:5px;background:linear-gradient(currentColor 0 0) 10px 12px/45% 4px no-repeat,linear-gradient(currentColor 0 0) 10px 22px/70% 2px no-repeat,linear-gradient(#bc734e 0 0) 10px 35px/24px 10px no-repeat,#faf8f3;color:#203e35}
+.modes #greyUi+span{background-color:#bfc1bd}
+.modes #nightUi+span{background-color:#1b201d;color:#fff}
+dialog[open]:has(.house){width:min(100vw,590px);height:min(94dvh,850px);max-height:96dvh;overflow:hidden;padding:12px 15px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+dialog:has(.house) form{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+dialog:has(.house) .grip,dialog:has(.house) form>.row{flex:none}
+dialog:has(.house) #toast{position:absolute;bottom:12px;left:12px;right:12px;z-index:4;margin:0}
+dialog .house{display:flex;flex-direction:column;flex:1;min-height:0;gap:9px}
+.house>*{flex:none}
+.house .levelBar{align-items:center}
+.house .levelBar select{margin:0;flex:1}
+.house .levelBar button{padding:8px 13px}
+.house .mapStage{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-radius:14px;background:var(--wash)}
+.house #building{height:100%;flex:1;min-height:0;background:radial-gradient(var(--grid) 1px,transparent 1px) 0 0/15px 15px,var(--wash)}
+.house .mapStage p{margin:4px 8px;text-align:center;font-size:12px}
+.house.expanded .mapStage{flex:0 1 clamp(100px,22dvh,230px)}
+.house.expanded:not(.drawing)>.homeTools,.house.expanded>.routeStatus,.house:not(.expanded) .houseBody{display:none}
+.house .houseBody{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:10px;scrollbar-width:thin}
+.houseBody>section{display:grid;gap:10px;padding:3px 2px 12px;min-width:0}
+html .houseBody .routePanel{border:0;background:none}
+.houseBody .pair{gap:8px}
+.houseBody details summary,.hub details summary{color:var(--ink);cursor:pointer;min-height:42px;padding:10px 0}
+.houseBody details[open]{display:grid;gap:8px}
+.houseBody h3,.houseBody p{margin:0}
+.houseBody .good,.houseBody .bad{padding:10px}
+.houseBody [role=status] small{font-size:12px;color:inherit}
+.house .houseTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;border-radius:15px;padding:4px;background:var(--wash);z-index:1}
+.house .houseTabs button{flex-direction:column;gap:4px;border-radius:11px;min-height:55px;padding:6px 0;font-size:12px;color:var(--ink)}
+.houseTabs button svg{height:20px;width:20px}
+.houseTabs button[aria-expanded=true],html .house .dark,html .house [data-house=add]{background:var(--brand);color:var(--mark);border-color:transparent}
+.house .routeStatus{background:var(--wash);justify-content:space-between;color:var(--ink);font-size:13px;padding:10px 12px;gap:8px;text-align:left}
+.routeStatus span{flex:none}
+.routeStatus b{color:var(--accent);text-align:right;font-size:12px}
+.house .homeTools button{min-height:42px}
+.house .houseRooms{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding:2px;gap:6px}
+.houseRooms button{flex:none;max-width:80%;scroll-snap-align:start}
+.houseBody .houseRooms button{font-size:13px;min-height:40px}
+.houseBody .houseRooms,.houseBody section>*{min-width:0}
+.houseBody section{grid-template-columns:minmax(0,1fr)}
+@media(max-height:640px){
+dialog[open]:has(.house){height:100dvh;max-height:100dvh;padding-top:6px}
+dialog:has(.house) .grip{display:none}
+dialog .house,dialog:has(.house) form{gap:5px}
+.house.expanded .mapStage{flex-basis:16dvh}
+.house.expanded .levelBar{display:none}
+.house .houseTabs button{min-height:44px;font-size:11px}
+}
+@media(max-height:460px){
+.house.expanded .mapStage{display:none}
+dialog:has(.house) form{overflow:auto}
+.house:not(.expanded) .mapStage{min-height:140px}
+}
+@media(prefers-reduced-motion:no-preference){
+.houseTabs button[aria-expanded=true] svg,.modes label:has(:checked) span{animation:sampleIn .25s ease-out}
+.houseBody details[open]>:not(summary),.hub details[open]>:not(summary){animation:lift .21s ease-out}
+}
+.inspectorToggle,.libraryToggle{width:100%;min-height:46px;justify-content:flex-start;gap:10px;color:var(--ink);font-size:15px;padding:6px 2px;text-align:left}
+.inspectorToggle svg:last-child,.libraryToggle svg:last-child{margin-left:auto}
+.inspectorToggle[aria-expanded=true] svg:last-child,.libraryToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.inspectorToggle svg:first-child,.libraryToggle svg:first-child{color:var(--accent)}
+.inspectorToggle #paletteName{font-size:12px}
+#panel article:has(.inspectorToggle){padding-block:4px}
+#panel .inspectorToggle{scroll-margin-top:10px}
+#pieceOptions,#styleOptions{padding-bottom:10px}
+#projectTools,#myRooms{display:grid;gap:10px;min-width:0}
+#projectTools>.light{width:100%}
+html .hub .libraryToggle{padding-inline:12px;border:1px solid var(--stroke);border-radius:12px}
+.house details summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.house details summary::-webkit-details-marker{display:none}
+.house details summary:after{content:'+';font-size:20px;line-height:1}
+.house details[open] summary:after{content:'−'}
+.house details{border-top:1px solid var(--stroke)}
+.house .routePanel h3{font-size:16px}
+.house .houseTabs button[aria-expanded=true]:after{content:'';display:block;width:14px;height:2px;border-radius:3px;background:currentColor;position:absolute;bottom:3px}
+.house .houseTabs button{position:relative}
+.house .houseBody button.primary{width:100%}
+.house .houseBody details button{width:100%}
+@media(max-width:860px){
+#room:has(#quickAdd:not([hidden])) #panel>article:first-child{display:none}
+#room #panel{gap:7px}
+.hub #projectTools .toolTile{min-height:65px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+.inspectorToggle svg:last-child,.libraryToggle svg:last-child{transition:transform .23s ease}
+#pieceOptions:not([hidden]),#styleOptions:not([hidden]),#projectTools:not([hidden]),#myRooms:not([hidden]){animation:lift .23s ease-out}
+}
+.house .houseBody>section{gap:8px;padding-bottom:6px}
+.house .wallFields button{margin-top:9px;width:100%}
+.house .houseBody{position:relative}
+.house .houseBody label{font-size:13px}
+.house .houseBody #fold-access{gap:6px}
+.house .houseBody #fold-access .good,.house .houseBody #fold-access .bad{font-size:14px}
+.house .houseBody #fold-access small{font-size:12px}
+.house .houseBody #fold-files small{font-size:12px}
+.house .houseBody #trace{padding:6px}
+@media(max-height:720px){
+.house .houseBody>section{gap:5px}
+.house .houseBody button{min-height:40px;padding-block:6px}
+.house .houseBody details summary{min-height:36px;padding:5px 0}
+}
+@media(prefers-reduced-motion:no-preference){.house .wallFields:not([hidden]){animation:lift .18s ease-out}}
+.pieceGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--wash);border-radius:14px;padding:4px}
+.pieceGroups button{min-width:0;min-height:40px;color:var(--ink);font-size:12px;padding:4px}
+.pieceGroups button[aria-pressed=true]{background:var(--brand);color:var(--mark)}
+@media(max-width:860px){dialog:has(.house)::backdrop{backdrop-filter:none;background:#171c1980}}

@@ -60,8 +60,8 @@ try{
  await p.click('dialog .primary')
  assert.match(await p.textContent('#container'),/41 ×/)
  await p.click('[data-room=home]')
- await p.click('[data-room=scan]')
- await p.click('[data-room=add-table]')
+ await p.click('[data-room=quickScan]')
+ await p.locator('.pieceGroups button').getByText('Living').tap();await p.click('[data-room=add-table]')
  await p.click('#scanSize')
  for(const [x,y,z] of [[0,0,0],[1.52,0,0],[1.52,0,.82],[1.52,.756,.82]]){
  await p.evaluate(async xyz=>{window.xyz=xyz;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))},{x,y,z})
@@ -89,4 +89,5 @@ try{
  assert.deepEqual(errors,[])
  console.log('Offline reload, simulated AR denial, tracking loss, rounding, retake, manual correction, exit and apply passed')
 }finally{await browser?.close();server.close()}
+
 

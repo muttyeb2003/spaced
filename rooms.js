@@ -38,13 +38,13 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <div id="meters"></div>
  <div class="row" id="radd">${B('catalog','plus','Furniture','dark')}${B('scan','scan-line','Measure','primary')}</div>
  </article>
- <article id="finish"><div class="row"><h3>Room style</h3><span id="paletteName"></span></div><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</article>
- <article><div class="row"><h3 id="nitems"></h3>${B('empty','plus','New room','text')}</div><div id="rlist"></div></article>
+ <article id="finish"><button type="button" class="inspectorToggle" aria-expanded="false" aria-controls="styleOptions">${icon('palette')}Room style<span id="paletteName"></span>${icon('chevron-down')}</button><div id="styleOptions" hidden><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</div></article>
+ <article><button type="button" class="inspectorToggle" aria-expanded="false" aria-controls="pieceOptions">${icon('armchair')}<span id="nitems"></span>${icon('chevron-down')}</button><div id="pieceOptions" hidden><div class="row">${B('empty','plus','New room','text')}</div><div id="rlist"></div></div></article>
  </aside></div></main>`)
  let circle=false,room=sample(),list=[],history=[],flat=location.hash==='#floor'||(location.hash!=='#3d'&&!matchMedia('(max-width:860px)').matches),selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
- const home=homeEditor({$,esc,dialog,modal,notify,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
+ const home=homeEditor({$,esc,dialog,modal,notify,icon,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
  const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
  const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
  function switchMode(pack){
@@ -208,8 +208,21 @@ function adjust(action){
  },newRoom?'Create room':'Update room')
  }
  function choose(scan=false){
- modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search furniture" aria-label="Search furniture"><div class="catalog">'+Object.entries(catalog).map(([k,[name,,,,i]])=>B('add-'+k,i,name,'light')).join('')+'</div>')
- $('#findPieces').oninput=e=>dialog.querySelectorAll('.catalog button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
+ const groups=[['Bedroom','bed bunk crib nightstand wardrobe'],['Living','sofa chair table pet plant lamp'],['Office','desk gaming shelf'],['Kitchen','counter fridge'],['Bathroom','toilet sink shower'],['Structure','column stairs custom']]
+ modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search all furniture" aria-label="Search furniture"><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small>')
+ const buttons=[...dialog.querySelectorAll('.pieceGroups button')]
+ let group=0
+ const listPieces=()=>{
+ const query=$('#findPieces').value.trim().toLowerCase()
+ const keys=query?Object.keys(catalog).filter(k=>(k+' '+catalog[k][0]).toLowerCase().includes(query)):groups[group][1].split(' ')
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(!query&&group===i)))
+ $('#noMatch').hidden=!!keys.length
+ $('.catalog').innerHTML=keys.map(k=>B('add-'+k,catalog[k][4],catalog[k][0],'light')).join('')
+ icons()
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>{group=i;$('#findPieces').value='';listPieces()})
+ $('#findPieces').oninput=listPieces
+ listPieces()
  }
  function edit(id,kind){
  const orig=room.items.find(t=>t.id===id)
@@ -330,6 +343,25 @@ function adjust(action){
  window.addEventListener('hashchange',()=>switchMode(location.hash==='#packing'))
  switchMode(location.hash==='#packing')
  const mobile=matchMedia('(max-width:860px)')
- const tabs=()=>mobile.matches?$('#mapActions').after($('#studioTabs')):$('#workbench').before($('#studioTabs'))
+ const inspector=[...document.querySelectorAll('.inspectorToggle')]
+ const setInspector=(button,open)=>{
+ button.setAttribute('aria-expanded',String(open))
+ document.getElementById(button.getAttribute('aria-controls')).hidden=!open
+ }
+ for(const button of inspector)button.onclick=()=>{
+ const open=button.getAttribute('aria-expanded')!=='true'
+ const positions=inspector.map(b=>b.getBoundingClientRect().top)
+ for(const b of inspector)if(mobile.matches||b===button)setInspector(b,b===button&&open)
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(!reduce)inspector.forEach((b,i)=>{
+ const dy=positions[i]-b.getBoundingClientRect().top
+ if(dy)b.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:220,easing:'ease-out'})
+ })
+ if(open&&mobile.matches)button.scrollIntoView({block:'start',behavior:reduce?'instant':'smooth'})
+ }
+ const tabs=()=>{
+ inspector.forEach(b=>setInspector(b,!mobile.matches))
+ mobile.matches?$('#mapActions').after($('#studioTabs')):$('#workbench').before($('#studioTabs'))
+ }
  tabs();mobile.addEventListener('change',tabs)
 }
