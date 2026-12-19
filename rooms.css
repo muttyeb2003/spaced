@@ -158,3 +158,81 @@ dialog.explore{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0
 #doorsBar button{min-height:42px;font-size:14px;padding:7px 9px}
 #doorsBar button:last-child{background:#d8f5e9;color:#125844}
 @media(max-width:380px){#doorsBar button{font-size:12px}}
+/* Project workspace */
+:root{--pine:#123b39;--mint:#87edc3;--soft:#eaf3ef}
+#roomNav nav{height:62px}
+#roomNav nav button{min-height:42px}
+#roomNav nav button[data-room=library]{background:var(--soft);color:#154f45}
+#roomNav nav strong{font-weight:850}
+#room{max-width:1500px}
+#studioTabs{display:flex;align-items:center;gap:6px}
+#studioTabs button{color:#365b57;font-size:14px;min-height:44px}
+#rtitle{margin:16px 0 5px}
+#workbench{margin:8px 0 16px}
+#workbench button{font-weight:700}
+#room article{box-shadow:0 3px 13px #16393406;border-color:#dde7e3}
+#room .mapOn{background:radial-gradient(#d1e1dd 1px,transparent 1px) 0 0/17px 17px,#e8f1ed}
+#room .rtools>div{box-shadow:0 3px 12px #15353012}
+.hub{display:grid;gap:14px;min-width:0}
+.hub>*{min-width:0}
+.hub button{min-height:46px;padding:10px;font-size:14px}
+.hub input[type=file]{max-width:100%;font-size:13px}
+.projectHero{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:18px;border-radius:16px;color:white;background:linear-gradient(115deg,#103834,#20665b)}
+.projectHero small{margin:0 0 7px;font-size:11px;letter-spacing:1.3px;color:#a4f3d4}
+.projectHero h3,.projectItem,.compare,.parcel{overflow-wrap:anywhere}
+.projectHero h3{margin:0 0 5px;font-size:20px}
+.projectHero span{font-size:13px;color:#c7eee3}
+.projectHero button{background:var(--mint);color:#123b39}
+.toolsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.toolTile{flex-direction:column;gap:7px;background:#edf5f2;min-height:78px!important;color:#194b44}
+.toolTile svg{height:23px;width:23px}
+.sectionTitle{font-size:17px;font-weight:800;letter-spacing:-.4px}
+.projectItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.projectItem button:first-child{justify-content:start}
+.tinyPlan svg{width:100%;height:190px}
+.compare .tinyPlan svg{height:130px}
+.parcel{padding:14px;background:#edf5f2;border-radius:12px}
+.hub input[type=checkbox]{width:21px;height:21px;vertical-align:middle}
+.hub label{font-size:15px;overflow-wrap:anywhere}
+.hub small{font-size:13px}
+dialog input[type=color]{padding:3px!important;height:45px}
+dialog:has(.hub){width:min(94vw,530px)}
+.catalog{max-height:60dvh;overflow:auto}
+html.dusk,html.dusk body{background:#101e22;color:#f1f7f4;color-scheme:dark}
+.dusk :is(header,article,dialog,.light,.toolTile,#variants button,.parcel,.routePanel,footer,#container,#doorsBar,.catalog button,.projectItem button,.rtools>div,.rtools>button,#steps,#mapActions button,#bedStyles button,#roomNav nav button[data-room=library]){background:#203438;color:#edf8f4;border-color:#365054}
+.dusk :is(#report,#meters,#paletteName,.text,small,p,#studioTabs button){color:#bad3ce}
+.dusk :is(.hub input,dialog input:not([type=radio],[type=checkbox]),dialog select){background:#14272a;color:#f1faf6;border-color:#567475}
+.dusk :is(.good,.bad,.warn,.good small,.bad small,.pathGood,#clearance,#ar,#ar p,#ar small,.garage,.garage small,.garage p,.explore section,.explore small,#visual .toolbar button,#visual .zooms button){color:#142c2d}
+.dusk .garage button:not(.dark){color:#123b39}
+.dusk .rtools button{color:#c7deda}
+.dusk #room button.chosen,.dusk #workbench button:first-child{background:#8deaca;color:#0d302b}
+.dusk #report .pathGood,.dusk #report .warn{color:#183837}
+.dusk button:hover:not(.primary){background:#335359;color:white}
+.dusk #room .mapOn,.dusk #viewport{color:#183837}
+.dusk :is(.tinyPlan,#building){background:#eef5f1;border-radius:10px}
+.dusk .dark{background:#285952}
+.dusk #doorsBar button:last-child{background:#305850;color:white}
+.dusk .primary{color:#103331}
+.dusk #studioTabs,.dusk #mapActions{border-color:#3a5356}
+#printSheet{display:none}
+@media(min-width:1000px){
+#room{position:relative}
+#studioTabs{position:absolute;top:0;left:50%;transform:translateX(-50%)}
+#rtitle>div:first-child{max-width:26%}
+}
+@media(max-width:860px){
+#studioTabs{gap:0;justify-content:space-between;border-top:1px solid #dce7e2}
+#studioTabs button{padding:6px 2px;gap:4px;font-size:12px}
+#studioTabs svg{width:15px;height:15px}
+#workbench{margin:0 0 9px}
+#roomNav nav{height:53px}
+#rtitle{margin:6px 0}
+#room #viewport.mapOn{height:clamp(318px,41svh,490px)}
+#roomNav nav button{font-size:12px}
+.hub button{font-size:13px;padding:7px 4px}
+}
+@media(max-width:370px){#studioTabs button{font-size:11px}#studioTabs svg{display:none}}
+@media print{body>*:not(#printSheet){display:none!important}#printSheet{display:block;padding:2cm}#printSheet svg{height:36vh}html.dusk body{filter:none}}
+.levelBar{display:flex;gap:8px}.levelBar select{min-width:0}.levelBar button{flex:none}
+@media(max-width:440px){#mapTools button{padding:7px 5px}.rtools{inset:8px 6px auto}#mapTools{gap:0}.rtools button{font-size:11px}}
+@media(max-width:355px){#mapTools svg{width:14px}.rtools div:first-child button svg{display:none}}

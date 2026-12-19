@@ -1,4 +1,5 @@
 export const catalog={
+ gaming:['Gaming desk',155,72,78,'monitor'],crib:['Cot',74,140,94,'bed-double'],pet:['Pet bed',72,54,21,'leaf'],lamp:['Floor lamp',38,38,165,'lamp'],counter:['Kitchen unit',90,61,90,'box'],fridge:['Fridge',75,72,182,'box'],column:['Column',40,40,265,'box'],stairs:['Stairs',95,280,240,'layers'],bunk:['Bunk bed',100,200,178,'bed-double'],
  toilet:['Toilet',42,70,78,'box'],sink:['Sink',62,48,85,'box'],shower:['Shower',90,90,200,'box'],
  bed:['Bed',152,205,108,'bed-double'],desk:['Desk',124,60,76,'monitor'],chair:['Chair',49,51,86,'armchair'],
  table:['Table',130,80,75,'table-2'],sofa:['Sofa',194,88,88,'sofa'],wardrobe:['Wardrobe',118,58,200,'door-closed'],
@@ -28,7 +29,7 @@ function target(b,n,dist){
 function options(room,list,item,mode){
  const [W,D,H]=room.size
  if(item.size[2]>H)return []
- const out=[],work=list.find(t=>['desk','table'].includes(t.kind))
+ const out=[],work=list.find(t=>['desk','table','gaming'].includes(t.kind))
  for(let r=0;r<4;r++){
  const {w,d}=bounds(item,0,0,r)
  if(w>W||d>D)continue
@@ -37,7 +38,7 @@ function options(room,list,item,mode){
  xs.add(t.x-w);xs.add(t.x+t.w)
  zs.add(t.z-d);zs.add(t.z+t.d)
  }
- if((mode===1||room.pref===3)&&item.kind==='desk')xs.add(Math.round(W*.74-w/2))
+ if((mode===1||room.pref===3)&&['desk','gaming'].includes(item.kind))xs.add(Math.round(W*(room.center??74)/100-w/2))
  const seat=item.kind==='chair'&&work?target(work,work.r,(work.r%2?w:d)/2+6):null
  if(seat){xs.add(Math.round(seat[0]-w/2));zs.add(Math.round(seat[1]-d/2))}
  for(const x of xs)for(const z of zs){
@@ -48,12 +49,12 @@ function options(room,list,item,mode){
  const cx=x+w/2,cz=z+d/2
  let score=(back===0?90:0)+Math.min(60,front)*.5+Math.hypot(cx-W/2,cz-D/2)*.12
  if(mode===0)score+=(side===0?50:0)+(r===0?12:0)
- if(mode===1&&item.kind==='desk')score-=Math.hypot(cx-W*.74,z)*3+(r===0?0:300)
+ if(mode===1&&['desk','gaming'].includes(item.kind))score-=Math.hypot(cx-W*(room.center??74)/100,z)*3+(r===0?0:300)
  if(mode===1&&item.kind==='bed')score+=r===1?60:0
  if(mode===2&&item.kind==='bed')score+=Math.min(75,side)*3+(r===0?50:0)
  if(room.pref===1)score+=side===0?120:0
- if(room.pref===2&&item.kind==='desk')score+=(r===1?300:0)+Math.min(120,z)
- if(room.pref===3&&item.kind==='desk')score-=3*Math.hypot(cx-W*.74,z)
+ if(room.pref===2&&['desk','gaming'].includes(item.kind))score+=(r===1?300:0)+Math.min(120,z)
+ if(room.pref===3&&['desk','gaming'].includes(item.kind))score-=3*Math.hypot(cx-W*(room.center??74)/100,z)
  if(room.pref===4&&item.kind==='bed')score-=4*Math.hypot(cx-W/2,z)
  if(item.kind==='nightstand'){
  const bed=list.find(t=>t.kind==='bed')
@@ -95,3 +96,21 @@ export function access(room,list){
  })
 }
 
+// Largest sampled clearance circle. Radius is measured to the nearest
+// wall or rectangular obstacle. The centre steps are 5 cm apart.
+export function turningSpace(room,list){
+ const [W,D]=room.size
+ const blocked=[...list,entrance(room)]
+ let best={x:0,z:0,r:0}
+ for(let x=5;x<W;x+=5)for(let z=5;z<D;z+=5){
+ let radius=Math.min(x,z,W-x,D-z)
+ if(radius<=best.r)continue
+ for(const b of blocked){
+ const dx=Math.max(0,b.x-x,x-b.x-b.w),dz=Math.max(0,b.z-z,z-b.z-b.d)
+ radius=Math.min(radius,Math.hypot(dx,dz))
+ if(radius<=best.r)break
+ }
+ if(radius>best.r)best={x,z,r:radius}
+ }
+ return best
+}

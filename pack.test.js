@@ -98,3 +98,9 @@ test('door offset and slide clearance constrain manual and automatic placement',
  assert.equal(clear({...room,finish:3},{...box,z:270},[]),false)
  for(const b of arrange(room,0))assert.ok(clear(room,b,[]))
 })
+import {turningSpace} from './layout.js'
+test('sampled turning circle excludes furniture footprints',()=>{
+ const r={size:[400,300,270],door:0}
+ assert.equal(turningSpace(r,[]).r,150)
+ assert.equal(turningSpace(r,[{x:0,z:0,w:200,d:300}]).r,100)
+})

@@ -8,11 +8,12 @@ export function sunlight({hour=12,month=3,latitude=31,facing=180}){
  return {up,right,out,lit:up>.02&&out>.01}
 }
 export function sunPatch(room){
- if(!room.sun||room.night)return ''
+ if(!room.sun||room.night||room.blinds||room.win===0)return ''
  const {up,right,out,lit}=sunlight(room.sun)
  if(!lit)return ''
  const [w,d,h]=room.size
- const points=[[.575,.39],[.905,.39],[.905,.91],[.575,.91]].map(([x,y])=>[w*x-y*h*right/up,h*y*out/up])
+ const mid=(room.center??74)/100,r=(room.win??33)/200
+ const points=[[mid-r,.39],[mid+r,.39],[mid+r,.91],[mid-r,.91]].map(([x,y])=>[w*x-y*h*right/up,h*y*out/up])
  return `<defs><clipPath id="roomSun"><rect width="${w}" height="${d}"/></clipPath></defs><polygon points="${points.map(p=>p.join(',')).join(' ')}" fill="#ffcd4a" opacity=".53" clip-path="url(#roomSun)" pointer-events="none"/>`
 }
 export function preferences(room,{modal,change,esc,notify,engine,list}){

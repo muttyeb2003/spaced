@@ -1,0 +1,217 @@
+import {catalog,clear,bounds,arrange} from './layout.js'
+import {planSVG} from './plan-view.js'
+import QRCode from 'qrcode'
+
+const currency=v=>'Rs '+v.toLocaleString('en-PK')
+const cost=r=>r.items.reduce((a,b)=>a+(b.cost||0),0)
+const kinds=['Study','Gaming','Nursery','Pet friendly','Guest suite','Kitchen','Family lounge','Accessible bedroom']
+const sets=['desk chair shelf lamp plant','gaming chair sofa shelf lamp','crib wardrobe chair nightstand lamp','pet sofa table plant','bed nightstand wardrobe lamp','counter counter fridge table chair chair','sofa sofa table shelf plant lamp','bed nightstand wardrobe']
+const local=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}}
+const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
+const validSize=d=>Array.isArray(d)&&d.length===3&&d.every(v=>integer(v,1,1500))
+const color=c=>/^#[a-f0-9]{6}$/i.test(c)?c:''
+const name=n=>{if(typeof n!=='string'||!n.trim()||n.length>65)throw Error();return n.trim()}
+export function readDesign(r){
+ if(!validSize(r.size)||!Array.isArray(r.items)||r.items.length>16||!integer(r.theme,0,3)||!integer(r.mode,0,2)||!integer(r.door,0,Math.min(...r.size.slice(0,2))))throw Error()
+ const q={name:name(r.name),size:r.size,theme:r.theme,mode:r.mode,door:r.door,items:[],wallColor:color(r.wallColor),led:color(r.led)}
+ for(const k of ['right','hinge','open','rug','night','blinds','slats'])if(typeof r[k]==='boolean')q[k]=r[k]
+ for(const [k,max] of Object.entries({offset:r.size[0]-r.door,doorHeight:1500,finish:3,pref:4,floor:3,win:85,center:100,budget:999999999}))if(integer(r[k],0,max))q[k]=r[k]
+ if(r.sun&&[r.sun.hour,r.sun.month,r.sun.facing,r.sun.latitude].every(Number.isFinite))q.sun={hour:r.sun.hour,month:r.sun.month,facing:r.sun.facing,latitude:r.sun.latitude}
+ r.items.forEach(t=>{
+ if(typeof t.kind!=='string'||!Object.hasOwn(catalog,t.kind)||!validSize(t.size)||!Number.isSafeInteger(t.id)||t.id<0||q.items.some(o=>o.id===t.id))throw Error()
+ q.items.push({id:t.id,name:name(t.name),kind:t.kind,size:t.size,style:integer(t.style,0,3)?t.style:0,color:color(t.color),cost:integer(t.cost,0,999999999)?t.cost:null})
+ })
+ if(Array.isArray(r.manual)){
+ q.manual=[]
+ for(const b of r.manual){
+ const t=q.items.find(t=>t.id===b.id)
+ if(!t||!integer(b.r,0,3)||!integer(b.x,0,1500)||!integer(b.z,0,1500)||t.size[2]>q.size[2]||q.manual.some(v=>v.id===b.id))throw Error()
+ const obj={...bounds(t,b.x,b.z,b.r),kind:t.kind}
+ if(!clear(q,obj,q.manual))throw Error()
+ q.manual.push(obj)
+ }
+ }
+ return q
+}
+function saveFile(filename,data,type){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([data],{type}));link.download=filename;link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,getSaved,setSaved}){
+ const btn=(a,s,c='light')=>'<button type="button" class="'+c+'" data-pro="'+a+'">'+s+'</button>'
+ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{notify('Storage full or disabled');return false}}
+ const prefs=local('prefs2',{})
+ const theme=()=>document.documentElement.classList.toggle('dusk',!!prefs.dark)
+ theme()
+ const title=s=>'<div class="sectionTitle">'+s+'</div>'
+ const menu=(a,i,s)=>btn(a,'<i data-lucide="'+i+'"></i>'+s,'toolTile')
+ const show=(s,html)=>{modal(s,'<div class="hub">'+html+'</div>');dialog.scrollTop=0}
+ const report=r=>{
+ const l=r.manual||arrange(r,r.mode)
+ return '<div class="tinyPlan">'+planSVG(r,l,null,esc)+'</div><strong>'+esc(r.name)+'</strong><small>'+l.length+' / '+r.items.length+' placed · '+currency(cost(r))+' priced</small>'
+ }
+ function dashboard(){
+ const r=get(),saved=getSaved(),draft=local('spacedDraft',null)
+ show('Projects',`<div class="projectHero"><div><small>IN THE EDITOR</small><h3>${esc(r.name)}</h3><span>${(r.size[0]*r.size[1]/10000).toFixed(1)} m² · ${r.items.length} pieces</span></div>${btn('resume','Continue')}</div>
+ <div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','circle-help','Settings')}</div>
+ ${draft?btn('recover','Recover last edit · '+esc(draft.name)):''}
+ ${btn('challenge','Design challenges & badges')}
+ ${title('My rooms · '+saved.length)}<div class="pair">${B('empty','plus','New room','dark')}${btn('copy','Save a copy')}</div>
+ ${saved.map((q,i)=>'<div class="projectItem">'+B('loadRoom'+i,'house',esc(q.name),'light',q.name)+btn('del'+i,'Remove','text')+'</div>').join('')}
+ ${B('sample','bed-double','Example bedroom','light')}
+ ${title('Import a room')}<input aria-label="Import a Spaced room" id="importRoom" type="file" accept=".json,application/json"><small>Rooms stay in this browser. Export a backup from Share before clearing browser data.</small>`)
+ dialog.querySelector('#importRoom').onchange=async e=>{
+ try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error()
+ const data=JSON.parse(await file.text());load(readDesign(data));dialog.close();notify('Imported a copy')}
+ catch{notify('Choose a valid Spaced room file')}
+ }
+ }
+ function compare(){
+ const r=get(),s=getSaved()
+ show('Compare designs','<p>Compare this room with a saved version. Totals exclude unpriced pieces.</p><select id="alternative" aria-label="Alternative">'+['Open floor','Window desk','Bed access',...s.map(t=>t.name)].map((v,i)=>'<option value="'+i+'">'+esc(v)+'</option>').join('')+'</select><div class="pair compare"><div>'+report(r)+'</div><div id="other"></div></div>'+btn('useAlt','Use alternative','primary'))
+ const select=dialog.querySelector('#alternative')
+ const update=()=>{
+ const n=+select.value,other=n<3?{...r,manual:null,mode:n}:s[n-3]
+ dialog.querySelector('#other').innerHTML=report(other)
+ dialog.querySelector('[data-pro=useAlt]').onclick=()=>{dialog.close();if(n<3)change(()=>r.mode=n,true);else load(structuredClone(other))}
+ }
+ select.value=String((r.mode+1)%3);select.onchange=update;update()
+ }
+ function moving(){
+ const r=get(),boxes=local('moveBoxes2',[])
+ const id=boxes.length
+ show('Moving day','<p>Build an inventory and download QR labels. Anyone who scans a label can read its contents.</p><label>Box and destination<input id="boxName" maxlength="48" value="Box '+(id+1)+' · '+esc(r.name)+'"></label><label>Contents<input id="contents" maxlength="220" placeholder="Books, cables, chargers"></label>'+btn('make','Add box','primary')+title('Inventory · '+boxes.filter(t=>t.done).length+' / '+id+' unpacked')+boxes.map((t,i)=>'<section class="parcel"><label><input type="checkbox" data-done="'+i+'" '+(t.done?'checked':'')+'> '+esc(t.name)+'</label><small>'+esc(t.text)+'</small><div class="row">'+btn('qr'+i,'QR label')+btn('drop'+i,'Remove','text')+'</div></section>').join('')+title('Moving checklist')+['Measure the doorways','Photograph fragile items','Pack a first-night bag','Label every box','Check the bathroom route'].map((v,i)=>'<label><input type="checkbox" data-task="'+i+'" '+(prefs['task'+i]?'checked':'')+'> '+v+'</label>').join(''))
+ dialog.querySelector('[data-pro=make]').onclick=()=>{
+ const n=dialog.querySelector('#boxName').value.trim(),text=dialog.querySelector('#contents').value.trim()
+ if(!n||!text)return notify('Name the box and add contents')
+ boxes.push({name:n,text,done:false});if(put('moveBoxes2',boxes))moving()
+ }
+ dialog.querySelectorAll('[data-done]').forEach(b=>b.onchange=()=>{boxes[b.dataset.done].done=b.checked;put('moveBoxes2',boxes);moving()})
+ dialog.querySelectorAll('[data-task]').forEach(b=>b.onchange=()=>{prefs['task'+b.dataset.task]=b.checked;put('prefs2',prefs)})
+ }
+ function shopping(){
+ const r=get(),prices=local('suppliers2',{})
+ show('Shopping list','<p>Compare your Budget prices against a second quote. Enter prices in PKR.</p>'+r.items.map((t,i)=>'<label>'+esc(t.name)+' · '+(t.cost==null?'No first price':currency(t.cost))+'<input data-quote="'+i+'" type="number" min="0" max="999999999" placeholder="Alternative price" value="'+(prices[r.name+':'+t.id]??'')+'"></label>').join('')+'<div id="shopTotal" class="good"></div>'+btn('csv','Export list and prices'))
+ const update=()=>{
+ let total=0,missing=0
+ const lines=[['Piece','Width','Depth','Height','Price PKR','Alternative PKR']]
+ dialog.querySelectorAll('[data-quote]').forEach(f=>{
+ const t=r.items[+f.dataset.quote],n=f.value!==''&&f.validity.valid?+f.value:null
+ prices[r.name+':'+t.id]=n
+ const selected=[n,t.cost].filter(Number.isFinite)
+ if(selected.length)total+=Math.min(...selected);else missing++
+ lines.push([t.name,...t.size,t.cost,n])
+ })
+ put('suppliers2',prices)
+ dialog.querySelector('#shopTotal').textContent='Lowest combined total · '+currency(total)+' · '+missing+' unpriced'
+ dialog.querySelector('[data-pro=csv]').onclick=()=>saveFile('Spaced-shopping.csv',lines.map(row=>row.map(x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv')
+ }
+ dialog.querySelectorAll('[data-quote]').forEach(f=>f.oninput=update);update()
+ }
+ function share(){
+ const r=get()
+ show('Share a copy','<p>Send an editable snapshot. Changes stay separate. The file includes room and furniture names and prices. It does not include other projects.</p>'+report(r)+btn('invite','Create review link','primary')+btn('backup','Download room file')+btn('send','Share via phone')+'<details><summary>Proposal details</summary><label>Business name<input id="brand" maxlength="60"></label><label>Prepared for<input id="client" maxlength="60"></label><label>Delivery and installation (PKR)<input id="delivery" type="number" min="0" max="99999999" value="0"></label><small>Only included in your printout.</small></details>'+btn('print','Print or save PDF')+'<small>Open files in Projects → Import a room.</small>')
+ const data=JSON.stringify(r),file=new File([data],'Spaced-room.json',{type:'application/json'})
+ dialog.querySelector('[data-pro=backup]').onclick=()=>saveFile(file.name,data,file.type)
+ dialog.querySelector('[data-pro=send]').onclick=async()=>{
+ try{if(!navigator.canShare?.({files:[file]}))return notify('Download the room file and attach it in your messaging app')
+ await navigator.share({files:[file],title:'Spaced room'})}catch(e){if(e.name!=='AbortError')notify('Use Download room file instead')}
+ }
+ dialog.querySelector('[data-pro=print]').onclick=()=>{
+ const sheet=document.createElement('div');sheet.id='printSheet'
+ const delivery=dialog.querySelector('#delivery')
+ if(!delivery.reportValidity())return
+ const brand=dialog.querySelector('#brand').value||'Spaced',client=dialog.querySelector('#client').value
+ sheet.innerHTML='<h1>'+esc(brand)+'</h1><p>'+esc(client)+' · '+new Date().toLocaleDateString()+'</p>'+report(r)+r.items.map(t=>'<p>'+esc(t.name)+' · '+t.size.join(' × ')+' cm · '+(t.cost==null?'Unpriced':currency(t.cost))+'</p>').join('')
+ sheet.innerHTML+='<hr><p>Delivery and installation · '+currency(+delivery.value)+'</p><h3>Estimate · '+currency(cost(r)+Number(delivery.value))+'</h3><p>'+r.items.filter(t=>t.cost==null).length+' unpriced items excluded. Confirm dimensions and final prices.</p>'
+ dialog.close();document.body.append(sheet);window.addEventListener('afterprint',()=>sheet.remove(),{once:true});window.print()
+ }
+ }
+ function reviewLink(){
+ const r=readDesign(get())
+ if(location.protocol==='file:')return notify('Use Download room file in offline mode')
+ const link=location.origin+location.pathname+'#review='+encodeURIComponent(JSON.stringify(r))
+ show('Invite feedback','<p>Anyone with this link can view and copy this snapshot, including item names and prices. Ask them to send their vote back to you. Links do not update when you edit.</p><label>Review link<input readonly id="reviewLink" value="'+esc(link)+'"></label>'+btn('copyLink','Copy link','primary')+btn('shareLink','Send with phone')+'<small>If your messaging app shortens long links, share the room file instead.</small>')
+ dialog.querySelector('#reviewLink').onclick=e=>e.target.select()
+ dialog.querySelector('[data-pro=copyLink]').onclick=async()=>{
+ try{await navigator.clipboard.writeText(link);notify('Review link copied')}catch{dialog.querySelector('#reviewLink').select();notify('Copy the selected link')}
+ }
+ dialog.querySelector('[data-pro=shareLink]').onclick=async()=>{
+ try{if(!navigator.share)return notify('Use Copy link instead');await navigator.share({title:'Spaced',url:link})}catch(e){if(e.name!=='AbortError')notify('Use Copy link instead')}
+ }
+ }
+ function receive(){
+ if(!location.hash.startsWith('#review='))return
+ try{
+ if(location.hash.length>50000)throw Error()
+ const r=readDesign(JSON.parse(decodeURIComponent(location.hash.slice(8))))
+ let response='I like it'
+ show('Review a room',report(r)+'<p>Send your preference and comments back to the person who shared this plan.</p><select id="vote" aria-label="Preference"><option>I like it</option><option>Try another layout</option><option>Needs more space</option></select><label>Feedback<input id="remark" maxlength="250"></label>'+btn('respond','Send my vote','primary')+btn('keep','Open an editable copy'))
+ dialog.querySelector('[data-pro=respond]').onclick=async()=>{
+ response=r.name+' · '+dialog.querySelector('#vote').value+' · '+dialog.querySelector('#remark').value
+ try{if(navigator.share)await navigator.share({text:response});else{await navigator.clipboard.writeText(response);notify('Vote copied. Paste it in a message.')}}catch(e){if(e.name!=='AbortError')notify('Send your comments by message')}
+ }
+ dialog.querySelector('[data-pro=keep]').onclick=()=>{history.replaceState(null,'',location.pathname);dialog.close();load(r)}
+ }catch{notify('This review link is incomplete')}
+ }
+ window.addEventListener('hashchange',receive)
+ if(location.hash.startsWith('#review='))queueMicrotask(receive)
+ function challenge(){
+ const r=get(),list=r.manual||arrange(r,r.mode)
+ const unused=1-list.reduce((s,t)=>s+t.w*t.d,0)/(r.size[0]*r.size[1])
+ const goals=[['Room to move',list.length>=4&&list.length===r.items.length&&unused>=.5,'Place four or more pieces and leave at least half the floor open.'],['Price check',r.items.length>0&&r.items.every(t=>t.cost!=null)&&r.budget>0&&cost(r)<=r.budget,'Price every item and stay within a budget.'],['Daylight study',!!r.sun&&!r.blinds&&r.win!==0&&list.some(b=>b.kind==='desk'||b.kind==='gaming'),'Set solar time and place a desk with an uncovered window.'],['Ready to move',local('moveBoxes2',[]).length>0&&Array.from({length:5},(_,i)=>prefs['task'+i]).every(Boolean),'Label a box and finish your moving checklist.']]
+ const badges=local('badges2',[])
+ for(const [title,ok] of goals)if(ok&&!badges.includes(title))badges.push(title)
+ put('badges2',badges)
+ show('Design challenges','<strong>'+badges.length+' / '+goals.length+' badges earned on this device</strong>'+goals.map(([t,ok,s])=>'<div class="'+(badges.includes(t)?'good':'parcel')+'"><strong>'+esc(t)+(badges.includes(t)?' · Earned':'')+'</strong><small>'+s+'</small></div>').join('')+btn('projects','Projects'))
+ }
+
+ function ideas(){
+ show('Start from a layout','<p>Choose a furnished example. Use Undo to return to the previous design.</p><div class="toolsGrid">'+kinds.map((k,i)=>menu('idea'+i,['monitor','grid-2x2','bed-double','leaf','lamp','box','sofa','house'][i],k)).join('')+'</div>')
+ }
+ dialog.addEventListener('click',async e=>{
+ const a=e.target.closest('[data-pro]')?.dataset.pro
+ if(!a)return
+ const n=Number(a.match(/\d+$/)?.[0])
+ if(a.startsWith('idea')&&a!=='ideas'){
+ const r={name:kinds[n],size:[470,410,270],theme:n%4,mode:n===7?2:0,door:n===7?100:85,right:false,items:sets[n].split(' ').map(item),pref:[3,2,0,1,4,0,0,0][n],rug:n===3||n===6}
+ if(n===1)r.led='#8764ed'
+ dialog.close();load(r);return
+ }
+ if(a.startsWith('del')){
+ const next=getSaved().slice()
+ if(!confirm('Remove '+next[n].name+' from saved rooms?'))return
+ next.splice(n,1);setSaved(next);dashboard()
+ }
+ if(a.startsWith('qr')||a.startsWith('drop')){
+ const boxes=local('moveBoxes2',[]),box=boxes[n]
+ if(a.startsWith('drop')){boxes.splice(n,1);put('moveBoxes2',boxes);moving();return}
+ const url=await QRCode.toDataURL(box.name+'\n'+box.text,{width:512,margin:4})
+ show('Box label','<h3>'+esc(box.name)+'</h3><img style="width:100%" alt="QR for this box" src="'+url+'"><p>'+esc(box.text)+'</p><a class="downloadRoom" download="Spaced-box.png" href="'+url+'">Save QR</a>'+btn('moving','Back to boxes'));return
+ }
+ switch(a){
+ case 'recover':try{const d=readDesign(local('spacedDraft',null));dialog.close();load(d)}catch{notify('No valid recovery copy')}break
+ case 'resume':dialog.close();break
+ case 'copy':{
+ const q=structuredClone(get()),s=getSaved()
+ q.name=q.name.slice(0,24)+' copy '+(s.length+1)
+ while(s.some(t=>t.name===q.name))q.name+='x'
+ setSaved([q,...s]);dashboard();break}
+ case 'ideas':ideas();break
+ case 'compare':compare();break
+ case 'share':share();break
+ case 'moving':moving();break
+ case 'shop':shopping();break
+ case 'setup':
+ show('Your workspace','<label><input id="nightUi" type="checkbox" '+(prefs.dark?'checked':'')+'> Dark interface</label><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback on supported phones</label><p>1. Set room size, then add furniture.</p><p>2. Tap a piece to turn it or enter a position. Check 3D and Walk before moving real furniture.</p><p>3. Save a version, then try Compare. Share exports a portable copy.</p><p>Check accessibility and fit against real measurements. Everything in this preview is free.</p>'+btn('projects','Projects'))
+ for(const [id,key] of [['nightUi','dark'],['buzz','buzz']])dialog.querySelector('#'+id).onchange=e=>{prefs[key]=e.target.checked;theme();put('prefs2',prefs)}
+ break
+ case 'invite':reviewLink();break
+ case 'challenge':challenge();break
+ case 'projects':dashboard();break
+ }
+ })
+ document.addEventListener('click',e=>{if(prefs.buzz&&e.isTrusted&&e.target.closest('button'))navigator.vibrate?.(9)})
+ return {dashboard,ideas,moving,share,compare}
+}

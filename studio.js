@@ -58,7 +58,8 @@ export function studio(el,select){
  const old=new Map(objects.map(g=>[g.userData.id,[g.position.clone(),g.rotation.y]]))
  if(root){scene.remove(root);root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
  objects=[];hits=[]
- const [W,D,H]=room.size,[,accent,wall,wood,deep,sand]=palettes[room.theme]
+ const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
+ const wall=room.wallColor||baseWall
  const S=Math.max(W,D),height=Math.min(H,S*.54)
  span=Math.max(W*.9+D*.48,(W*.48+D*.9)*.56+height*.87)*1.16
  sky.color.set(room.night?0xa4adff:0xfffbf5)
@@ -87,25 +88,37 @@ export function studio(el,select){
  return m
  }
  box(root,'#aa8265',W/2,-7,D/2,W+6,13,D+6,3)
- const planks=18
+ const boards=[['#ebcda8','#e4c49c','#f1d6b2'],['#946d52','#845e47','#9c7354'],['#edece9','#edece9','#edece9'],['#635951','#514942','#72685d']][room.floor||0]
+ const planks=room.floor===2?10:18
  for(let i=0;i<planks;i++){
  const z=(i+.5)*D/planks
+ if(room.floor===2){for(let j=0;j<10;j++)box(root,boards[0],W*(j+.5)/10,-.4,z,W/10-.7,.8,D/10-.7);continue}
  const split=W*(.21+(i*7%13)*.048)
- for(const [a,b] of [[0,split],[split,W]])box(root,['#ebcda8','#e4c49c','#f1d6b2'][(i+Number(a>0))%3],(a+b)/2,-.4,z,b-a-.25,.8,D/planks-.28)
+ for(const [a,b] of [[0,split],[split,W]])box(root,boards[(i+Number(a>0))%3],(a+b)/2,-.4,z,b-a-.25,.8,D/planks-.28)
  }
  back=group(root);left=group(root)
  box(left,wall,-3,height/2,D/2,6,height,D+6)
  box(left,snow,1,4,D/2,2,8,D)
  box(back,wall,W/2,height/2,-3,W,height,6)
  box(back,snow,W/2,4,1,W,8,2)
- const win=group(back,W*.74,height*.65,2),a=W*.33,b=height*.52
+ if(room.slats)for(let j=0;j<28;j++)box(left,wood,1,height/2,(j+.5)*D/28,2,height,D/38)
+ if(room.led){
+ const strip=box(back,room.led,W/2,height-2,1,W,3,2)
+ strip.material.emissive.set(room.led)
+ const glow=new T.PointLight(room.led,S*S*.48);glow.position.set(W*.5,height*.84,D*.21);root.add(glow)
+ }
+ const win=group(back,W*(room.center??74)/100,height*.65,2),a=W*(room.win??33)/100,b=height*.52
+ if(a>0){
  box(win,snow,0,0,0,a+8,b+8,4)
  box(win,room.night?'#324b99':'#a5dcf1',0,0,2,a,b,2).material.emissive.setHex(room.night?0x080f33:0x394651)
  for(const x of [-.5,0,.5])box(win,snow,x*a,0,4,4,b,3)
  box(win,snow,0,0,4,a,3,3)
  box(win,snow,0,-b/2,6,a+12,5,13)
  for(const j of [-1,1])for(let i=0;i<4;i++)box(win,sand,j*(a*.5-i*a*.032),-3,8+i%2*2,a*.045,b+21,6,3)
+ if(room.blinds)for(let k=0;k<12;k++)box(win,snow,0,(k-5.5)*b/12,9,a,b/12-.3,3)
+ }
  for(const i of [0,1]){
+ if(a&&Math.abs(W*(.19+i*.155)-win.position.x)<a/2+.09*W)continue
  const art=group(back,W*(.19+i*.155),height*.68,3)
  const u=Math.min(W*.13,height*.27)
  box(art,wood,0,0,0,u,u*1.25,4)
@@ -136,6 +149,24 @@ export function studio(el,select){
  const piece=(color,x,y,z,s,t,u,r=0)=>box(g,color,x*w,y*h,z*d,s*w,t*h,u*d,r)
  const legs=(y,col=wood)=>{for(const i of [-1,1])for(const j of [-1,1])piece(col,i*.42,y/2,j*.42,.065,y,.075,1)}
  switch(item.kind){
+ case 'stairs':
+ for(let i=0;i<12;i++)piece(wood,0,(i+1)/24,.5-(i+.5)/12,1,(i+1)/12,1/12);break
+ case 'column':piece(wall,0,.5,0,1,1,1);break
+ case 'fridge':piece('#bbc6ce',0,.5,0,1,1,1,4);piece(ink,0,.4,.5,1,.015,.012);piece(ink,-.35,.64,.51,.04,.26,.04);break
+ case 'counter':piece(c,0,.46,0,1,.92,.98);piece(snow,0,.96,0,1,.08,1);for(const j of [-1,1])piece(ink,j*.21,.8,.5,.19,.025,.02);break
+ case 'lamp':piece(ink,0,.025,0,.88,.05,.88,3);piece(wood,0,.43,0,.07,.82,.07)
+ piece('#ffdf95',0,.89,0,1,.22,1,8).material.emissive.setHex(0x704017)
+ const bulb=new T.PointLight('#ffdb96',6500,260);bulb.position.y=h*.74;g.add(bulb);break
+ case 'pet':piece(c,0,.35,0,1,.7,1,9);piece(sand,0,.7,0,.8,.36,.76,7);break
+ case 'crib':case 'bunk':
+ for(const i of [-1,1])for(const j of [-1,1])piece(wood,i*.46,.5,j*.47,.08,1,.06)
+ for(const y of item.kind==='crib'?[.39]:[.19,.78]){
+ piece(wood,0,y-.08,0,1,.1,1);piece(c,0,y,0,.92,.09,.96,3);piece(snow,0,y+.06,-.34,.7,.06,.18,3)}
+ for(const j of [-1,1]){
+ piece(wood,j*.46,.97,0,.07,.06,1)
+ if(item.kind==='crib')for(let k=0;k<10;k++)piece(wood,j*.46,.65,(k-4.5)*.09,.04,.6,.02)
+ }
+ break
  case 'toilet':
  piece(snow,0,.27,.1,.92,.54,.77,16);piece(snow,0,.54,-.35,1,.92,.29,4);piece('#bed7df',0,.55,.1,.68,.03,.53,11);break
  case 'sink':
@@ -162,8 +193,16 @@ export function studio(el,select){
  piece(wood,0,.98,i*.48,1,.04,.035)
  }
  break}
- case 'desk':case 'table':
+ case 'gaming':case 'desk':case 'table':
  legs(.93,deep);piece(wood,0,.96,0,1,.08,1,2)
+ if(item.kind==='gaming'){
+ for(const i of [-1,1]){
+ piece(ink,i*.22,1.14,-.25,.04,.28,.05)
+ piece(ink,i*.22,1.39,-.25,.42,.42,.04,1)
+ piece(room.led||'#ad80ff',i*.22,1.39,-.22,.39,.38,.02).material.emissive.setHex(0x321040)
+ }
+ piece(ink,0,1.02,.19,.32,.04,.22)
+ }
  if(item.kind==='desk'){
  piece(ink,0,1.06,-.23,.055,.16,.05)
  piece(ink,0,1.29,-.23,.4,.35,.05,2)

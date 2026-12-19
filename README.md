@@ -56,3 +56,16 @@ Run node check-house.js for the house, budget, car and lighting flows. Physical 
 ## Room doors
 
 Tap the door style below a room preview to change its width, height, offset from the front-left corner, hinge side or finish. Use Open door and Close door in 3D or floor view. A hinged panel reserves the full swing square. Sliding panels require free exterior track length on the selected side and reserve a narrow strip inside. Verify approach space separately. The House editor manages shared openings independently. Run node check-doors.js for phone-sized door tests.
+## Projects, moving and design tools
+
+Projects opens local room management. Save a copy before experimenting. Recover last edit retrieves the latest local draft. The draft is replaced when you edit again. Named room saves are separate. Use Share to download a JSON backup, then Projects to import it. A review link includes room data and prices in its URL fragment. Anyone with that link can see the snapshot. Feedback is returned through a message, without a central vote tally. Use Print to save a PDF proposal where your browser supports it.
+
+Templates includes a gaming room, nursery, pet-friendly room, guest suite, kitchen, family lounge, study and an accessible bedroom concept. Under Finishes, adjust the back window, blinds, flooring, wall paint and LED lighting. Add stairs and columns from the catalogue. Use the dashed circle above the floor plan to estimate open turning space. Verify real clearances and mobility needs separately.
+
+House supports independent floors and full-width shared openings between touching rectangles. Draw adjoining rectangles and use Open wall for an L-shaped space. Furniture stays within individual zones. Stairs are visual markers. The route checker operates on a single floor.
+
+Use Projects → Shopping to compare two sets of manual prices. Moving includes a checklist, inventory and QR labels that contain the box name and contents in plain text. Use generic descriptions if a label might be visible to others. Packing includes a roof box preset and per-bag passenger or destination fields. The roof box is an example, not a rated capacity.
+
+Projects → Settings toggles the dark interface and optional haptics on supported devices. Projects → Design challenges checks badges on this device. The gallery, recovery, prices and moving lists are browser-local. There is no account service, payment collection, public social feed or cross-device synchronization.
+
+Run node check-projects.js to exercise room file transfer, two-browser review, moving labels, quote comparison, floor changes, styles and the roof box preset.

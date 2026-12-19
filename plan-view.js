@@ -36,7 +36,7 @@ export function planSVG(room,list,selected,esc){
  <defs><pattern id="squares" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#dce6e2" fill="none" stroke-width="${u}"/></pattern></defs>
  ${axis(W)}<g transform="translate(0 ${D}) rotate(-90)">${axis(D)}</g>
  <rect width="${W}" height="${D}" fill="#fffef9" stroke="${ink}" stroke-width="${9*u}"/><rect width="${W}" height="${D}" fill="url(#squares)"/>
- <path d="M${W*.575} 0h${W*.33}" stroke="#72cbe8" stroke-width="${8*u}"/>
+ ${room.win===0?'':`<path d="M${W*((room.center??74)-(room.win??33)/2)/100} 0h${W*(room.win??33)/100}" stroke="${room.blinds?'#9c8979':'#72cbe8'}" stroke-width="${8*u}"/>`}
  ${room.rug?`<rect x="${W*.26}" y="${D*.32}" width="${W*.54}" height="${D*.46}" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
  ${doorPlan(room,u)}
  ${sunPatch(room)}${shapes}</svg>`

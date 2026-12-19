@@ -1,17 +1,19 @@
 import {footprint,route,walls,placed,improve} from './routes.js'
 import {overlaps} from './layout.js'
-const uses=['Bedroom','Bathroom','Living','Kitchen','Hall','Study','Other']
-const colors=['#e1f3e9','#daedf8','#fff0db','#f6e8da','#eeeef2','#eae5fb','#ebf1ee']
+const uses=['Bedroom','Bathroom','Living','Kitchen','Hall','Study','Other','Balcony','Stairwell','Nursery']
+const colors=['#e1f3e9','#daedf8','#fff0db','#f6e8da','#eeeef2','#eae5fb','#ebf1ee','#ceeadd','#f8e7d3','#f8dfea']
 const empty=(name,x,z,w,d,uid)=>({name,use:name,x,z,uid,items:[],size:[w,d,270],theme:0,mode:0,door:0})
 export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  let home,index=0,undo=[],image=null,drawing=false,notice=''
+ let floors=[],level=0
  let target=null,openDesign,replaceDrawing=false
  const button=(a,label,c='light')=>'<button class="'+c+'" type="button" data-house="'+a+'">'+label+'</button>'
  function persist(){
- try{localStorage.spacedHouse=JSON.stringify(home)}catch{notify('Browser storage unavailable. Keep this page open.')}
+ try{floors[level]=home;localStorage.spacedLevels=JSON.stringify({floors,level});localStorage.spacedHouse=JSON.stringify(floors[0])}catch{notify('Browser storage unavailable. Keep this page open.')}
  }
  function initialize(room){
  if(home)return
+ try{const saved=JSON.parse(localStorage.spacedLevels||'null');if(saved?.floors?.[saved.level]){level=saved.level;floors=saved.floors;home=floors[level];return}}catch{}
  try{home=JSON.parse(localStorage.spacedHouse||'null')}catch{}
  if(!home){
  const bedroom={...structuredClone(room),x:0,z:0,uid:1,use:'Bedroom'}
@@ -58,7 +60,7 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  ${line?`<polyline points="${line}" fill="none" stroke="#09af88" stroke-width="${home.width}" opacity=".19" stroke-linecap="square" stroke-linejoin="miter"/><polyline points="${line}" fill="none" stroke="#046c5b" stroke-width="${u*4}" stroke-linecap="round" stroke-linejoin="round"/>${[path.points[0],path.points.at(-1)].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${7*u}" fill="#007961" stroke="white" stroke-width="${2*u}"/>`).join('')}`:''}</g></svg>`
  const opts=uses.map(v=>'<option '+(r.use===v?'selected':'')+'>'+v+'</option>').join('')
  const input=(name,val,title,min=0,max=3000)=>'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
- modal('House plan',`<div class="house">${shape}<div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}${button('undo','Undo')}</div>
+ modal('House plan',`<div class="house"><div class="levelBar"><select id="level" aria-label="Floor">${floors.map((v,i)=>'<option value="'+i+'" '+(i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('levelAdd','Add floor')}</div>${shape}<div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}${button('undo','Undo')}</div>
  <div class="routePanel"><h3>Bathroom access</h3><p>From bedside to just inside the bathroom</p>
  <div class="${line?'good':'bad'}" role="status"><strong>${line?'Route found · '+(path.length/100).toFixed(2)+' m':path.message}</strong><small>${incomplete?'Some items are unplaced and excluded. ':''}Planning estimate only. Check real door swings, thresholds, turns and fixtures.</small></div>
  <label>Clear width</label><div class="homeTools">${[60,75,90].map(n=>button('width'+n,n+' cm',home.width===n?'dark':'light')).join('')}</div>
@@ -67,20 +69,21 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  <label>Starting room<select id="fromRoom">${home.rooms.map((s,i)=>placed(s).some(v=>v.kind==='bed')?'<option value="'+s.uid+'" '+(s.uid===home.start?'selected':'')+'>'+esc(s.name)+'</option>':'').join('')}</select></label>
  <label>Bedside<select id="side">${['Either side','Left or top','Right or bottom'].map((s,i)=>'<option value="'+['either','low','high'][i]+'" '+(home.side===['either','low','high'][i]?'selected':'')+'>'+s+'</option>').join('')}</select></label>
  ${button('improve','Try a shorter route','primary')}<small>${esc(notice||'Tests alternative furniture arrangements in one room at a time. Undo restores the previous plan.')}</small></div>
+ <details><summary>Floor settings</summary><label>Name<input id="levelLabel" maxlength="32" value="${esc(home.label||('Floor '+(level+1)))}"></label>${button('renameFloor','Rename')}${button('levelDelete','Delete this floor')}<p>Each level has an independent map and route check. Stairs are furniture markers. Routes stay on one level.</p></details>
  <h3>Rooms and walls</h3><div class="houseRooms">${home.rooms.map((q,i)=>button('room'+i,esc(q.name),index===i?'dark':'light')).join('')}</div>
  ${button('furnish','Furnish '+esc(r.name),'primary')}
  ${button('bring','Copy furniture from '+esc(openDesign.name))}<small>Copying replaces the selected room’s furniture. Use Undo to restore it.</small>
  <label>Name<input maxlength="32" name="rname" value="${esc(r.name)}" required></label><label>Room type<select name="use">${opts}</select></label>
  <div class="pair">${input('rx',r.x,'Left (cm)')}${input('rz',r.z,'Top (cm)')}${input('rw',r.size[0],'Width (cm)',50,1500)}${input('rd',r.size[1],'Depth (cm)',50,1500)}</div>
  <div class="homeTools">${button('update','Apply room','dark')}${button('remove','Remove')}</div>
- <h3>Shared doors</h3><small>Touching rooms get a centred opening. Set width to zero for a solid wall. Adjust the offset from the top or left.</small>
- ${doors.map((g,i)=>'<div><strong>'+esc(home.rooms[g.a].name)+' / '+esc(home.rooms[g.b].name)+'</strong><div class="pair">'+input('door'+i,g.width,'Width (cm)',0,g.max)+input('offset'+i,g.offset,'Offset (%)',0,100)+'</div></div>').join('')}
+ <h3>Shared doors</h3><small>Touching rooms get a centred opening. Set width to zero for a solid wall. For an L-shaped space, draw two adjoining rectangles and use Open wall to connect them. Furniture stays within each rectangle.</small>
+ ${doors.map((g,i)=>'<div><strong>'+esc(home.rooms[g.a].name)+' / '+esc(home.rooms[g.b].name)+'</strong><div class="pair">'+input('door'+i,g.width,'Width (cm)',0,g.max)+input('offset'+i,g.offset,'Offset (%)',0,100)+'</div>'+button('merge'+i,'Open wall · '+g.max+' cm')+'</div>').join('')}
  ${doors.length?button('doors','Apply openings'):'<p>No shared walls yet.</p>'}
  <details><summary>Trace a blueprint</summary><p>Choose a PNG or JPEG. Enter the full image width in cm, then draw rooms over the image. Tracing stays on this device. The background clears on reload.</p>
  ${input('scale',image?.w||W,'Image width (cm)',50,3000)}<input type="file" id="trace" accept="image/png,image/jpeg">
  <div class="homeTools">${button('scale','Set scale')}${button('hide','Hide image')}</div>
  ${button('traceNew','Trace a fresh house')}<small>Replaces existing rooms when you draw the first rectangle. Undo restores the previous plan.</small></details>
- ${button('export','Download house plan')}<small>One house saves in this browser. Up to 12 rooms on a 30 × 30 m canvas. The first room starts from the current design. House walls and doors are controlled here.</small></div>`)
+ ${button('export','Download house plan')}<small>Up to 8 floors in this browser. 12 rooms per floor on a 30 × 30 m canvas. The first room starts from the current design. House walls and doors are controlled here.</small></div>`)
  dialog.scrollTop=0
  const root=dialog.querySelector('.house'),svg=$('#building'),form=dialog.querySelector('form')
  form.onsubmit=e=>e.preventDefault()
@@ -124,6 +127,10 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  }
  }
  $('#guard').onchange=e=>{home.guard=e.target.checked;persist()}
+ function switchFloor(n){
+ level=n;home=floors[n];index=0;image=null;replaceDrawing=drawing=false;undo=[];notice='';persist();show()
+ }
+ $('#level').onchange=e=>switchFloor(+e.target.value)
  $('#side').onchange=e=>commit(()=>home.side=e.target.value)
  $('#fromRoom').onchange=e=>commit(()=>home.start=+e.target.value)
  $('#trace').onchange=async e=>{
@@ -143,9 +150,19 @@ export function homeEditor({$,esc,dialog,modal,notify,openRoom}){
  if(zone&&!drawing){index=+zone.dataset.zone;show();return}
  const a=e.target.closest('[data-house]')?.dataset.house
  if(!a)return
+ if(a.startsWith('merge')){
+ const g=doors[+a.slice(5)]
+ return commit(()=>home.doors[g.key]={width:g.max,offset:0})
+ }
  if(a.startsWith('room')){index=+a.slice(4);show();return}
  if(a.startsWith('width'))return commit(()=>home.width=+a.slice(5))
  switch(a){
+ case 'levelAdd':{
+ if(floors.length>=8)return notify('Eight floors maximum')
+ floors.push({rooms:[empty('Bedroom',0,0,420,350,Date.now())],width:home.width,side:'either',doors:{}})
+ switchFloor(floors.length-1);break}
+ case 'levelDelete':if(floors.length===1)notify('Keep one floor');else if(confirm('Delete this floor and all rooms on it?')){floors.splice(level,1);switchFloor(0)}break
+ case 'renameFloor':commit(()=>home.label=$('#levelLabel').value.trim());break
  case 'add':add(next(Math.max(...home.rooms.map(s=>s.x+s.size[0])),0,250,300));break
  case 'traceNew':drawing=replaceDrawing=true;show();break
  case 'draw':replaceDrawing=false;drawing=!drawing;show();break

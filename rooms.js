@@ -1,8 +1,10 @@
+import {workspace} from './workspace.js'
+import {finishesPanel} from './finishes.js'
 import {homeEditor} from './house.js'
 import {preferences,budget} from './lifestyle.js'
 import {doorEditor,doorTransform,finishes} from './doors.js'
 import {planSVG} from './plan-view.js'
-import {arrange,catalog,modes,entrance,clear,bounds,access} from './layout.js'
+import {turningSpace,arrange,catalog,modes,entrance,clear,bounds,access} from './layout.js'
 import {studio,palettes} from './studio.js'
 const styles=['Oak','Cloud','Slatted','Canopy']
 function item(kind,id){
@@ -16,14 +18,15 @@ function sample(){
 export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}){
  const B=(action,i,label='',cls='',title=label||action)=>'<button type="button" data-room="'+action+'" class="'+cls+'" aria-label="'+esc(title)+'">'+(i?icon(i):'')+label+'</button>'
  document.body.insertAdjacentHTML('afterbegin',`
- <header id="roomNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Rooms')}${B('tips','circle-help','','','Room help')}</nav></header>
+ <header id="roomNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('tips','circle-help','','','Room help')}</nav></header>
  <main id="room">
  <section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
+ <div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
  <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Light & style')}${B('prices','','Budget')}${B('arView','scan','View in AR')}</div>
  <div class="rgrid">
  <article id="board">
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
- <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
+ <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
  <div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
@@ -35,10 +38,11 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <article id="finish"><div class="row"><h3>Room style</h3><span id="paletteName"></span></div><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</article>
  <article><div class="row"><h3 id="nitems"></h3>${B('empty','plus','New room','text')}</div><div id="rlist"></div></article>
  </aside></div></main>`)
- let room=sample(),list=[],history=[],flat=location.hash!=='#3d',selected=null,snap=true,engine,saved=[],started=false
+ let circle=false,room=sample(),list=[],history=[],flat=location.hash!=='#3d',selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
  const home=homeEditor({$,esc,dialog,modal,notify,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
+ const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
  function switchMode(pack){
  stop()
  $('#packing').hidden=$('#packingNav').hidden=!pack
@@ -59,6 +63,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  if(previousRoute?.locked&&previousRoute.points&&!home.evaluate(room)?.points){
  room=history.pop();render();notify('Move cancelled to keep the bathroom route clear');return false
  }
+ try{localStorage.spacedDraft=JSON.stringify(room)}catch{}
  render();return true
  }
  let doorFrame,doorProgress=0
@@ -106,6 +111,8 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
  $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Pinch to zoom · Tap to edit'
+  if(!flat)circle=false
+ R('circle').classList.toggle('chosen',circle)
  if(flat)floor(path);else engine.show(room,list)
  icons()
  }
@@ -118,6 +125,11 @@ function floor(path=home.evaluate(room)){
  if(path?.local){
  const points=path.local.map(q=>q.join(',')).join(' ')
  svg.firstChild.insertAdjacentHTML('beforeend',`<defs><clipPath id="clipRoute"><rect width="${W}" height="${D}"/></clipPath></defs><g pointer-events="none" clip-path="url(#clipRoute)" fill="none"><polyline points="${points}" stroke="#009e81" opacity=".15" stroke-width="${path.width}" stroke-linecap="square"/><polyline points="${points}" stroke="#006858" stroke-width="4" stroke-linejoin="round"/></g>`)
+ }
+ if(circle){
+ const {x,z,r}=turningSpace(room,list)
+ svg.firstChild.insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${z}" r="${r}" fill="#2f8fdf22" stroke="#197bb6" stroke-dasharray="6 3" stroke-width="2" pointer-events="none"/>`)
+ $('#report').insertAdjacentHTML('afterbegin','<div class="pathGood">Open circle · '+Math.floor(2*r)+' cm across. Sampled every 5 cm. Check real turning needs.</div>')
  }
  const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.firstChild.getScreenCTM().inverse())
  const hint=$('#rhint')
@@ -176,7 +188,7 @@ function adjust(action){
  function size(newRoom=false){
  const r=newRoom?{...sample(),name:'',items:[]}:room
  modal(newRoom?'New room':'Room dimensions',nameField(r.name)+'<input type="hidden" name="type" value="room">'+dims(r.size)+
- '<label>Entry clearance (cm) · 0 for none<input name="door" type="number" min="0" max="1500" required value="'+r.door+'"></label><label><input type="checkbox" name="right" '+(r.right?'checked':'')+'> Entry on the right of the front wall</label><p>Use inside dimensions. The window is fixed on the back wall. Changing dimensions rearranges furniture.</p>',f=>{
+ '<label>Entry clearance (cm) · 0 for none<input name="door" type="number" min="0" max="1500" required value="'+r.door+'"></label><label><input type="checkbox" name="right" '+(r.right?'checked':'')+'> Entry on the right of the front wall</label><p>Use inside dimensions. Adjust the back window under Finishes. Changing dimensions rearranges furniture.</p>',f=>{
  const size=f.getAll('d').map(Number),door=+f.get('door')
  if(r.finish===3&&door&&(door*2>size[0]||r.offset+door>size[0]||(r.hinge?size[0]-r.offset-door:r.offset)<door||f.has('right')!==!!r.right)){notify('Adjust the sliding door first');return false}
  if(door>Math.min(size[0],size[1])){notify('Reduce entry clearance to fit the room');return false}
@@ -184,7 +196,8 @@ function adjust(action){
  },newRoom?'Create room':'Update room')
  }
  function choose(scan=false){
- modal(scan?'Measure in AR':'Add furniture',(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<div class="catalog">'+Object.entries(catalog).map(([k,[name,,,,i]])=>B('add-'+k,i,name,'light')).join('')+'</div>')
+ modal(scan?'Measure in AR':'Add furniture',(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search furniture" aria-label="Search furniture"><div class="catalog">'+Object.entries(catalog).map(([k,[name,,,,i]])=>B('add-'+k,i,name,'light')).join('')+'</div>')
+ $('#findPieces').oninput=e=>dialog.querySelectorAll('.catalog button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase()))
  }
  function edit(id,kind){
  const orig=room.items.find(t=>t.id===id)
@@ -262,7 +275,7 @@ function adjust(action){
  case 'empty':size(true);break
  case 'scan':choose(true);break
  case 'catalog':choose();break
- case 'back':if(history.length){room=history.pop();render()}break
+ case 'back':if(history.length){room=history.pop();try{localStorage.spacedDraft=JSON.stringify(room)}catch{}render()}break
  case 'orbit':case 'floor':flat=a==='floor';render();break
  case 'night':change(()=>room.night=!room.night);break
  case 'rug':change(()=>room.rug=!room.rug);break
@@ -272,6 +285,7 @@ function adjust(action){
  break
  }
  case 'rotateMap':case 'position':case 'editMap':adjust(a);break
+ case 'circle':circle=!circle;render();break
  case 'snap':snap=!snap;render();break
  case 'exportPlan':{
  const copy=$('#blue svg').cloneNode(true)
@@ -284,11 +298,15 @@ function adjust(action){
  }
  case 'resetCam':engine?.reset();break
  case 'saveRoom':if(!e.detail||performance.now()-touchSave>600)saveRoom();break
- case 'library':modal('My rooms','<p>Saved in this browser. Saving the same name replaces that room.</p>'+B('empty','plus','New room','dark')+saved.map((r,i)=>B('loadRoom'+i,'house',esc(r.name),'light',r.name)).join('')+B('sample','bed-double','Example bedroom','light'));break
+ case 'ideas':hub.ideas();break
+ case 'surfaces':finishesPanel(room,modal,change);break
+ case 'compare':hub.compare();break
+ case 'shareRoom':hub.share();break
+ case 'moving':hub.moving();break
+ case 'library':hub.dashboard();break
  case 'sample':dialog.close();change(()=>room=sample());break
  }
  })
  window.addEventListener('hashchange',()=>switchMode(location.hash==='#packing'))
  switchMode(location.hash==='#packing')
 }
-

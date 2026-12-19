@@ -50,10 +50,10 @@ try{
  await p.locator('[name=d]').nth(2).fill('42');await p.click('dialog .primary')
  assert.match(await p.innerText('#container'),/Swift/)
  await room('home');await room('housePlan')
- await p.click('.house summary')
+ await p.click('.house details:last-of-type summary')
  await p.setInputFiles('#trace',out+'/day.png')
  await p.waitForSelector('#building image')
- await p.click('.house summary');await house('traceNew')
+ await p.click('.house details:last-of-type summary');await house('traceNew')
  const rect=await p.locator('#building').boundingBox()
  await p.mouse.move(rect.x+rect.width*.32,rect.y+rect.height*.2)
  await p.mouse.down();await p.mouse.move(rect.x+rect.width*.60,rect.y+rect.height*.65);await p.mouse.up()
@@ -63,3 +63,4 @@ try{
  assert.deepEqual(errors,[])
  console.log('Passed route, door closure, undo, furniture, persistence, budget, daylight, walk and car lookup')
 }finally{await browser.close()}
+
