@@ -1,7 +1,7 @@
 import {setupMeasure} from './measure.js'
 import {createIcons,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
 import {viewer} from './scene'
-import {pack,vol,turns,reason,clearance,layoutValid} from './pack'
+import {pack,vol,grams,turns,reason,clearance,layoutValid} from './pack'
 const $=s=>document.querySelector(s),icon=n=>'<i data-lucide="'+n+'"></i>',btn=(a,i,l='',c='')=>'<button type="button" data-a="'+a+'" class="'+c+'" aria-label="'+(l||a)+'">'+icon(i)+l+'</button>'
 const icons=()=>createIcons({icons:{Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2}})
 const colors=['#22b9a0','#ff8346','#a392ef','#f6be48','#4d9ced','#fb7185']
@@ -37,7 +37,9 @@ function mapView([w,d],boxes){
  return '<svg class="map" viewBox="0 0 '+w+' '+d+'" aria-label="Top view, back edge at the top"><rect width="100%" height="100%" fill="#dce8ee"/>'+boxes.map(b=>'<rect data-a="item'+b.id+'" x="'+b.p[0]+'" y="'+b.p[1]+'" width="'+b.d[0]+'" height="'+b.d[1]+'" fill="'+b.color+'" stroke="white" stroke-width=".45"><title>'+esc(b.name)+'</title></rect>').join('')+'</svg>'
 }
 function notify(s){
- $('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,2800)
+ const toast=$('#toast')
+ if(dialog.open)dialog.append(toast)
+ toast.textContent=s;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,2800)
 }
 function thumb(t){
 return `<svg class="thumb" viewBox="0 0 52 52" style="background:${t.color}18;color:${t.color}"><g transform="translate(26 26) rotate(-10)" fill="currentColor"><rect x="-6" y="-17" width="12" height="8" rx="3" fill="none" stroke="#354451" stroke-width="2.5"/><rect x="-13" y="-13" width="26" height="29" rx="5"/><path d="M-6 -8v19 M0 -8v19 M6 -8v19" stroke="#0002" stroke-width="2.5" stroke-linecap="round"/><path d="M-8 16v2M8 16v2" stroke="#354451" stroke-width="3"/></g></svg>`
@@ -45,16 +47,24 @@ return `<svg class="thumb" viewBox="0 0 52 52" style="background:${t.color}18;co
 function update(reset=false){
  stop();step=0;$('#steps').hidden=true;$('#hint').hidden=false
  snapshot()
- packed=plan.layout||pack(plan.items,plan.space)
+ packed=plan.layout||pack(plan.items,plan.space,plan.limit)
+ const kg=packed.reduce((sum,t)=>sum+grams(t),0)/1000
+ const unknown=packed.filter(t=>!t.kg).length
+ const missing=t=>plan.limit&&Math.round(kg*1000)+grams(t)>Math.round(plan.limit*1000)?'Exceeds remaining weight limit':reason(t,plan.space)
  const margins=clearance(packed,plan.space)
  const tight=['width','depth','height'].flatMap((axis,i)=>margins[i]<=2?[axis+' '+margins[i]+' cm']:[])
  $('#clearance').textContent=packed.length?(tight.length?'Tight fit · '+tight.join(' · ')+'. Check the opening and allow extra room.':'Box estimate · Check the opening, loading path and clearances.'):'Enter usable inside dimensions in centimetres.'
- $('#clearance').classList.toggle('tight',!!tight.length)
+ if(plan.limit||kg){
+ const weight=document.createElement('div')
+ weight.textContent='Known load '+kg+' kg'+(plan.limit?' / '+plan.limit+' kg':'')+(unknown?' · '+unknown+' missing weights. Total unverified.':'')
+ $('#clearance').append(weight)
+ }
+ $('#clearance').classList.toggle('tight',!!tight.length||!!(plan.limit&&unknown))
  const fit=packed.length,all=plan.items.length,used=packed.reduce((s,t)=>s+vol(t.d),0),capacity=vol(plan.space),percent=Math.round(used/capacity*100)
  $('#title').textContent=plan.name
  $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box'][plan.type])}</b><div>${types[plan.type]}<small>${plan.space.join(' × ')} cm</small></div>${icon('chevron-right')}`
  $('#count').textContent=all
- $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}<small>${t.d.join(' × ')} cm</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced · '+reason(t,plan.space)+'</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
+ $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}<small>${t.d.join(' × ')} cm</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced · '+missing(t)+'</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
  $('#stats').innerHTML=`<div><b style="--p:${percent}%"></b><div><small>Space used</small><strong>${percent}%</strong></div></div><div><small>Items packed</small><strong>${fit} <span>/ ${all}</span></strong></div><div><small>Free volume</small><strong>${+((capacity-used)/1000).toFixed(1)} L</strong></div>${btn('guide','play','Packing steps','dark')}`
  $('[data-a=guide]').disabled=!fit
  $('#status').className=fit===all?'':'warn'
@@ -62,23 +72,28 @@ function update(reset=false){
  v?.set(plan.space,packed,selected,reset);icons()
 }
 const dialog=$('dialog')
+ dialog.onclose=()=>{const toast=dialog.querySelector('#toast');if(toast)document.body.append(toast)}
 function modal(title,content,submit,ok='Done'){
  stop()
+ if(dialog.querySelector('#toast'))document.body.append($('#toast'))
  dialog.innerHTML='<form><div class="row"><h2>'+title+'</h2>'+btn('close','x')+'</div>'+content+(submit?'<button class="primary">'+ok+'</button>':'')+'</form>'
  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(new FormData(e.target))!==false)dialog.close()}
  setupMeasure(dialog);icons();if(!dialog.open)dialog.showModal()
 }
 function nameField(n){return '<label>Name<input name="name" required maxlength="36" pattern=".*\\S.*" value="'+esc(n)+'"></label>'}
 function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Measure two points. Camera images stay on this device.</small>'}
+function weightField(key,title,value){
+ return '<label>'+title+' (kg, optional)<input type="number" inputmode="decimal" step="0.001" min="0.001" max="100000" name="'+key+'" value="'+(value||'')+'"></label>'
+}
 function edit(id){
  let t=plan.items.find(t=>t.id===id),a=t||{d:[30,20,15],name:'',color:colors[plan.items.length%6],kind:'parcel'}
  if(!t&&plan.items.length>=18)return notify('Up to 18 items per plan')
- modal(t?'Edit item':'Add item', nameField(a.name)+dims(a.d)+
+ modal(t?'Edit item':'Add item', nameField(a.name)+dims(a.d)+weightField('kg','Item weight',a.kg)+
  '<label>Shape style<select name="kind">'+['parcel','case','bag'].map(k=>'<option '+(a.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+
  '<div class="palette">'+colors.map(c=>'<input type="radio" aria-label="'+c+'" style="background:'+c+'" name="color" value="'+c+'" '+(a.color===c?'checked':'')+'>').join('')+'</div>'+
  [['up','Keep upright'],['fragile','Nothing on top'],['lock','Lock orientation']].map(([k,l])=>'<label><input name="'+k+'" type="checkbox" '+(a[k]?'checked':'')+'>'+l+'</label>').join('')+
  (t?'<div class="row">'+btn('remove','trash-2','Delete','warn')+btn('duplicate','plus','Duplicate')+btn('rotate','rotate-3d','Rotate')+'</div>':''),
- f=>{let o={...Object.fromEntries(f),d:f.getAll('d').map(Number),id:t?.id??Date.now(),up:f.has('up'),fragile:f.has('fragile'),lock:f.has('lock')}
+ f=>{let o={...Object.fromEntries(f),kg:+f.get('kg'),d:f.getAll('d').map(Number),id:t?.id??Date.now(),up:f.has('up'),fragile:f.has('fragile'),lock:f.has('lock')}
  delete plan.layout;if(t)Object.assign(t,o);else plan.items.push(o);update()},t?'Apply changes':'Add item')
  if(t){
  if(packed.some(b=>b.id===id)){
@@ -90,14 +105,15 @@ function edit(id){
  $('[data-a=remove]').onclick=()=>{delete plan.layout;plan.items=plan.items.filter(i=>i!==t);dialog.close();update()}
  $('[data-a=duplicate]').onclick=()=>{if(plan.items.length>=18)return notify('Limit reached');delete plan.layout;plan.items.push({...t,id:Date.now()});dialog.close();update()}
  $('[data-a=rotate]').onclick=()=>{
- let fields=[...dialog.querySelectorAll('[name=d]')],d=fields.map(f=>+f.value),next=turns(d,$('[name=up]').checked)[1]||d
- if(!$('[name=up]').checked)next=[d[1],d[2],d[0]]
+ let fields=[...dialog.querySelectorAll('[name=d]')],d=fields.map(f=>+f.value)
+ const options=turns(d,$('[name=up]').checked).sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+ const next=options[(options.findIndex(o=>String(o)===String(d))+1)%options.length]
  fields.forEach((f,i)=>f.value=next[i]);$('[name=lock]').checked=true
  }
  }
 }
 function space(){
- modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+'<p>Use clear inside dimensions. For a boot, allow for wheel arches, the opening and the closed lid.</p>',f=>{delete plan.layout;plan.type=+f.get('type');plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
+ modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+weightField('limit','Maximum load',plan.limit)+'<p>Use clear inside dimensions. For a boot, allow for wheel arches, the opening and the closed lid.</p>',f=>{delete plan.layout;plan.limit=+f.get("limit");plan.type=+f.get('type');plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
  $('[name=type]').onchange=e=>dialog.querySelectorAll('[name=d]').forEach((f,i)=>f.value=presets[+e.target.value][i])
 }
 function stop(){clearInterval(playing);playing=null}
@@ -121,7 +137,7 @@ document.addEventListener('click',e=>{
  case 'plans':modal('My plans','<p>Saved in this browser. Saving the same name replaces that plan.</p>'+store.map((t,i)=>btn('load'+i,'folder-open',esc(t.name),'light')).join('')+btn('example','luggage','Load weekend example','light'));break
  case 'example':plan=demo();dialog.close();update(true);break
  case 'rename':case 'new':modal(a==='new'?'New plan':'Rename plan',nameField(a==='new'?'':plan.name)+(a==='new'?'<p>Save your current plan first to keep it.</p>':''),f=>{if(a==='new')plan={...demo(),items:[]};plan.name=f.get('name').trim();update(true)});break
- case 'help':modal('How to pack','<p>1. Edit the container and use its smallest clear internal measurements in centimetres.</p><p>2. Add items including handles and wheels. Tap a model to edit, duplicate or rotate it.</p><p>3. The layout recalculates automatically. Optimize packing replays the result. Use Packing steps for placement coordinates.</p><p>Boxes are rigid and axis-aligned. Free volume may be split into gaps. Unplaced means the solver found no position. Check opening clearance, loading path, weight limits and securing loads yourself. AR is experimental and manual input always works.</p>');break
+ case 'help':modal('How to pack','<p>1. Edit the container and use its smallest clear internal measurements in centimetres.</p><p>2. Add items including handles and wheels. Tap a model to edit, duplicate or rotate it.</p><p>3. The layout recalculates automatically. Optimize packing replays the result. Use Packing steps for placement coordinates. Tap a packed item and choose Move in top view to adjust it. Apply edits first. Undo restores previous layouts.</p><p>Optional weight limits apply to known weights only. Enter every weight to check the total. No balance or axle loads are calculated.</p><p>Boxes are rigid and axis-aligned. Free volume may be split into gaps. Unplaced means the solver found no position. Check opening clearance, loading path, weight limits and securing loads yourself. AR is experimental and manual input always works.</p>');break
  case 'space':space();break
  case 'add':edit();break
  case 'Reset':v?.view(top);break

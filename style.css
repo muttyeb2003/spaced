@@ -33,3 +33,5 @@ dialog button,dialog h2{overflow-wrap:anywhere}
 .arPanel .row{margin:10px 0}
 .arPanel small{text-align:center}
 @media(max-height:550px){.arPanel{width:44%;align-self:flex-end}.arHead{position:absolute;width:40%}.arPanel small{display:none}}
+#clearance div{margin-top:4px;font-weight:800}
+dialog #toast{position:sticky;bottom:0;left:0;transform:none;text-align:center}

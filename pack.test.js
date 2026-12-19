@@ -33,3 +33,8 @@ import {distance} from './measure.js'
 test('AR converts 3D metres to centimetres',()=>{
  assert.equal(distance({x:1,y:1,z:1},{x:1.3,y:1.4,z:1}),50)
 })
+test('weight limit uses integer grams, unknown values remain placeable',()=>{
+ const items=[.1,.2,.4,0].map(kg=>({kg,d:[1,1,1]}))
+ assert.equal(pack(items,[5,5,5],.3).length,3)
+ assert.equal(pack(items,[5,5,5]).length,4)
+})

@@ -18,13 +18,17 @@ export function valid(b,list,space){
  }
  return !b.p[2]||area===b.d[0]*b.d[1]
 }
-export function pack(items,space){
+export function grams(item){
+ return Math.round((item.kg||0)*1000)
+}
+export function pack(items,space,limitKg=0){
  let best=[],score=-1
- for(let mode=0;mode<6;mode++){
- let list=[],order=items.slice()
- let key=t=>[vol(t.d),t.d[0]*t.d[1],Math.max(...t.d),-vol(t.d),t.d[2],0][mode]
+ for(let mode=0;mode<(limitKg?7:6);mode++){
+ let weight=0,list=[],order=items.slice()
+ let key=t=>[vol(t.d),t.d[0]*t.d[1],Math.max(...t.d),-vol(t.d),t.d[2],0,-grams(t)][mode]
  order.sort((a,b)=>Number(a.fragile)-Number(b.fragile)||key(b)-key(a))
  for(let t of order){
+ if(limitKg&&weight+grams(t)>Math.round(limitKg*1000))continue
  let axes=space.map((_,i)=>[...new Set([0,...list.map(b=>end(b,i))])].sort((a,b)=>a-b))
  let chosen
  outer:for(let z of axes[2])for(let y of axes[1])for(let x of axes[0]){
@@ -32,7 +36,7 @@ export function pack(items,space){
  let b={...t,d,p:[x,y,z]}
  if(valid(b,list,space)){chosen=b;break outer}
  }}
- if(chosen)list.push(chosen)
+ if(chosen){list.push(chosen);weight+=grams(t)}
  }
  let n=list.length+list.reduce((s,b)=>s+vol(b.d),0)/vol(space)*.5
  if(n>score){score=n;best=list}
