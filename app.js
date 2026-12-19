@@ -1,6 +1,6 @@
 import {createIcons,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
 import {viewer} from './scene'
-import {pack,vol,turns} from './pack'
+import {pack,vol,turns,reason,clearance,layoutValid} from './pack'
 const $=s=>document.querySelector(s),icon=n=>'<i data-lucide="'+n+'"></i>',btn=(a,i,l='',c='')=>'<button type="button" data-a="'+a+'" class="'+c+'" aria-label="'+(l||a)+'">'+icon(i)+l+'</button>'
 const icons=()=>createIcons({icons:{Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2}})
 const colors=['#22b9a0','#ff8346','#a392ef','#f6be48','#4d9ced','#fb7185']
@@ -9,11 +9,18 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&q
 const demo=()=>({name:'Weekend getaway',type:0,space:presets[0],items:[
  ['Large suitcase',[70,45,32],'case'],['Carry-on',[55,30,25],'case'],['Travel bag',[40,40,36],'bag'],['Small box',[38,32,25],'parcel']
 ].map(([name,d,kind],id)=>({name,d,kind,id,color:colors[id],up:false,fragile:false}))})
+let undo=[],last
+function snapshot(){
+ const state=JSON.stringify(plan)
+ if(last && state!==last){undo.push(last);if(undo.length>30)undo.shift()}
+ last=state
+ $('[data-a=undo]').disabled=!undo.length
+}
 let plan=demo(),packed=[],selected=null,step=0,playing,top=false,store=[]
-try{store=JSON.parse(localStorage.spaced||'[]')}catch{}
+try{const saved=JSON.parse(localStorage.spaced||'[]');if(Array.isArray(saved))store=saved}catch{}
 document.body.innerHTML=`
 <header><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${btn('plans','folder-open','My plans')}${btn('help','circle-help','Help')}</nav></header>
-<main><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
+<main><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
 <div class="layout">
 <aside><article><div class="row"><h3>Container</h3>${btn('space','pencil','Edit','text')}</div><button id="container" data-a="space"></button></article>
 <article class="items"><div class="row"><h3>Items <em id="count"></em></h3>${btn('add','plus','Add item','text')}</div><div id="list"></div>
@@ -21,9 +28,13 @@ ${btn('optimize','boxes','Optimize packing','primary')}</article></aside>
 <article class="stage"><section id="visual"><div id="scene"></div><div class="toolbar"><div class="switch">${btn('3D','box','3D')}${btn('Top','grid-2x2','Top')}</div><div>${btn('Reset','rotate-ccw')}${btn('Expand','expand')}</div></div>
 <div id="status"></div><div id="hint">${icon('move-3d')} Drag to rotate · Scroll or pinch to zoom</div>
 <div class="zooms">${btn('Zoom in','plus')}${btn('Zoom out','minus')}</div>
-<div id="steps" hidden></div></section><footer id="stats"></footer></article></div></main><dialog></dialog><div id="toast" hidden></div>`
+<div id="steps" hidden></div></section><div id="clearance" role="status"></div><footer id="stats"></footer></article></div></main><dialog></dialog><div id="toast" hidden></div>`
 let v
-try{v=viewer($('#scene'),id=>edit(id))}catch(e){$('#scene').innerHTML='<p>3D needs WebGL. Enable hardware acceleration and reload. Packing calculations still work.</p>';console.error(e)}
+try{v=viewer($('#scene'),id=>edit(id))}catch(e){$('#visual').classList.add('flat')
+ v={set(space,boxes){$('#scene').innerHTML=mapView(space,boxes)+'<small>Top view · 3D needs WebGL</small>'}}}
+function mapView([w,d],boxes){
+ return '<svg class="map" viewBox="0 0 '+w+' '+d+'" aria-label="Top view, back edge at the top"><rect width="100%" height="100%" fill="#dce8ee"/>'+boxes.map(b=>'<rect data-a="item'+b.id+'" x="'+b.p[0]+'" y="'+b.p[1]+'" width="'+b.d[0]+'" height="'+b.d[1]+'" fill="'+b.color+'" stroke="white" stroke-width=".45"><title>'+esc(b.name)+'</title></rect>').join('')+'</svg>'
+}
 function notify(s){
  $('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,2800)
 }
@@ -32,20 +43,26 @@ return `<svg class="thumb" viewBox="0 0 52 52" style="background:${t.color}18;co
 }
 function update(reset=false){
  stop();step=0;$('#steps').hidden=true;$('#hint').hidden=false
- packed=pack(plan.items,plan.space)
+ snapshot()
+ packed=plan.layout||pack(plan.items,plan.space)
+ const margins=clearance(packed,plan.space)
+ const tight=['width','depth','height'].flatMap((axis,i)=>margins[i]<=2?[axis+' '+margins[i]+' cm']:[])
+ $('#clearance').textContent=packed.length?(tight.length?'Tight fit · '+tight.join(' · ')+'. Check the opening and allow extra room.':'Box estimate · Check the opening, loading path and clearances.'):'Enter usable inside dimensions in centimetres.'
+ $('#clearance').classList.toggle('tight',!!tight.length)
  const fit=packed.length,all=plan.items.length,used=packed.reduce((s,t)=>s+vol(t.d),0),capacity=vol(plan.space),percent=Math.round(used/capacity*100)
  $('#title').textContent=plan.name
  $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box'][plan.type])}</b><div>${types[plan.type]}<small>${plan.space.join(' × ')} cm</small></div>${icon('chevron-right')}`
  $('#count').textContent=all
- $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}<small>${t.d.join(' × ')} cm</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
+ $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}<small>${t.d.join(' × ')} cm</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced · '+reason(t,plan.space)+'</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
  $('#stats').innerHTML=`<div><b style="--p:${percent}%"></b><div><small>Space used</small><strong>${percent}%</strong></div></div><div><small>Items packed</small><strong>${fit} <span>/ ${all}</span></strong></div><div><small>Free volume</small><strong>${+((capacity-used)/1000).toFixed(1)} L</strong></div>${btn('guide','play','Packing steps','dark')}`
  $('[data-a=guide]').disabled=!fit
  $('#status').className=fit===all?'':'warn'
- $('#status').innerHTML=icon(fit===all?'check-circle-2':'boxes')+(all?fit===all?'All items fit':all-fit+' unplaced':'Empty')
+ $('#status').innerHTML=icon(fit===all?'check-circle-2':'boxes')+(all?fit===all?'All placed':all-fit+' unplaced':'Empty')
  v?.set(plan.space,packed,selected,reset);icons()
 }
 const dialog=$('dialog')
 function modal(title,content,submit,ok='Done'){
+ stop()
  dialog.innerHTML='<form><div class="row"><h2>'+title+'</h2>'+btn('close','x')+'</div>'+content+(submit?'<button class="primary">'+ok+'</button>':'')+'</form>'
  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(new FormData(e.target))!==false)dialog.close()}
  icons();if(!dialog.open)dialog.showModal()
@@ -61,10 +78,16 @@ function edit(id){
  [['up','Keep upright'],['fragile','Nothing on top'],['lock','Lock orientation']].map(([k,l])=>'<label><input name="'+k+'" type="checkbox" '+(a[k]?'checked':'')+'>'+l+'</label>').join('')+
  (t?'<div class="row">'+btn('remove','trash-2','Delete','warn')+btn('duplicate','plus','Duplicate')+btn('rotate','rotate-3d','Rotate')+'</div>':''),
  f=>{let o={...Object.fromEntries(f),d:f.getAll('d').map(Number),id:t?.id??Date.now(),up:f.has('up'),fragile:f.has('fragile'),lock:f.has('lock')}
- if(t)Object.assign(t,o);else plan.items.push(o);update()},t?'Apply changes':'Add item')
+ delete plan.layout;if(t)Object.assign(t,o);else plan.items.push(o);update()},t?'Apply changes':'Add item')
  if(t){
- $('[data-a=remove]').onclick=()=>{plan.items=plan.items.filter(i=>i!==t);dialog.close();update()}
- $('[data-a=duplicate]').onclick=()=>{if(plan.items.length>=18)return notify('Limit reached');plan.items.push({...t,id:Date.now()});dialog.close();update()}
+ if(packed.some(b=>b.id===id)){
+ const move=document.createElement('button')
+ move.type='button';move.className='light';move.textContent='Move in top view'
+ move.onclick=()=>moveBox(id)
+ dialog.querySelector('.primary').before(move)
+ }
+ $('[data-a=remove]').onclick=()=>{delete plan.layout;plan.items=plan.items.filter(i=>i!==t);dialog.close();update()}
+ $('[data-a=duplicate]').onclick=()=>{if(plan.items.length>=18)return notify('Limit reached');delete plan.layout;plan.items.push({...t,id:Date.now()});dialog.close();update()}
  $('[data-a=rotate]').onclick=()=>{
  let fields=[...dialog.querySelectorAll('[name=d]')],d=fields.map(f=>+f.value),next=turns(d,$('[name=up]').checked)[1]||d
  if(!$('[name=up]').checked)next=[d[1],d[2],d[0]]
@@ -73,13 +96,13 @@ function edit(id){
  }
 }
 function space(){
- modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+'<p>Use clear inside dimensions. For a boot, allow for wheel arches, the opening and the closed lid.</p>',f=>{plan.type=+f.get('type');plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
+ modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+'<p>Use clear inside dimensions. For a boot, allow for wheel arches, the opening and the closed lid.</p>',f=>{delete plan.layout;plan.type=+f.get('type');plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
  $('[name=type]').onchange=e=>dialog.querySelectorAll('[name=d]').forEach((f,i)=>f.value=presets[+e.target.value][i])
 }
 function stop(){clearInterval(playing);playing=null}
 function showStep(n){
  step=n;let b=packed[n-1]
- v?.set(plan.space,packed.slice(0,n),b.id)
+ v?.set(plan.space,packed.slice(0,n),b.id,false,true)
  $('#steps').hidden=false;$('#hint').hidden=true
  $('#steps').innerHTML=btn('previous','arrow-left')+'<div>'+n+' / '+packed.length+' · '+esc(b.name)+'<small>'+b.d.join(' × ')+' cm · '+b.p.join(', ')+' cm from left, back, base</small></div>'+btn('next','arrow-right')+btn('exit','x')
  icons()
@@ -89,13 +112,14 @@ document.addEventListener('click',e=>{
  if(a.startsWith('item'))return edit(+a.slice(4))
  if(a.startsWith('load')){plan=structuredClone(store[+a.slice(4)]);dialog.close();update(true)}
  switch(a){
+ case 'undo':if(undo.length){last=undo.pop();plan=JSON.parse(last);update(true)}break
  case 'close':dialog.close();break
  case 'save':
  let copy=[structuredClone(plan),...store.filter(t=>t.name!==plan.name)]
  try{localStorage.spaced=JSON.stringify(copy);store=copy;notify('Saved on this device')}catch{notify('Storage unavailable in this browser')}break
  case 'plans':modal('My plans','<p>Saved in this browser. Saving the same name replaces that plan.</p>'+store.map((t,i)=>btn('load'+i,'folder-open',esc(t.name),'light')).join('')+btn('example','luggage','Load weekend example','light'));break
  case 'example':plan=demo();dialog.close();update(true);break
- case 'rename':case 'new':modal(a==='new'?'New plan':'Rename plan',nameField(a==='new'?'':plan.name)+(a==='new'?'<p>Save your current plan first to keep it.</p>':''),f=>{if(a==='new')plan={...demo(),items:[]};plan.name=f.get('name');update(true)});break
+ case 'rename':case 'new':modal(a==='new'?'New plan':'Rename plan',nameField(a==='new'?'':plan.name)+(a==='new'?'<p>Save your current plan first to keep it.</p>':''),f=>{if(a==='new')plan={...demo(),items:[]};plan.name=f.get('name').trim();update(true)});break
  case 'help':modal('How to pack','<p>1. Edit the container and use its smallest clear internal measurements in centimetres.</p><p>2. Add items including handles and wheels. Tap a model to edit, duplicate or rotate it.</p><p>3. The layout recalculates automatically. Optimize packing replays the result. Use Packing steps for placement coordinates.</p><p>Boxes are rigid and axis-aligned. Free volume may be split into gaps. Unplaced means the solver found no position. Check opening clearance, loading path, weight limits and securing loads yourself. AR is experimental and manual input always works.</p>');break
  case 'space':space();break
  case 'add':edit();break
@@ -103,7 +127,7 @@ document.addEventListener('click',e=>{
  case 'Top':case '3D':top=a==='Top';v?.view(top);sync();break
  case 'Zoom in':case 'Zoom out':v?.zoom(a==='Zoom in'?1.2:1/1.2);break
  case 'Expand':$('#visual').classList.toggle('full');break
- case 'optimize':update(true);if(!packed.length)return notify('No items placed');showStep(1);playing=setInterval(()=>{if(step>=packed.length){update();notify('Packing complete')}else showStep(step+1)},680);break
+ case 'optimize':delete plan.layout;update(true);if(!packed.length)return notify('No items placed');showStep(1);playing=setInterval(()=>{if(step>=packed.length){update();notify(packed.length===plan.items.length?'Packing complete':'Replay finished · Some items unplaced')}else showStep(step+1)},680);break
  case 'guide':stop();showStep(1);break
  case 'previous':case 'next':stop();showStep(Math.max(1,Math.min(packed.length,step+(a==='next'?1:-1))));break
  case 'exit':update();break
@@ -111,3 +135,38 @@ document.addEventListener('click',e=>{
 })
 function sync(){document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('active',b.dataset.a===(top?'Top':'3D')))}
 sync();update(true)
+function moveBox(id){
+ const boxes=structuredClone(packed),box=boxes.find(b=>b.id===id)
+ const [w,d,h]=plan.space
+ modal('Move '+esc(box.name),'<p>Drag the highlighted item or enter distances from the left, back and base in cm. Moving uses the current packed dimensions. Editing items or optimizing resets positions.</p>'+
+ mapView(plan.space,boxes)+'<div class="dims">'+['Left','Back','Base'].map((label,i)=>'<label>'+label+'<input required type="number" min="0" max="'+(plan.space[i]-box.d[i])+'" value="'+box.p[i]+'"></label>').join('')+'</div><p role="status"></p>',()=>{
+ if(!check())return false
+ plan.layout=boxes.sort((a,b)=>a.p[2]-b.p[2]);update()
+ },'Keep position')
+ const svg=dialog.querySelector('.map'),rect=svg.querySelector('[data-a="item'+id+'"]')
+ svg.querySelectorAll('[data-a]').forEach(r=>r.removeAttribute('data-a'))
+ svg.append(rect)
+ const fields=[...dialog.querySelectorAll('input')],msg=dialog.querySelector('[role=status]')
+ function check(){
+ box.p=fields.map(f=>f.valueAsNumber)
+ const ok=fields.every(f=>f.validity.valid)&&layoutValid(boxes,plan.space)
+ rect.setAttribute('x',box.p[0]||0);rect.setAttribute('y',box.p[1]||0)
+ rect.setAttribute('stroke',ok?'#112e38':'#bf3300');rect.setAttribute('stroke-width',Math.max(w,d)*.009)
+ msg.textContent=ok?'Position supported and clear.':'Check boundaries, overlap and full support for every item.'
+ dialog.querySelector('.primary').disabled=!ok
+ return ok
+ }
+ fields.forEach(f=>f.oninput=check)
+ const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ rect.onpointerdown=e=>{
+ const start=point(e),origin=box.p.slice()
+ rect.setPointerCapture(e.pointerId)
+ rect.onpointermove=e=>{
+ const p=point(e)
+ ;[p.x-start.x,p.y-start.y].forEach((delta,i)=>fields[i].value=Math.max(0,Math.min(+fields[i].max,Math.round(origin[i]+delta))))
+ check()
+ }
+ }
+ rect.onlostpointercapture=()=>rect.onpointermove=null
+ check()
+}

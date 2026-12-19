@@ -10,7 +10,7 @@ export function viewer(el,pick){
  controls.enablePan=false;controls.minZoom=.55;controls.maxZoom=3;controls.maxPolarAngle=Math.PI*.49
  scene.add(new T.HemisphereLight(0xffffff,0xc9d8ef,1.85))
  const light=new T.DirectionalLight(0xfffafa,2.25);light.position.set(-3,8,4);scene.add(light)
- let group,span=1,meshes=[],labels=[],top=false
+ let group,footprint=1,span=1,meshes=[],labels=[],top=false
  const draw=()=>{
  render.render(scene,camera)
  labels.forEach(([node,pos])=>{
@@ -22,14 +22,14 @@ export function viewer(el,pick){
  function resize(){
  const w=el.clientWidth,h=el.clientHeight
  render.setSize(w,h)
- let scale=span/Math.min(w/1.43,h)
+ let scale=(top?footprint:span)/Math.min(w/1.43,h)
  Object.assign(camera,{left:-w*scale/2,right:w*scale/2,top:h*scale/2,bottom:-h*scale/2})
  camera.updateProjectionMatrix();draw()
  }
  new ResizeObserver(resize).observe(el)
  function view(v=false){
- top=v;camera.position.set(...(v?[0,650,.001]:[330,355,640]));camera.zoom=1
- camera.updateProjectionMatrix();controls.update();draw()
+ top=v;controls.enableRotate=!v;camera.position.set(...(v?[0,3500,.001]:[1650,1775,3200]));camera.zoom=1
+ camera.updateProjectionMatrix();controls.update();resize()
  }
  let start
  render.domElement.onpointerdown=e=>start=[e.clientX,e.clientY]
@@ -40,11 +40,14 @@ export function viewer(el,pick){
  let hit=ray.intersectObjects(meshes)[0]
  if(hit)pick(hit.object.userData.id)
  }
- function set(space,boxes,selected,reset){
+ let animation
+ function set(space,boxes,selected,reset,animate=false){
+ cancelAnimationFrame(animation)
  if(group){scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
  labels.forEach(([n])=>n.remove());labels=[];meshes=[]
  group=new T.Group();scene.add(group)
  const [w,d,h]=space,u=Math.max(...space)/110
+ footprint=Math.max(w*.85,d)*1.24
  span=Math.max((w*.89+d*.46)*.88,(w*.46+d*.89)*.45+h*.9)*1.26
  group.position.set(-w/2,-h/2,-d/2)
  function box(parent,size,pos,color,r=0,opacity=1){
@@ -75,6 +78,16 @@ export function viewer(el,pick){
  const col=new T.Color(t.color),dark=col.clone().multiplyScalar(.48)
  let shell=box(g,[a-.6*k,c-.65*k,b-.6*k],[0,0,0],col,2.5*k)
  shell.userData.id=t.id;meshes.push(shell)
+ if(animate&&t.id===selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const target=g.position.y,start=performance.now()
+ const tick=now=>{
+ const left=Math.max(0,1-(now-start)/380)
+ g.position.y=target+left**3*Math.min(h*.45,span*.18)
+ draw()
+ if(left)animation=requestAnimationFrame(tick)
+ }
+ tick(start)
+ }
  if(t.id===selected)box(g,[a+.35*u,c+.35*u,b+.35*u],[0,0,0],0xffffff,2*k,.31)
  if(t.kind==='case'){
  box(g,[a-.4*k,.78*k,b-.4*k],[0,0,0],0x283744,.35*k)

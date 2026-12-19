@@ -40,3 +40,14 @@ export function pack(items,space){
  }
  return best
 }
+export function reason(item,space){
+ const fits=d=>d.every((v,i)=>v<=space[i])
+ if((item.lock?[item.d]:turns(item.d,item.up)).some(fits))return 'No placement found'
+ return turns(item.d).some(fits)?'Orientation restricted':'Too large for this space'
+}
+export function clearance(boxes,space){
+ return space.map((limit,i)=>limit-Math.max(0,...boxes.map(b=>end(b,i))))
+}
+export function layoutValid(boxes,space){
+ return boxes.every((b,i)=>valid(b,boxes.filter((_,j)=>j!==i),space))
+}

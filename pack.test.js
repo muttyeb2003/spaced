@@ -16,3 +16,16 @@ for(let i=0;i<40;i++){
  l.forEach((t,j)=>assert.ok(valid(t,l.slice(0,j),s)))
 }
 })
+import {reason,clearance,layoutValid} from './pack.js'
+test('separate physical limits from incomplete search',()=>{
+ const item={d:[4,3,2]}
+ assert.equal(reason(item,[3,3,3]),'Too large for this space')
+ assert.equal(reason({...item,lock:true},[2,3,4]),'Orientation restricted')
+ assert.equal(reason(item,[2,3,4]),'No placement found')
+ assert.deepEqual(clearance([{...item,p:[1,0,0]}],[5,6,7]),[0,3,5])
+})
+test('moving a support cannot leave a floating box',()=>{
+ const base={p:[0,0,0],d:[2,2,2]},upper={...base,p:[0,0,2]}
+ assert.ok(layoutValid([base,upper],[4,2,4]))
+ assert.ok(!layoutValid([{...base,p:[1,0,0]},upper],[4,2,4]))
+})
