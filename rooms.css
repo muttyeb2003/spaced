@@ -79,3 +79,9 @@ dialog[open],#blue:not([hidden]),#room:not([hidden]){animation:reveal .26s ease-
 }
 @media(max-width:370px){nav strong{font-size:17px}nav b{height:29px;width:29px;margin-right:4px}#roomNav button svg,#packingNav button svg{display:none}#roomNav [data-room=tips] svg{display:block}#packingNav nav{gap:2px}.catalog svg{width:27px;height:27px;padding:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#viewport.night{background:radial-gradient(ellipse at center,#3a4268,#1b2138)}
+.night #rhint{color:#eeeaff}
+.downloadRoom{text-align:center;padding:13px;border-radius:12px;background:#72e7bd;color:#172b32;text-decoration:none}
+#finish [data-room=rug]{margin-top:7px}
+#room button:active{transform:scale(.94)}
+@media(max-width:380px){.rtools button{padding:7px;gap:2px;font-size:11px}}

@@ -1,7 +1,7 @@
 {
- "name":"Spaced — Will it fit?",
+ "name":"Spaced — Room & packing planner",
  "short_name":"Spaced",
- "description":"Plan a packing layout with measurements in centimetres.",
+ "description":"Arrange furniture and pack luggage with measurements in centimetres.",
  "display":"standalone",
  "start_url":"./",
  "scope":"./",

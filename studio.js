@@ -19,7 +19,9 @@ export function studio(el,select){
  ctl.enablePan=false;ctl.minZoom=.58;ctl.maxZoom=3;ctl.maxPolarAngle=1.43
  const key=new T.DirectionalLight(0xffebda,2.15)
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.7
- scene.add(new T.HemisphereLight(0xfffbf5,0xd3c8da,1.94),key,key.target)
+ const sky=new T.HemisphereLight(0xfffbf5,0xd3c8da,1.94)
+ const glow=new T.PointLight(0xffaf52,0)
+ scene.add(sky,key,key.target,glow)
  let root,back,left,span,frame,objects=[],hits=[],start
  function draw(){
  if(!root||!el.clientWidth)return
@@ -56,6 +58,12 @@ export function studio(el,select){
  const [W,D,H]=room.size,[,accent,wall,wood,deep,sand]=palettes[room.theme]
  const S=Math.max(W,D),height=Math.min(H,S*.54)
  span=Math.max(W*.9+D*.48,(W*.48+D*.9)*.56+height*.87)*1.16
+ sky.color.set(room.night?0xa4adff:0xfffbf5)
+ sky.intensity=room.night?.85:1.94
+ key.color.set(room.night?0x859efb:0xffebda)
+ key.intensity=room.night?.82:2.15
+ glow.position.set(W*.31,height*.72,D*.35)
+ glow.intensity=room.night?S*S*.53:0
  key.position.set(S*1.1,2*S,.7*S)
  Object.assign(key.shadow.camera,{left:-S,right:S,top:S,bottom:-S,near:1,far:5*S})
  key.shadow.camera.updateProjectionMatrix()
@@ -84,7 +92,7 @@ export function studio(el,select){
  box(back,snow,W/2,4,1,W,8,2)
  const win=group(back,W*.74,height*.65,2),a=W*.33,b=height*.52
  box(win,snow,0,0,0,a+8,b+8,4)
- box(win,'#a5dcf1',0,0,2,a,b,2).material.emissive.setHex(0x394651)
+ box(win,room.night?'#324b99':'#a5dcf1',0,0,2,a,b,2).material.emissive.setHex(room.night?0x080f33:0x394651)
  for(const x of [-.5,0,.5])box(win,snow,x*a,0,4,4,b,3)
  box(win,snow,0,0,4,a,3,3)
  box(win,snow,0,-b/2,6,a+12,5,13)
@@ -98,6 +106,16 @@ export function studio(el,select){
  box(art,i?deep:accent,0,-u*.22,4,u*.72,u*.25,2).rotation.z=i?.17:-.15
  }
  if(room.door)box(root,deep,room.right?W-room.door/2:room.door/2,.6,D-3,room.door,1,6)
+ if(room.rug){
+ const rug=group(root,W*.53,0,D*.55)
+ box(rug,sand,0,.38,0,W*.54,.65,D*.46)
+ box(rug,deep,0,.74,0,W*.51,.12,D*.43)
+ box(rug,sand,0,.82,0,W*.5,.12,D*.42)
+ for(let j=-4;j<=4;j++){
+ const stripe=box(rug,j%2?accent:deep,j*.047*W,.93,0,W*.011,.08,D*.32)
+ stripe.rotation.y=.16
+ }
+ }
  const moves=[]
  for(const item of room.items){
  const pos=list.find(t=>t.id===item.id)
@@ -187,6 +205,16 @@ export function studio(el,select){
  }
  tick(start)
  }
- return {show,reset,resize}
+ function snapshot(){
+ draw()
+ const image=document.createElement('canvas')
+ image.width=canvas.width;image.height=canvas.height
+ const ctx=image.getContext('2d')
+ ctx.fillStyle=el.closest('.night')?'#202941':'#e5eee9'
+ ctx.fillRect(0,0,image.width,image.height)
+ ctx.drawImage(canvas,0,0)
+ return image.toDataURL('image/png')
+ }
+ return {show,reset,resize,snapshot}
 }
 

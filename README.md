@@ -1,5 +1,16 @@
-# Spaced — Will it fit?
+# Spaced — Rooms and packing
 
+Open index.html to start in Rooms. Use Packing for the original luggage planner. See PHONE.md for local phone and AR testing. Run node check-rooms.js for touch and room editor tests in addition to the checks below.
+
+## Arrange a room
+
+Edit room size or create a new empty room from Rooms. Use the furniture catalogue to add up to 16 pieces. Enter dimensions or use guided AR where supported. Save before switching rooms. Names identify saved rooms. All storage stays in the current browser.
+
+Open floor favours wall and corner placement. Window desk prioritizes a work surface near the fixed window. Bed access prioritizes side space. The search tests a limited set of positions and orders. Suggestions can coincide and are not guaranteed optimal. The entry square is reserved. Free area counts all floor without furniture, including the entry. The clearance hint checks the central part of bed sides and the front of selected furniture. It does not test paths, door swings or building rules.
+
+Drag a piece on Floor plan or tap it to turn. Switch to 3D to orbit, try finishes and bed frames, toggle evening lighting and save a PNG with the camera button. Items, walls and decorative details are stylized. Dimensions determine each rectangular footprint. Switching suggestions and adding, removing or resizing furniture resets manual moves. Use Undo to go back.
+
+## Packing
 Open index.html directly in Chrome or Edge for an offline planner. No sign-in, keys, external application requests or installation required. WebGL enables 3D. A flat top view is available without it. Plans are saved in the current browser and origin. Saving the same name replaces the previous plan. A different file location or browser can have different saves.
 
 ## Plan a load
@@ -23,3 +34,4 @@ File mode uses manual input. For an Android phone, a local option with Android p
 Choose Measure in AR in an item or container form. Centre the ring at each endpoint on a tracked surface and tap Set start then Set end. Verify the editable centimetre result. Use the selected dimension or retake it. Exit returns to the original editor. Apply to update the plan. Retake after tracking interruptions. Requires immersive AR, hit testing, DOM overlay and camera permission. The app stores no camera images.
 
 Before demonstrating, compare both edges of an A4 sheet (21 × 29.7 cm) and a longer tape-measured edge three times each on a textured surface. Record the raw estimates before rounding. Try denying permission, interrupt tracking, rotate the phone and exit mid-measurement. Check install and offline reopening in Chrome separately. Physical phone accuracy and installation are unverified.
+

@@ -18,7 +18,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <div class="rgrid">
  <article id="board">
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
- <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div>${B('resetCam','rotate-ccw','','','Reset camera')}</div>
+ <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div></div>
  <div id="rhint"></div></section>
  <div id="variants"></div><div id="report"></div>
  </article>
@@ -27,7 +27,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <div id="meters"></div>
  <div class="row" id="radd">${B('catalog','plus','Furniture','dark')}${B('scan','scan-line','Measure','primary')}</div>
  </article>
- <article id="finish"><div class="row"><h3>Room style</h3><span id="paletteName"></span></div><div id="themes"></div><div id="bedStyles"></div></article>
+ <article id="finish"><div class="row"><h3>Room style</h3><span id="paletteName"></span></div><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</article>
  <article><div class="row"><h3 id="nitems"></h3>${B('empty','plus','New room','text')}</div><div id="rlist"></div></article>
  </aside></div></main>`)
  let room=sample(),list=[],history=[],flat=false,engine,saved=[],started=false
@@ -38,6 +38,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#packing').hidden=$('#packingNav').hidden=!pack
  $('#room').hidden=$('#roomNav').hidden=pack
  document.body.classList.toggle('roomMode',!pack)
+ if(pack)$('#visual').classList.remove('full')
  if(!pack&&!started){
  started=true
  try{engine=studio($('#model'),id=>edit(id))}catch{flat=true;R('orbit').disabled=true}
@@ -51,6 +52,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  render()
  }
  function render(){
+
  list=room.manual||arrange(room,room.mode)
  $('#rtitle h1').textContent=room.name
  R('back').disabled=!history.length
@@ -67,10 +69,14 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  const missing=room.items.filter(t=>!list.some(b=>b.id===t.id))
  $('#report').innerHTML='<div><strong>'+list.length+'/'+room.items.length+'</strong> placed &nbsp; · &nbsp; <strong>'+free.toFixed(1)+' m²</strong> free'+(room.manual?' · Manual':'')+'</div>'+
  (missing.length?'<small class="warn">No position found for '+missing.map(t=>esc(t.name)).join(', ')+'. Check dimensions or try a different layout.</small>':'')+
- (issues.length?'<small>Under 50 cm beside or in front of '+issues.map(esc).join(', ')+'.</small>':'')
+ (issues.length?'<small>Less than 50 cm of clearance near '+issues.map(esc).join(', ')+'.</small>':'')
  $('#model').hidden=flat;$('#blue').hidden=!flat
  R('orbit').classList.toggle('chosen',!flat);R('floor').classList.toggle('chosen',flat)
- R('resetCam').hidden=flat
+ $('#viewport').classList.toggle('night',!!room.night&&!flat)
+ R('rug').innerHTML=icon('grid-2x2')+(room.rug?'Remove rug':'Add a rug')
+ R('rug').ariaLabel=room.rug?'Remove rug':'Add a rug'
+ R('night').innerHTML=icon(room.night?'sun':'moon')
+ R('capture').parentNode.hidden=flat
  $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Pinch to zoom · Tap to edit'
  if(flat)floor();else engine.show(room,list)
  icons()
@@ -89,7 +95,6 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  const draw=t=>g.setAttribute('transform','translate('+t.x+' '+t.z+')')
  draw(b)
  g.onpointerdown=e=>{
- e.preventDefault()
  const p=coord(e);let dest=b
  g.setPointerCapture(e.pointerId)
  g.onpointermove=e=>{
@@ -136,6 +141,22 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('copyPiece').onclick=()=>{if(room.items.length>=16)return notify('Up to 16 pieces');dialog.close();change(()=>room.items.push({...t,id:Date.now()}),true)}
  }
  }
+ function saveRoom(){
+ try{
+ const copy=[structuredClone(room),...saved.filter(r=>r.name!==room.name)]
+ localStorage.spacedRooms=JSON.stringify(copy);saved=copy;notify('Room saved in this browser')
+ }catch{notify('Browser storage unavailable')}
+ }
+ // Some touch browsers suppress the synthetic click following a floor drag.
+ let touchSave=-Infinity,press
+ const saveButton=R('saveRoom')
+ saveButton.onpointerdown=e=>{press=e}
+ saveButton.onpointercancel=()=>{press=null}
+ saveButton.onpointerup=e=>{
+ if(e.pointerType!=='touch'||press?.pointerId!==e.pointerId)return
+ if(Math.hypot(press.clientX-e.clientX,press.clientY-e.clientY)>9)return
+ touchSave=performance.now();saveRoom();press=null
+ }
  document.addEventListener('click',e=>{
  const a=e.target.closest('[data-room]')?.dataset.room
  if(!a)return
@@ -155,13 +176,15 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  case 'catalog':choose();break
  case 'back':if(history.length){room=history.pop();render()}break
  case 'orbit':case 'floor':flat=a==='floor';render();break
- case 'resetCam':engine?.reset();break
- case 'saveRoom':
- try{
- const copy=[structuredClone(room),...saved.filter(r=>r.name!==room.name)]
- localStorage.spacedRooms=JSON.stringify(copy);saved=copy;notify('Room saved in this browser')
- }catch{notify('Browser storage unavailable')}
+ case 'night':change(()=>room.night=!room.night);break
+ case 'rug':change(()=>room.rug=!room.rug);break
+ case 'capture':{
+ const url=engine.snapshot()
+ modal('Room picture','<img width="100%" alt="Current room view" src="'+url+'"><a class="downloadRoom" download="Spaced-room.png" href="'+url+'">Download PNG</a>')
  break
+ }
+ case 'resetCam':engine?.reset();break
+ case 'saveRoom':if(!e.detail||performance.now()-touchSave>600)saveRoom();break
  case 'library':modal('My rooms','<p>Saved in this browser. Saving the same name replaces that room.</p>'+B('empty','plus','New room','dark')+saved.map((r,i)=>B('loadRoom'+i,'house',esc(r.name),'light',r.name)).join('')+B('sample','bed-double','Example bedroom','light'));break
  case 'sample':dialog.close();change(()=>room=sample());break
  }
