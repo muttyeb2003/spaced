@@ -11,7 +11,7 @@ export function walkRoom(root,room,list,notify){
  if(!fits(x,z))return notify('No clear place to start. Try moving furniture.')
  const stage=document.createElement('dialog')
  stage.className='explore'
- stage.innerHTML='<section><div><strong>Room walk</strong><button id="stand">Seated view</button><button id="endWalk">Exit</button></div><small>Drag to look · Hold to move · WASD</small></section><section id="pad"><button data-w="a">Left</button><button data-w="w">Forward</button><button data-w="s">Back</button><button data-w="d">Right</button></section>'
+ stage.innerHTML='<section><div><strong>Room walk</strong><button id="stand">Seated view</button><button id="endWalk">Exit</button></div><small>Left thumb to move · Drag the room to look</small></section><div id="stick" role="group" aria-label="Movement joystick"><div id="thumb"></div></div><section id="pad"><button data-w="a">Left</button><button data-w="w">Forward</button><button data-w="s">Back</button><button data-w="d">Right</button></section>'
  document.body.append(stage)
  const renderer=new T.WebGLRenderer({antialias:true})
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
@@ -41,11 +41,28 @@ export function walkRoom(root,room,list,notify){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.w)}
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.w)
  }
- const stop=()=>keys.clear()
+ const stick=stage.querySelector('#stick'),thumb=stage.querySelector('#thumb')
+ let pointer=null,forward=0,strafe=0
+ function drive(e){
+ if(e.pointerId!==pointer)return
+ const box=stick.getBoundingClientRect(),radius=box.width*.32
+ const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2
+ const len=Math.hypot(x,y)||1,amount=Math.min(1,len/radius)
+ const gain=Math.max(0,(amount-.1)/.9)
+ forward=-y/len*gain;strafe=x/len*gain
+ thumb.style.transform='translate('+x/len*amount*radius+'px,'+y/len*amount*radius+'px)'
+ }
+ function centre(){pointer=null;forward=strafe=0;thumb.style.transform='none';stick.classList.remove('active')}
+ stick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;stick.setPointerCapture(pointer);stick.classList.add('active');drive(e)}
+ stick.onpointermove=drive
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(pointer===e.pointerId)centre()}
+ const stop=()=>{keys.clear();look=null;centre()}
+ document.addEventListener('visibilitychange',stop)
  window.addEventListener('blur',stop)
  function draw(now){
- const speed=Math.min(.05,(now-last)/1000)*110;last=now
- const f=Number(keys.has('w'))-Number(keys.has('s')),s=Number(keys.has('d'))-Number(keys.has('a'))
+ let speed=Math.min(.05,(now-last)/1000)*110;last=now
+ const f=forward+Number(keys.has('w'))-Number(keys.has('s')),s=strafe+Number(keys.has('d'))-Number(keys.has('a'))
+ speed/=Math.max(1,Math.hypot(f,s))
  const a=x+speed*(-Math.sin(yaw)*f+Math.cos(yaw)*s),b=z+speed*(-Math.cos(yaw)*f-Math.sin(yaw)*s)
  if(fits(a,z))x=a
  if(fits(x,b))z=b
@@ -54,7 +71,7 @@ export function walkRoom(root,room,list,notify){
  }
  draw(last)
  stage.querySelector('#endWalk').onclick=()=>stage.close()
- stage.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('blur',stop);walls.forEach(m=>m.geometry.dispose());mat.dispose();renderer.dispose();renderer.forceContextLoss();stage.remove()}
+ stage.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('blur',stop);walls.forEach(m=>m.geometry.dispose());mat.dispose();renderer.dispose();renderer.forceContextLoss();stage.remove()}
 }
 export async function previewAR(model,notify){
  if(!model)return notify('Select a placed item')
@@ -81,22 +98,30 @@ export async function previewAR(model,notify){
  const ref=renderer.xr.getReferenceSpace(),viewer=await session.requestReferenceSpace('viewer')
  source=await session.requestHitTestSource({space:viewer})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,.01,50)
- const obj=model.clone();obj.scale.setScalar(.01);obj.rotation.y=0;obj.visible=false
+ const obj=new T.Group(),piece=model.clone()
+ piece.position.set(0,0,0);piece.rotation.y=0
+ piece.position.y=-new T.Box3().setFromObject(piece,true).min.y
+ obj.add(piece);obj.scale.setScalar(.01);obj.visible=false
+ let floor=null
  const light=new T.DirectionalLight(0xfff3df,2);light.position.set(4,7,3)
  scene.add(obj,light,new T.HemisphereLight(0xffffff,0xdde4f2,1.8))
  place.onclick=()=>{locked=!locked;place.textContent=locked?'Move again':'Place here'}
  overlay.querySelector('#rotateAR').onclick=()=>obj.rotation.y+=Math.PI/4
- ref.addEventListener('reset',()=>{locked=false;place.textContent='Place here'})
+ ref.addEventListener('reset',()=>{floor=null;locked=false;place.textContent='Place here'})
  renderer.setAnimationLoop((_,frame)=>{
  if(ended||!frame)return
  try{
  if(!locked){
  const pose=frame.getHitTestResults(source)[0]?.getPose(ref)
- obj.visible=!!pose&&pose.transform.matrix[5]>.88
- if(obj.visible)obj.position.copy(pose.transform.position)
+ const viewer=frame.getViewerPose(ref),point=pose?.transform.position
+ obj.visible=!!(viewer&&point&&pose.transform.matrix[5]>.97&&viewer.transform.position.y-point.y>.65)
+ if(obj.visible){
+ if(floor===null||point.y<floor-.06)floor=point.y
+ obj.position.set(point.x,floor,point.z)
+ }
  place.disabled=!obj.visible
  }
- const msg=locked?'Position held · Check scale with a tape.':obj.visible?'Point at the floor and tap Place here.':'Find a flat surface. Move slowly.'
+ const msg=locked?'Position held · Check scale with a tape.':obj.visible?'Point at the floor and tap Place here.':'Aim down at the floor, away from raised surfaces.'
  if(status.textContent!==msg)status.textContent=msg
  renderer.render(scene,camera)
  }catch{leave();notify('Tracking stopped')}

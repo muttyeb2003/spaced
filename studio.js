@@ -24,7 +24,7 @@ export function studio(el,select){
  const sky=new T.HemisphereLight(0xfffbf5,0xd3c8da,1.94)
  const glow=new T.PointLight(0xffaf52,0)
  scene.add(sky,key,key.target,glow)
- let root,back,left,span,frame,objects=[],hits=[],start
+ let settle=()=>{},root,back,left,span,frame,objects=[],hits=[],start
  function draw(){
  if(!root||!el.clientWidth)return
  back.visible=cam.position.z>0;left.visible=cam.position.x>0
@@ -205,7 +205,7 @@ export function studio(el,select){
  default:piece(c,0,.5,0,1,1,1,4)
  }
  const dest=g.position.clone(),angle=pos.r*Math.PI/2,prev=old.get(item.id)
- const src=prev?.[0]||dest.clone().add(new T.Vector3(0,S*.12,0)),from=prev?.[1]??angle
+ const src=prev?.[0]||dest.clone(),from=prev?.[1]??angle
  const delta=Math.atan2(Math.sin(angle-from),Math.cos(angle-from))
  moves.push(t=>{g.position.lerpVectors(src,dest,t);g.rotation.y=from+delta*t})
  }
@@ -216,6 +216,7 @@ export function studio(el,select){
  moves.forEach(fn=>fn(t*t*(3-2*t)));draw()
  if(t<1)frame=requestAnimationFrame(tick)
  }
+ settle=()=>{cancelAnimationFrame(frame);moves.forEach(fn=>fn(1));draw()}
  tick(start)
  }
  function snapshot(){
@@ -229,7 +230,7 @@ export function studio(el,select){
  return image.toDataURL('image/png')
  }
  return {show,reset,resize,snapshot,
- walk:(room,list,notify)=>walkRoom(root,room,list,notify),
+ walk:(room,list,notify)=>{settle();walkRoom(root,room,list,notify)},
  ar:(id,notify)=>previewAR(objects.find(g=>g.userData.id===id),notify)}
 }
 
