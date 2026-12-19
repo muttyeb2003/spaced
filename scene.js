@@ -21,6 +21,7 @@ export function viewer(el,pick){
  controls.addEventListener('change',draw)
  function resize(){
  const w=el.clientWidth,h=el.clientHeight
+ if(!w||!h)return
  render.setSize(w,h)
  let scale=(top?footprint:span)/Math.min(w/1.43,h)
  Object.assign(camera,{left:-w*scale/2,right:w*scale/2,top:h*scale/2,bottom:-h*scale/2})

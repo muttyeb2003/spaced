@@ -8,6 +8,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 })()))
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return
- const url=e.request.url===self.registration.scope?urls[0]:e.request.url
+ const path=e.request.url.split('#')[0]
+ const url=path===self.registration.scope?urls[0]:path
  if(urls.includes(url))e.respondWith(caches.open(name).then(async cache=>(await cache.match(url))||fetch(e.request)))
 })

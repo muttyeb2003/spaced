@@ -35,6 +35,7 @@ function options(room,list,item,mode){
  xs.add(t.x-w);xs.add(t.x+t.w)
  zs.add(t.z-d);zs.add(t.z+t.d)
  }
+ if(mode===1&&item.kind==='desk')xs.add(Math.round(W*.74-w/2))
  const seat=item.kind==='chair'&&work?target(work,work.r,(work.r%2?w:d)/2+6):null
  if(seat){xs.add(Math.round(seat[0]-w/2));zs.add(Math.round(seat[1]-d/2))}
  for(const x of xs)for(const z of zs){
@@ -79,9 +80,12 @@ export function access(room,list){
  if(!['bed','wardrobe','desk','sofa'].includes(b.kind))return false
  const sides=b.kind==='bed'?[(b.r+1)%4,(b.r+3)%4]:[b.r]
  return sides.some(r=>{
- const [cx,cz]=target(b,r,25),w=r%2?50:b.w,d=r%2?b.d:50
+ let [cx,cz]=target(b,r,25)
+ const edge=b.kind==='bed'?.56:1
+ const w=r%2?50:b.w*edge,d=r%2?b.d*edge:50
  const a={x:cx-w/2,z:cz-d/2,w,d}
  return a.x<0||a.z<0||a.x+w>room.size[0]||a.z+d>room.size[1]||list.some(t=>t.id!==b.id&&!(b.kind==='desk'&&t.kind==='chair')&&overlaps(a,t))
  })
  })
 }
+

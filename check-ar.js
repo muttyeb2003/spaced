@@ -11,7 +11,7 @@ try{
  p.setDefaultTimeout(5000)
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto('http://127.0.0.1:'+server.address().port+'/')
+ await p.goto('http://127.0.0.1:'+server.address().port+'/#packing')
  await p.waitForFunction(()=>navigator.serviceWorker.controller)
  await p.context().setOffline(true)
  await p.reload()
@@ -26,7 +26,7 @@ try{
  s.updateRenderState=()=>{}
  s.requestAnimationFrame=fn=>requestAnimationFrame(t=>fn(t,{
  getViewerPose:()=>true,
- getHitTestResults:()=>window.lost?[]:[{getPose:()=>({transform:{position:{x:window.pos||0,y:0,z:0}}})}]
+ getHitTestResults:()=>window.lost?[]:[{getPose:()=>({transform:{position:window.xyz||{x:window.pos||0,y:0,z:0}}})}]
  }))
  return s
  }}
@@ -59,6 +59,21 @@ try{
  assert.equal(await p.inputValue('[name=d]'),'41')
  await p.click('dialog .primary')
  assert.match(await p.textContent('#container'),/41 ×/)
+ await p.click('[data-room=home]')
+ await p.click('[data-room=scan]')
+ await p.click('[data-room=add-table]')
+ await p.click('#scanSize')
+ for(const [x,y,z] of [[0,0,0],[1.52,0,0],[1.52,0,.82],[1.52,.756,.82]]){
+ await p.evaluate(async xyz=>{window.xyz=xyz;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))},{x,y,z})
+ await p.click('#mark')
+ }
+ await p.click('#mark')
+ await p.waitForSelector('dialog[open]')
+ assert.deepEqual(await p.locator('[name=d]').evaluateAll(fs=>fs.map(f=>f.value)),['152','82','76'])
+ await p.click('dialog .primary')
+ assert.match(await p.textContent('#rlist'),/152 × 82 × 76/)
+ console.log('Simulated guided four-point scan to furniture passed')
  assert.deepEqual(errors,[])
  console.log('Offline reload, simulated AR denial, tracking loss, rounding, retake, manual correction, exit and apply passed')
 }finally{await browser?.close();server.close()}
+

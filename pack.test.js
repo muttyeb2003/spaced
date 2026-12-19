@@ -53,3 +53,10 @@ test('room planner respects entry, height, rotation and floor collisions',()=>{
  }
  }
 })
+import {scanSize} from './measure.js'
+test('four point scan handles a rotated floor edge and rejects invalid height',()=>{
+ const p=[{x:0,y:0,z:0},{x:1.2,y:0,z:1.6},{x:.4,y:0,z:2.2}]
+ assert.deepEqual(scanSize([...p,{y:.81}]),[200,100,81])
+ assert.equal(scanSize([...p,{y:-1}]),null)
+ assert.equal(scanSize([p[0],p[0],p[1],{y:1}]),null)
+})

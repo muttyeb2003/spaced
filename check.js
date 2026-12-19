@@ -7,7 +7,7 @@ try{
  p.setDefaultTimeout(4000)
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(pathToFileURL('index.html').href)
+ await p.goto(pathToFileURL('index.html').href+'#packing')
  const click=a=>p.locator('[data-a="'+a+'"]').first().click()
  const apply=()=>p.click('dialog .primary')
  const count=async n=>assert.equal(await p.textContent('#count'),String(n))

@@ -1,9 +1,10 @@
+import {rooms} from './rooms.js'
 import {setupMeasure} from './measure.js'
-import {createIcons,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
+import {createIcons,BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
 import {viewer} from './scene'
 import {pack,vol,grams,turns,reason,clearance,layoutValid} from './pack'
 const $=s=>document.querySelector(s),icon=n=>'<i data-lucide="'+n+'"></i>',btn=(a,i,l='',c='')=>'<button type="button" data-a="'+a+'" class="'+c+'" aria-label="'+(l||a)+'">'+icon(i)+l+'</button>'
-const icons=()=>createIcons({icons:{Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2}})
+const icons=()=>createIcons({icons:{BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2}})
 const colors=['#22b9a0','#ff8346','#a392ef','#f6be48','#4d9ced','#fb7185']
 const types=['Car boot','Suitcase','Shipping box','Custom space'],presets=[[110,75,50],[68,42,26],[50,40,35],[100,80,60]]
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -20,8 +21,8 @@ function snapshot(){
 let plan=demo(),packed=[],selected=null,step=0,playing,top=false,store=[]
 try{const saved=JSON.parse(localStorage.spaced||'[]');if(Array.isArray(saved))store=saved}catch{}
 document.body.innerHTML=`
-<header><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div>${btn('plans','folder-open','My plans')}${btn('help','circle-help','Help')}</nav></header>
-<main><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
+<header id="packingNav"><nav><strong><b>${icon('box')}</b>Spaced<span>.</span></strong><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','My plans')}${btn('help','circle-help','Help')}</nav></header>
+<main id="packing"><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
 <div class="layout">
 <aside><article><div class="row"><h3>Container</h3>${btn('space','pencil','Edit','text')}</div><button id="container" data-a="space"></button></article>
 <article class="items"><div class="row"><h3>Items <em id="count"></em></h3>${btn('add','plus','Add item','text')}</div><div id="list"></div>
@@ -81,7 +82,7 @@ function modal(title,content,submit,ok='Done'){
  setupMeasure(dialog);icons();if(!dialog.open)dialog.showModal()
 }
 function nameField(n){return '<label>Name<input name="name" required maxlength="36" pattern=".*\\S.*" value="'+esc(n)+'"></label>'}
-function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Measure two points. Camera images stay on this device.</small>'}
+function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Mark corners or measure one edge. Images stay on this device.</small>'}
 function weightField(key,title,value){
  return '<label>'+title+' (kg, optional)<input type="number" inputmode="decimal" step="0.001" min="0.001" max="100000" name="'+key+'" value="'+(value||'')+'"></label>'
 }
@@ -152,6 +153,7 @@ document.addEventListener('click',e=>{
 })
 function sync(){document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('active',b.dataset.a===(top?'Top':'3D')))}
 sync();update(true)
+rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop})
 function moveBox(id){
  const boxes=structuredClone(packed),box=boxes.find(b=>b.id===id)
  const [w,d,h]=plan.space
