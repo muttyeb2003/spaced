@@ -85,3 +85,22 @@ dialog[open],#blue:not([hidden]),#room:not([hidden]){animation:reveal .26s ease-
 #finish [data-room=rug]{margin-top:7px}
 #room button:active{transform:scale(.94)}
 @media(max-width:380px){.rtools button{padding:7px;gap:2px;font-size:11px}}
+#viewport.mapOn{background:#e7f0ed;height:clamp(450px,60vh,740px)}
+#mapActions,#mapActions>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#mapActions{padding:10px 15px;border-bottom:1px solid #e5edeb;font-size:14px}
+#mapActions strong{min-width:0;overflow-wrap:anywhere}
+#mapActions button{background:#e8f6f0;padding:10px;font-size:13px;gap:6px}
+#mapActions button:disabled{background:#eef2ef;opacity:.6}
+#mapTools button{font-size:12px}
+#blue [data-move]{cursor:grab}
+#blue [data-move]:active{cursor:grabbing}
+#blue{inset:70px 14px 43px}
+@media(max-width:860px){
+#viewport.mapOn{height:clamp(352px,49svh,570px)}
+#blue{inset:56px 10px 32px}
+#mapActions{flex-direction:column;padding:8px 10px;font-size:13px}
+#mapActions>div{width:100%}
+#mapActions button{flex:1;font-size:12px;padding:9px 3px}
+.mapOn #rhint{font-size:clamp(9px,2.8vw,12px)}
+}
+@media(max-width:360px){#mapTools button{font-size:10px;padding:7px 5px}}

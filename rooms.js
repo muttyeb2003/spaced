@@ -1,3 +1,4 @@
+import {planSVG} from './plan-view.js'
 import {arrange,catalog,modes,entrance,clear,bounds,access} from './layout.js'
 import {studio,palettes} from './studio.js'
 const styles=['Oak','Cloud','Slatted','Canopy']
@@ -18,9 +19,9 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <div class="rgrid">
  <article id="board">
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
- <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div></div>
+ <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
- <div id="variants"></div><div id="report"></div>
+ <div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
  <aside id="panel"><article>
  <div class="row"><h3>Room size</h3>${B('size','pencil','Edit','text')}</div>
@@ -30,7 +31,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <article id="finish"><div class="row"><h3>Room style</h3><span id="paletteName"></span></div><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</article>
  <article><div class="row"><h3 id="nitems"></h3>${B('empty','plus','New room','text')}</div><div id="rlist"></div></article>
  </aside></div></main>`)
- let room=sample(),list=[],history=[],flat=false,engine,saved=[],started=false
+ let room=sample(),list=[],history=[],flat=location.hash!=='#3d',selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
  function switchMode(pack){
@@ -77,43 +78,72 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('rug').ariaLabel=room.rug?'Remove rug':'Add a rug'
  R('night').innerHTML=icon(room.night?'sun':'moon')
  R('capture').parentNode.hidden=flat
+ $('#mapTools').hidden=$('#mapActions').hidden=!flat
+ $('#viewport').classList.toggle('mapOn',flat)
+ R('snap').classList.toggle('chosen',snap)
+ R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
  $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Pinch to zoom · Tap to edit'
  if(flat)floor();else engine.show(room,list)
  icons()
  }
- function floor(){
- const [W,D]=room.size,e=entrance(room),svg=$('#blue')
- const shapes=list.map(b=>{
- const t=room.items.find(t=>t.id===b.id)
- const f=Math.min(b.w/Math.max(3,t.name.length*.62),b.d*.3,16)
- return '<g data-move="'+b.id+'"><rect width="'+b.w+'" height="'+b.d+'" fill="'+(t.color||palettes[room.theme][1])+'" stroke="white" stroke-width="2" rx="4"/><path d="M'+(-Math.min(b.w,b.d)*.23)+' 0h'+Math.min(b.w,b.d)*.46+'" transform="translate('+b.w/2+' '+b.d/2+') rotate('+(-90*b.r)+') translate(0 '+((b.r%2?b.w:b.d)/2-4)+')" stroke="#193840" stroke-width="4"/><text x="'+b.w/2+'" y="'+b.d/2+'" font-size="'+f+'" text-anchor="middle" dominant-baseline="central">'+esc(t.name)+'</text></g>'
- }).join('')
- svg.innerHTML=`<svg viewBox="-6 -6 ${W+12} ${D+12}"><rect width="${W}" height="${D}" fill="#fffaf2" stroke="#253d43" stroke-width="4"/><path d="M${W*.575} 0h${W*.33}" stroke="#54c7eb" stroke-width="7"/>${e.w?'<rect x="'+e.x+'" y="'+e.z+'" width="'+e.w+'" height="'+e.d+'" fill="#fae0c8"/><text x="'+(e.x+e.w/2)+'" y="'+(e.z+e.d/2)+'" text-anchor="middle" font-size="'+e.w*.18+'">Entry</text>':''}${shapes}</svg>`
+function floor(){
+ const [W,D]=room.size,svg=$('#blue')
+ svg.innerHTML=planSVG(room,list,selected,esc)
  const coord=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.firstChild.getScreenCTM().inverse())
- svg.querySelectorAll('g').forEach(g=>{
+ const hint=$('#rhint')
+ function info(b){
+ const piece=room.items.find(t=>t.id===b?.id)
+ $('#mapSelection').textContent=piece?piece.name+' · '+b.w+' × '+b.d+' cm':'Select furniture'
+ for(const a of ['rotateMap','position','editMap'])R(a).disabled=!piece
+ hint.textContent=piece?'Left '+b.x+' · Top '+b.z+' · Right '+(W-b.x-b.w)+' · Bottom '+(D-b.z-b.d)+' cm':'25 cm grid · Tap to select · Drag to move'
+ }
+ info(list.find(b=>b.id===selected))
+ svg.querySelectorAll('[data-move]').forEach(g=>{
  const b=list.find(t=>t.id===+g.dataset.move)
- const draw=t=>g.setAttribute('transform','translate('+t.x+' '+t.z+')')
- draw(b)
  g.onpointerdown=e=>{
+ if(!e.isPrimary)return
  const p=coord(e);let dest=b
+ selected=b.id
+ svg.querySelectorAll('.focusRing').forEach(r=>r.setAttribute('stroke','none'))
+ const ring=g.querySelector('.focusRing')
+ ring.setAttribute('stroke','#007f73')
+ info(b)
  g.setPointerCapture(e.pointerId)
- g.onpointermove=e=>{
- const q=coord(e)
- dest={...b,x:Math.round(b.x+q.x-p.x),z:Math.round(b.z+q.y-p.y)}
- draw(dest);g.style.opacity=clear(room,dest,list)?1:.4
+ g.onpointermove=ev=>{
+ const q=coord(ev)
+ const round=(v,max)=>Math.min(max,Math.max(0,snap?Math.round(v/5)*5:Math.round(v)))
+ dest={...b,x:round(b.x+q.x-p.x,W-b.w),z:round(b.z+q.y-p.y,D-b.d)}
+ const ok=clear(room,dest,list)
+ g.setAttribute('transform','translate('+dest.x+' '+dest.z+')')
+ ring.setAttribute('stroke',ok?'#007f73':'#df4536')
+ info(dest)
+ if(!ok)hint.textContent='Blocked · Move clear of the entry and other furniture'
  }
  g.onpointercancel=floor
  g.onpointerup=ev=>{
- if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<5){
- const t=room.items.find(t=>t.id===b.id)
- dest={...b,...bounds(t,Math.max(0,Math.min(W-b.d,b.x)),Math.max(0,Math.min(D-b.w,b.z)),(b.r+1)%4)}
- }
- if(!clear(room,dest,list)){notify('Blocked by a wall, entry or another piece');floor();return}
- change(()=>room.manual=list.map(t=>t.id===b.id?dest:t))
+ if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<5){floor();return}
+ place(dest)
  }
  }
  })
+}
+function place(dest){
+ if(!clear(room,dest,list)){notify('Blocked by a wall, entry or another piece');floor();return false}
+ change(()=>room.manual=list.map(t=>t.id===dest.id?dest:t))
+ return true
+}
+function adjust(action){
+ const b=list.find(v=>v.id===selected),t=room.items.find(v=>v.id===selected)
+ if(!b||!t)return
+ if(action==='editMap')return edit(t.id)
+ const [w,d]=room.size
+ if(action==='rotateMap'){
+ const x=Math.max(0,Math.min(w-b.d,Math.round(b.x+(b.w-b.d)/2)))
+ const z=Math.max(0,Math.min(d-b.w,Math.round(b.z+(b.d-b.w)/2)))
+ return place({...b,...bounds(t,x,z,(b.r+1)%4)})
  }
+ modal('Position '+esc(t.name),'<p>Set the distance from each wall to the nearest edge of this piece.</p><label>Left wall (cm)<input name="x" type="number" required min="0" max="'+(w-b.w)+'" value="'+b.x+'"></label><label>Top wall (cm)<input name="z" type="number" required min="0" max="'+(d-b.d)+'" value="'+b.z+'"></label>',f=>place({...b,x:+f.get('x'),z:+f.get('z')}),'Move here')
+}
  function size(newRoom=false){
  const r=newRoom?{...sample(),name:'',items:[]}:room
  modal(newRoom?'New room':'Room dimensions',nameField(r.name)+'<input type="hidden" name="type" value="room">'+dims(r.size)+
@@ -169,7 +199,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  if(a.startsWith('loadRoom')){dialog.close();return change(()=>room=structuredClone(saved[n]))}
  switch(a){
  case 'home':case 'pack':location.hash=a==='pack'?'packing':'rooms';switchMode(a==='pack');break
- case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to rotate. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
+ case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
  case 'size':size();break
  case 'empty':size(true);break
  case 'scan':choose(true);break
@@ -181,6 +211,15 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  case 'capture':{
  const url=engine.snapshot()
  modal('Room picture','<img width="100%" alt="Current room view" src="'+url+'"><a class="downloadRoom" download="Spaced-room.png" href="'+url+'">Download PNG</a>')
+ break
+ }
+ case 'rotateMap':case 'position':case 'editMap':adjust(a);break
+ case 'snap':snap=!snap;render();break
+ case 'exportPlan':{
+ const file=new Blob([planSVG(room,list,null,esc)],{type:'image/svg+xml'})
+ const url=URL.createObjectURL(file),link=document.createElement('a')
+ link.download='Spaced-floor-plan.svg';link.href=url;link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
  break
  }
  case 'resetCam':engine?.reset();break
