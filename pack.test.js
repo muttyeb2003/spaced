@@ -90,3 +90,11 @@ test('car records keep floor and opening separate',()=>{
  assert.equal(cars.length,11)
  for(const c of cars){assert.ok(c.fold>c.d&&c.w>0&&c.h>0&&c.opening>0&&c.url.startsWith('https://ridc.org.uk/'))}
 })
+test('door offset and slide clearance constrain manual and automatic placement',()=>{
+ const room={size:[400,300,250],door:90,offset:110,items:[{id:1,kind:'bed',size:[140,190,100]}]}
+ const box={id:3,x:130,z:220,w:30,d:30}
+ assert.equal(clear(room,box,[]),false)
+ assert.equal(clear({...room,finish:3},box,[]),true)
+ assert.equal(clear({...room,finish:3},{...box,z:270},[]),false)
+ for(const b of arrange(room,0))assert.ok(clear(room,b,[]))
+})

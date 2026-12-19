@@ -1,10 +1,13 @@
+import {doorSpec} from './doors.js'
 import * as T from 'three'
 export function walkRoom(root,room,list,notify){
  const [W,D,H]=room.size
+ const door=doorSpec(room)
  function fits(x,z){
+ if(room.open&&!door.slide&&door.w&&Math.abs(x-door.x-(door.reverse?door.w:0))<20&&z>D-door.w-16)return false
  return x>=16&&z>=16&&x<=W-16&&z<=D-16&&!list.some(b=>x>b.x-16&&x<b.x+b.w+16&&z>b.z-16&&z<b.z+b.d+16)
  }
- let x=room.right?W-45:45,z=D-35
+ let x=door.w?door.x+door.w/2:W/2,z=D-35
  if(!fits(x,z)){
  outer:for(let a=20;a<=W-16;a+=10)for(let b=D-20;b>=16;b-=10)if(fits(a,b)){x=a;z=b;break outer}
  }
@@ -24,7 +27,9 @@ export function walkRoom(root,room,list,notify){
  light.position.set(2,5,3);scene.add(light)
  const mat=new T.MeshStandardMaterial({color:room.night?0x838398:0xedece6})
  const walls=[]
- for(const [w,h,d,a,b,c] of [[W,H,2,W/2,H/2,D+1],[2,H,D,W+1,H/2,D/2],[W,2,D,W/2,H+1,D/2]]){
+ const end=door.x+door.w
+ for(const [w,h,d,a,b,c] of [[door.x,H,2,door.x/2,H/2,D+1],[W-end,H,2,(W+end)/2,H/2,D+1],[door.w,H-door.h,2,door.x+door.w/2,(H+door.h)/2,D+1],[2,H,D,W+1,H/2,D/2],[W,2,D,W/2,H+1,D/2]]){
+ if(!w||!h)continue
  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
  m.position.set(a,b,c);scene.add(m);walls.push(m)
  }

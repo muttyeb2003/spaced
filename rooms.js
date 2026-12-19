@@ -1,5 +1,6 @@
 import {homeEditor} from './house.js'
 import {preferences,budget} from './lifestyle.js'
+import {doorEditor,doorTransform,finishes} from './doors.js'
 import {planSVG} from './plan-view.js'
 import {arrange,catalog,modes,entrance,clear,bounds,access} from './layout.js'
 import {studio,palettes} from './studio.js'
@@ -24,7 +25,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
  <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
- <div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
+ <div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
  <aside id="panel"><article>
  <div class="row"><h3>Room size</h3>${B('size','pencil','Edit','text')}</div>
@@ -60,7 +61,15 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  }
  render();return true
  }
+ let doorFrame,doorProgress=0
+ function doorLabels(){
+ R('toggleDoor').disabled=!room.door
+ R('toggleDoor').textContent=room.open?'Close door':'Open door'
+ R('toggleDoor').ariaLabel=R('toggleDoor').textContent
+ R('doors').innerHTML=icon('door-closed')+(room.door?(finishes[room.finish||0]+' · '+room.door+' cm'):'Add door')
+ }
  function render(){
+ cancelAnimationFrame(doorFrame);doorProgress=+!!room.open;doorLabels()
 
  list=room.manual||arrange(room,room.mode)
  $('#rtitle h1').textContent=room.name
@@ -84,6 +93,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  (missing.length?'<small class="warn">No position found for '+missing.map(t=>esc(t.name)).join(', ')+'. Check dimensions or try a different layout.</small>':'')+
  (issues.length?'<small>Less than 50 cm of clearance near '+issues.map(esc).join(', ')+'.</small>':'')
  if(path)$('#report').insertAdjacentHTML('afterbegin','<small class="'+(path.points?'pathGood':'warn')+'">'+(path.points?'Bathroom route · '+(path.length/100).toFixed(2)+' m · '+path.width+' cm wide'+(path.locked?' · Protected':''):path.message)+'</small>')
+ $('#doorsBar').hidden=!!path&&flat
  $('#model').hidden=flat;$('#blue').hidden=!flat
  R('orbit').classList.toggle('chosen',!flat);R('floor').classList.toggle('chosen',flat)
  $('#viewport').classList.toggle('night',!!room.night&&!flat)
@@ -168,8 +178,9 @@ function adjust(action){
  modal(newRoom?'New room':'Room dimensions',nameField(r.name)+'<input type="hidden" name="type" value="room">'+dims(r.size)+
  '<label>Entry clearance (cm) · 0 for none<input name="door" type="number" min="0" max="1500" required value="'+r.door+'"></label><label><input type="checkbox" name="right" '+(r.right?'checked':'')+'> Entry on the right of the front wall</label><p>Use inside dimensions. The window is fixed on the back wall. Changing dimensions rearranges furniture.</p>',f=>{
  const size=f.getAll('d').map(Number),door=+f.get('door')
+ if(r.finish===3&&door&&(door*2>size[0]||r.offset+door>size[0]||(r.hinge?size[0]-r.offset-door:r.offset)<door||f.has('right')!==!!r.right)){notify('Adjust the sliding door first');return false}
  if(door>Math.min(size[0],size[1])){notify('Reduce entry clearance to fit the room');return false}
- change(()=>room={...r,size,door,name:f.get('name').trim(),right:f.has('right')},true)
+ change(()=>room={...r,size,door,name:f.get('name').trim(),right:f.has('right'),offset:f.has('right')!==!!r.right?undefined:r.offset},true)
  },newRoom?'Create room':'Update room')
  }
  function choose(scan=false){
@@ -229,6 +240,24 @@ function adjust(action){
  if(!navigator.xr||location.protocol==='file:')return notify('Open the live site in Chrome on a phone with WebXR.')
  modal('Preview furniture in AR','<p>Pick a placed piece. Aim at a clear, level floor. Match the scale against a tape before buying.</p>'+list.map(b=>B('preview'+b.id,'box',esc(room.items.find(t=>t.id===b.id).name),'light')).join(''))
  break}
+ case 'doors':doorEditor(room,modal,notify,patch=>{
+ const next={...room,...patch}
+ const blocked=list.some(b=>!clear(next,b,list))
+ if(blocked&&!list.every(b=>arrange(next,next.mode).some(q=>q.id===b.id))){notify('This would displace furniture. Move it first.');return false}
+ return change(()=>Object.assign(room,patch),blocked)
+ });break
+ case 'toggleDoor':{
+ const start=performance.now(),initial=doorProgress
+ room.open=!room.open;doorLabels();icons()
+ cancelAnimationFrame(doorFrame)
+ const animate=now=>{
+ const k=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(now-start)/520)
+ const t=k*k*(3-2*k),v=initial+(Number(room.open)-initial)*t
+ doorProgress=v
+ if(flat)$('#doorLine')?.setAttribute('transform',doorTransform(room,v));else engine.door(v)
+ if(k<1)doorFrame=requestAnimationFrame(animate)
+ }
+ animate(start);break}
  case 'size':size();break
  case 'empty':size(true);break
  case 'scan':choose(true);break

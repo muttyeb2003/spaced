@@ -11,7 +11,8 @@ export function bounds(item,x,z,r){
 }
 export function entrance(room){
  const [w,d]=room.size,a=room.door
- return {x:room.right?w-a:0,z:d-a,w:a,d:a,id:-1}
+ const depth=room.finish===3?Math.min(10,a):a
+ return {x:Math.min(w-a,room.offset??(room.right?w-a:0)),z:d-depth,w:a,d:depth,id:-1}
 }
 export function overlaps(a,b){
  return a.x<b.x+b.w&&b.x<a.x+a.w&&a.z<b.z+b.d&&b.z<a.z+a.d

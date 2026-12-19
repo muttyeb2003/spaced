@@ -1,3 +1,4 @@
+import {doorModel,setLeaf} from './doors.js'
 import {walkRoom,previewAR} from './explore.js'
 import {sunlight} from './lifestyle.js'
 import * as T from 'three'
@@ -112,7 +113,7 @@ export function studio(el,select){
  box(art,i?accent:'#ea9065',0,u*.16,3,u*.46,u*.46,2,u*.22)
  box(art,i?deep:accent,0,-u*.22,4,u*.72,u*.25,2).rotation.z=i?.17:-.15
  }
- if(room.door)box(root,deep,room.right?W-room.door/2:room.door/2,.6,D-3,room.door,1,6)
+ doorModel(room,root,group,box)
  if(room.rug){
  const rug=group(root,W*.53,0,D*.55)
  box(rug,sand,0,.38,0,W*.54,.65,D*.46)
@@ -229,7 +230,7 @@ export function studio(el,select){
  ctx.drawImage(canvas,0,0)
  return image.toDataURL('image/png')
  }
- return {show,reset,resize,snapshot,
+ return {show,reset,resize,snapshot,door:t=>{setLeaf(root?.getObjectByName('doorPanel'),t);draw()},
  walk:(room,list,notify)=>{settle();walkRoom(root,room,list,notify)},
  ar:(id,notify)=>previewAR(objects.find(g=>g.userData.id===id),notify)}
 }

@@ -1,4 +1,4 @@
-const version='fa7e67ad0e6baa9e'
+const version='912033e2dc720a6e'
 const files=["index.html","manifest.webmanifest","icon-192.png","icon-512.png"]
 const prefix='spaced:'+self.registration.scope+':'
 const name=prefix+version

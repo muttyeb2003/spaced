@@ -52,3 +52,7 @@ Bathroom access tests a square of the selected width along a 5 cm grid. The path
 - Packing → Find or scan a car boot searches 11 test vehicle records. Pick Seats up or Folded. Enter interior height separately. Each profile links to its RiDC measurements. Specifications can differ across markets and variants. Unlisted vehicles can use custom measurements.
 
 Run node check-house.js for the house, budget, car and lighting flows. Physical AR, camera permissions, accuracy, install behaviour and performance on a real Android phone still need testing.
+
+## Room doors
+
+Tap the door style below a room preview to change its width, height, offset from the front-left corner, hinge side or finish. Use Open door and Close door in 3D or floor view. A hinged panel reserves the full swing square. Sliding panels require free exterior track length on the selected side and reserve a narrow strip inside. Verify approach space separately. The House editor manages shared openings independently. Run node check-doors.js for phone-sized door tests.
