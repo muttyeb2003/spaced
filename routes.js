@@ -1,6 +1,6 @@
-import {arrange} from './layout.js'
+import {placements} from './layout.js'
 export const footprint=r=>({x:r.x,z:r.z,w:r.size[0],d:r.size[1]})
-export const placed=r=>r.manual||arrange(r,r.mode)
+export const placed=placements
 export function walls(home){
  const rooms=home.rooms.map(footprint),segments=[],doors=[]
  const edges=rooms.flatMap((r,i)=>[0,1].flatMap(axis=>[0,1].map(side=>{

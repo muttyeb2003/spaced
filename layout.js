@@ -15,12 +15,23 @@ export function entrance(room){
  const depth=room.finish===3?Math.min(10,a):a
  return {x:Math.min(w-a,room.offset??(room.right?w-a:0)),z:d-depth,w:a,d:depth,id:-1}
 }
+// The door model uses the exact opening. Furniture also needs space for
+// the jamb, projecting handles and the thickness of the moving leaf.
+export const swingMargin=15
+export function doorZone(room){
+ const e=entrance(room)
+ if(!room.door)return e
+ const slide=room.finish===3
+ const side=slide?10:swingMargin
+ const x=Math.max(0,e.x-side),z=Math.max(0,e.z-(slide?0:swingMargin))
+ return {x,z,w:Math.min(room.size[0],e.x+e.w+side)-x,d:room.size[1]-z,id:-1}
+}
 export function overlaps(a,b){
  return a.x<b.x+b.w&&b.x<a.x+a.w&&a.z<b.z+b.d&&b.z<a.z+a.d
 }
 export function clear(room,b,list){
  return b.x>=0&&b.z>=0&&b.x+b.w<=room.size[0]&&b.z+b.d<=room.size[1]&&
- (!room.door||!overlaps(b,entrance(room)))&&!list.some(t=>t.id!==b.id&&overlaps(t,b))
+ (!room.door||!overlaps(b,doorZone(room)))&&!list.some(t=>t.id!==b.id&&overlaps(t,b))
 }
 // Furniture faces +z, +x, -z or -x. Keep the working edge of a desk accessible.
 function target(b,n,dist){
@@ -34,7 +45,7 @@ function options(room,list,item,mode){
  const {w,d}=bounds(item,0,0,r)
  if(w>W||d>D)continue
  const xs=new Set([0,W-w,Math.floor((W-w)/2)]),zs=new Set([0,D-d,Math.floor((D-d)/2)])
- for(const t of [...list,entrance(room)]){
+ for(const t of [...list,doorZone(room)]){
  xs.add(t.x-w);xs.add(t.x+t.w)
  zs.add(t.z-d);zs.add(t.z+t.d)
  }
@@ -82,6 +93,30 @@ export function arrange(room,mode){
  }
  return best
 }
+// Repair pre-buffer layouts without changing unrelated positions or deleting
+// furniture. An item with no legal position remains in the unplaced list.
+export function placements(room){
+ const list=room.manual
+ if(!list)return arrange(room,room.mode)
+ if(!room.door)return list
+ const zone=doorZone(room)
+ const affected=list.filter(b=>overlaps(b,zone))
+ if(!affected.length)return list
+ const fixed=list.filter(b=>!overlaps(b,zone))
+ for(const b of affected){
+ const item=room.items.find(t=>t.id===b.id)
+ if(!item)continue
+ const candidates=options(room,fixed,item,room.mode).map(o=>o.b)
+ for(const [x,z] of [[b.x,zone.z-b.d],[zone.x-b.w,b.z],[zone.x+zone.w,b.z]]){
+ const moved={...b,x,z}
+ if(clear(room,moved,fixed))candidates.push(moved)
+ }
+ const cost=q=>Math.hypot(q.x-b.x,q.z-b.z)+(q.r===b.r?0:100)
+ const best=candidates.sort((a,c)=>cost(a)-cost(c))[0]
+ if(best)fixed.push(best)
+ }
+ return fixed
+}
 export function access(room,list){
  return list.filter(b=>{
  if(!['bed','wardrobe','desk','sofa'].includes(b.kind))return false
@@ -100,7 +135,7 @@ export function access(room,list){
 // wall or rectangular obstacle. The centre steps are 5 cm apart.
 export function turningSpace(room,list){
  const [W,D]=room.size
- const blocked=[...list,entrance(room)]
+ const blocked=[...list,doorZone(room)]
  let best={x:0,z:0,r:0}
  for(let x=5;x<W;x+=5)for(let z=5;z<D;z+=5){
  let radius=Math.min(x,z,W-x,D-z)

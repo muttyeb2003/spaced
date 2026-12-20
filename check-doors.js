@@ -27,5 +27,18 @@ try{
  assert.equal(await p.getAttribute('#doorLine','transform'),'translate(-90 0)')
  await tap('saveRoom');await p.reload();await tap('library');await p.tap('.libraryToggle');await tap('loadRoom0')
  assert.match(await p.innerText('[data-room=doors]'),/Sliding oak/)
- assert.deepEqual(errors,[]);console.log('Doors passed')
+ for(const n of [1,2,4,6,7]){
+ await tap('ideas');await p.tap('[data-pro=idea'+n+']')
+ await tap('floor');await tap('toggleDoor')
+ await p.waitForFunction(()=>document.querySelector('#doorLine')?.getAttribute('transform')==='rotate(-90)')
+ assert.ok(await p.evaluate(()=>{
+ const zone=document.querySelector('#blue [data-clearance]').getBBox()
+ const pieces=[...document.querySelectorAll('#blue [data-move]')]
+ return pieces.length>0&&pieces.every(g=>{
+ const b=g.querySelector('rect').getBBox(),m=g.transform.baseVal.getItem(0).matrix
+ return m.e>=zone.x+zone.width||m.e+b.width<=zone.x||m.f+b.height<=zone.y
+ })
+ }), 'Blocked door in template '+n)
+ }
+ assert.deepEqual(errors,[]);console.log('Door styles, saved designs and five furnished templates passed')
 }finally{await browser.close()}

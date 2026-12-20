@@ -210,3 +210,56 @@ test('auto walk pauses mid-stair and resumes to rooms on either floor',()=>{
  assert.equal(room(actor.floor,x,z),dest)
  }
 })
+
+import {templateRoom,kinds} from './templates.js'
+import {bounds,placements,doorZone,overlaps} from './layout.js'
+test('all furnished templates leave space for the door panel and handles in every layout',()=>{
+ for(let n=0;n<kinds.length;n++){
+ const room=templateRoom(n,(kind,id)=>({kind,id,size:catalog[kind].slice(1,4)}))
+ for(const mode of [0,1,2])for(const hinge of [true,false])for(const offset of [0,145,470-room.door]){
+ const r={...room,mode,hinge,offset,open:true}
+ const placed=placements(r)
+ assert.equal(placed.length,r.items.length,r.name)
+ for(const b of placed){
+ assert.ok(b.x+b.w<=offset-15||b.x>=offset+r.door+15||b.z+b.d<=410-r.door-15,r.name+' '+b.kind)
+ }
+ }
+ }
+})
+test('legacy wardrobes touching the hinge or the open tip move without disturbing other pieces',()=>{
+ const items=['wardrobe','chair'].map((kind,id)=>({kind,id,size:catalog[kind].slice(1,4)}))
+ const chair={...bounds(items[1],350,10,0),kind:'chair'}
+ for(const [hinge,x,z] of [[false,2,325],[true,205,325],[false,120,267]]){
+ const wardrobe={...bounds(items[0],x,z,0),kind:'wardrobe'}
+ const room={items,mode:0,door:85,offset:120,size:[440,410,270],hinge,manual:[wardrobe,chair]}
+ assert.equal(clear(room,wardrobe,[]),false)
+ const repaired=placements(room)
+ assert.equal(repaired.length,2)
+ assert.ok(repaired.includes(chair))
+ assert.ok(repaired.every(b=>!overlaps(b,doorZone(room))))
+ assert.deepEqual(placements({...room,open:true}),repaired)
+ }
+})
+
+import {Group,Box3} from 'three'
+import {buildInterior} from './studio.js'
+import {setLeaf} from './doors.js'
+test('rendered furniture clears the moving panel, trim and handles through the full swing',()=>{
+ for(let n=0;n<kinds.length;n++)for(const hinge of [false,true]){
+ const r=templateRoom(n,(kind,id)=>({kind,id,style:0,size:catalog[kind].slice(1,4)}))
+ r.hinge=hinge
+ const root=new Group(),objects=[]
+ const model=buildInterior(r,placements(r),root,{objects})
+ model.moves.forEach(fn=>fn(1))
+ root.updateMatrixWorld(true)
+ const leaf=root.getObjectByName('doorPanel')
+ const pieces=objects.map(o=>new Box3().setFromObject(o))
+ for(let k=0;k<=18;k++){
+ setLeaf(leaf,k/18)
+ root.updateMatrixWorld(true)
+ const door=new Box3().setFromObject(leaf.parent)
+ for(const b of pieces)assert.ok(!door.intersectsBox(b),r.name+' at '+k*5+' degrees')
+ }
+ root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+ }
+})

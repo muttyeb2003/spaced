@@ -1,3 +1,4 @@
+import {doorZone,overlaps} from './layout.js'
 import {doorModel,setLeaf} from './doors.js'
 import {walkRoom,previewAR} from './explore.js'
 import {sunlight} from './lifestyle.js'
@@ -283,7 +284,14 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  const dest=g.position.clone(),angle=pos.r*Math.PI/2,prev=old.get(item.id)
  const src=prev?.[0]||dest.clone(),from=prev?.[1]??angle
  const delta=Math.atan2(Math.sin(angle-from),Math.cos(angle-from))
- moves.push(t=>{g.position.lerpVectors(src,dest,t);g.rotation.y=from+delta*t})
+ // A legal start and finish can still sweep through the leaf during a
+ // layout transition. Skip only the conflicting piece's interpolation.
+ const reach=Math.hypot(w,d)/2
+ const halfX=delta?reach:pos.w/2,halfZ=delta?reach:pos.d/2
+ const crosses=prev&&room.door&&overlaps(doorZone(room),{
+ x:Math.min(src.x,dest.x)-halfX,z:Math.min(src.z,dest.z)-halfZ,
+ w:Math.abs(src.x-dest.x)+2*halfX,d:Math.abs(src.z-dest.z)+2*halfZ})
+ moves.push(t=>{if(crosses)t=1;g.position.lerpVectors(src,dest,t);g.rotation.y=from+delta*t})
  }
  return {back,left,moves}
 }

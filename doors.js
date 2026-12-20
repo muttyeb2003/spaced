@@ -1,4 +1,4 @@
-import {entrance} from './layout.js'
+import {entrance,swingMargin} from './layout.js'
 export const finishes=['Oak panels','Frosted glass','Midnight','Sliding oak']
 export function doorSpec(room){
  const {x,w}=entrance(room)
@@ -48,7 +48,7 @@ export function doorEditor(room,modal,notify,apply){
  <div class="pair"><label>Width (cm)<input required type="number" name="width" min="0" max="${room.size[0]}" value="${w}"></label><label>Height (cm)<input required type="number" name="height" min="1" max="${room.size[2]}" value="${h}"></label></div>
  <label>Distance from left corner (cm)<input name="offset" type="number" required min="0" max="${room.size[0]}" value="${x}"></label>
  <label>Hinge or sliding direction<select name="hinge"><option value="0">Left</option><option value="1" ${reverse?'selected':''}>Right</option></select></label>
- <p>Front wall · Set width to 0 to remove. Hinged doors reserve a square for the swing. Sliding panels run outside the room. Furniture stays in place unless it blocks the new door.</p>`,f=>{
+ <p>Front wall · Set width to 0 to remove. Hinged doors keep furniture ${swingMargin} cm clear of the swing. Sliding panels run outside the room. Furniture stays in place unless it blocks the new door.</p>`,f=>{
  const door=+f.get('width'),offset=+f.get('offset'),finish=+f.get('finish'),hinge=!!+f.get('hinge')
  if(offset+door>room.size[0]||door>room.size[1]){notify('Reduce width or offset to fit the room');return false}
  if(finish===3&&(hinge?room.size[0]-offset-door:offset)<door){notify('Leave one panel width on the sliding side or change direction');return false}

@@ -1,6 +1,6 @@
 import {doorPlan} from './doors.js'
 import {sunPatch} from './lifestyle.js'
-import {entrance} from './layout.js'
+import {doorZone} from './layout.js'
 import {palettes} from './studio.js'
 
 function symbol(kind,c){
@@ -20,7 +20,7 @@ function symbol(kind,c){
  }
 }
 export function planSVG(room,list,selected,esc){
- const [W,D]=room.size,u=Math.max(W,D)/440,e=entrance(room),ink='#244344',c=palettes[room.theme][1]
+ const [W,D]=room.size,u=Math.max(W,D)/440,e=doorZone(room),ink='#244344',c=palettes[room.theme][1]
  const text=(x,y,s,f=15*u)=>`<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="${ink}">${s}</text>`
  const axis=(l)=>`<path d="M0 ${-16*u}h${l}M0 ${-22*u}v${12*u}M${l} ${-22*u}v${12*u}" stroke="#65817c" stroke-width="${1.3*u}"/><rect x="${l/2-43*u}" y="${-29*u}" width="${86*u}" height="${25*u}" rx="${8*u}" fill="#e7f0ed"/>${text(l/2,-16*u,l+' cm')}`
  const shapes=list.map(b=>{
@@ -38,6 +38,7 @@ export function planSVG(room,list,selected,esc){
  <rect width="${W}" height="${D}" fill="#fffef9" stroke="${ink}" stroke-width="${9*u}"/><rect width="${W}" height="${D}" fill="url(#squares)"/>
  ${room.win===0?'':`<path d="M${W*((room.center??74)-(room.win??33)/2)/100} 0h${W*(room.win??33)/100}" stroke="${room.blinds?'#9c8979':'#72cbe8'}" stroke-width="${8*u}"/>`}
  ${room.rug?`<rect x="${W*.26}" y="${D*.32}" width="${W*.54}" height="${D*.46}" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
+ ${room.door?`<rect data-clearance="" x="${e.x}" y="${e.z}" width="${e.w}" height="${e.d}" fill="#e99a3c" fill-opacity=".17" stroke="#bc6929" stroke-width="${1.3*u}" stroke-dasharray="5 4" pointer-events="none"/>`:''}
  ${doorPlan(room,u)}
  ${sunPatch(room)}${shapes}</svg>`
 }

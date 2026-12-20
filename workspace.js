@@ -1,11 +1,10 @@
-import {catalog,clear,bounds,arrange} from './layout.js'
+import {kinds,templateRoom} from './templates.js'
+import {catalog,clear,bounds,placements,entrance,overlaps} from './layout.js'
 import {planSVG} from './plan-view.js'
 import QRCode from 'qrcode'
 
 const currency=v=>'Rs '+v.toLocaleString('en-PK')
 const cost=r=>r.items.reduce((a,b)=>a+(b.cost||0),0)
-const kinds=['Study','Gaming','Nursery','Pet friendly','Guest suite','Kitchen','Family lounge','Accessible bedroom']
-const sets=['desk chair shelf lamp plant','gaming chair sofa shelf lamp','crib wardrobe chair nightstand lamp','pet sofa table plant','bed nightstand wardrobe lamp','counter counter fridge table chair chair','sofa sofa table shelf plant lamp','bed nightstand wardrobe']
 const local=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}}
 const integer=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b
 const validSize=d=>Array.isArray(d)&&d.length===3&&d.every(v=>integer(v,1,1500))
@@ -27,9 +26,10 @@ export function readDesign(r){
  const t=q.items.find(t=>t.id===b.id)
  if(!t||!integer(b.r,0,3)||!integer(b.x,0,1500)||!integer(b.z,0,1500)||t.size[2]>q.size[2]||q.manual.some(v=>v.id===b.id))throw Error()
  const obj={...bounds(t,b.x,b.z,b.r),kind:t.kind}
- if(!clear(q,obj,q.manual))throw Error()
+ if(!clear({...q,door:0},obj,q.manual)||(q.door&&overlaps(obj,entrance(q))))throw Error()
  q.manual.push(obj)
  }
+ q.manual=placements(q)
  }
  return q
 }
@@ -54,7 +54,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const menu=(a,i,s)=>btn(a,'<i data-lucide="'+i+'"></i>'+s,'toolTile')
  const show=(s,html)=>{modal(s,'<div class="hub">'+html+'</div>');dialog.scrollTop=0}
  const report=r=>{
- const l=r.manual||arrange(r,r.mode)
+ const l=placements(r)
  return '<div class="tinyPlan">'+planSVG(r,l,null,esc)+'</div><strong>'+esc(r.name)+'</strong><small>'+l.length+' / '+r.items.length+' placed · '+currency(cost(r))+' priced</small>'
  }
  function settings(){
@@ -200,7 +200,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  window.addEventListener('hashchange',receive)
  if(location.hash.startsWith('#review='))queueMicrotask(receive)
  function challenge(){
- const r=get(),list=r.manual||arrange(r,r.mode)
+ const r=get(),list=placements(r)
  const unused=1-list.reduce((s,t)=>s+t.w*t.d,0)/(r.size[0]*r.size[1])
  const goals=[['Room to move',list.length>=4&&list.length===r.items.length&&unused>=.5,'Place four or more pieces and leave at least half the floor open.'],['Price check',r.items.length>0&&r.items.every(t=>t.cost!=null)&&r.budget>0&&cost(r)<=r.budget,'Price every item and stay within a budget.'],['Daylight study',!!r.sun&&!r.blinds&&r.win!==0&&list.some(b=>b.kind==='desk'||b.kind==='gaming'),'Set solar time and place a desk with an uncovered window.'],['Ready to move',local('moveBoxes2',[]).length>0&&Array.from({length:5},(_,i)=>prefs['task'+i]).every(Boolean),'Label a box and finish your moving checklist.']]
  const badges=local('badges2',[])
@@ -217,8 +217,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  if(!a)return
  const n=Number(a.match(/\d+$/)?.[0])
  if(a.startsWith('idea')&&a!=='ideas'){
- const r={name:kinds[n],size:[470,410,270],theme:n%4,mode:n===7?2:0,door:n===7?100:85,right:false,items:sets[n].split(' ').map(item),pref:[3,2,0,1,4,0,0,0][n],rug:n===3||n===6}
- if(n===1)r.led='#8764ed'
+ const r=templateRoom(n,item)
  dialog.close();load(r);return
  }
  if(a.startsWith('del')){

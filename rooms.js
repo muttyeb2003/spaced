@@ -7,7 +7,7 @@ import {homeEditor} from './house.js'
 import {preferences,budget} from './lifestyle.js'
 import {doorEditor,doorTransform,finishes} from './doors.js'
 import {planSVG} from './plan-view.js'
-import {turningSpace,arrange,catalog,modes,entrance,clear,bounds,access} from './layout.js'
+import {turningSpace,catalog,modes,placements,doorZone,overlaps,clear,bounds,access} from './layout.js'
 import {studio,palettes} from './studio.js'
 const styles=['Oak','Cloud','Slatted','Canopy']
 function item(kind,id){
@@ -80,7 +80,11 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  function render(entering=false){
  cancelAnimationFrame(doorFrame);doorProgress=+!!room.open;doorLabels()
 
- list=room.manual||arrange(room,room.mode)
+ list=placements(room)
+ if(room.manual&&room.manual!==list){
+ room.manual=list
+ notify('Adjusted the layout for door clearance. Check the placed items.')
+ }
  $('#rtitle h1').textContent=room.name
  const floors=['Natural oak','Walnut','Porcelain','Smoked oak']
  $('#planDimensions').textContent=room.size.slice(0,2).map(v=>(v/100).toFixed(2)).join(' × ')+' m'
@@ -182,7 +186,7 @@ function floor(path=home.evaluate(room)){
  })
 }
 function place(dest){
- if(!clear(room,dest,list)){notify('Blocked by a wall, entry or another piece');floor();return false}
+ if(!clear(room,dest,list)){notify(room.door&&overlaps(dest,doorZone(room))?'Keep the shaded door area clear':'Blocked by a wall or another piece');floor();return false}
  return change(()=>room.manual=list.map(t=>t.id===dest.id?dest:t))
 }
 function adjust(action){
@@ -290,8 +294,9 @@ function adjust(action){
  case 'doors':doorEditor(room,modal,notify,patch=>{
  const next={...room,...patch}
  const blocked=list.some(b=>!clear(next,b,list))
- if(blocked&&!list.every(b=>arrange(next,next.mode).some(q=>q.id===b.id))){notify('This would displace furniture. Move it first.');return false}
- return change(()=>Object.assign(room,patch),blocked)
+ const adjusted=blocked?placements({...next,manual:list}):list
+ if(blocked&&adjusted.length<list.length){notify('This would displace furniture. Move it first.');return false}
+ return change(()=>{Object.assign(room,patch);if(blocked||list.length===room.items.length)room.manual=adjusted})
  });break
  case 'toggleDoor':{
  const start=performance.now(),initial=doorProgress
