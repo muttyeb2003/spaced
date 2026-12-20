@@ -188,15 +188,6 @@ html #room #workbench button:nth-child(4)::before{display:none}
 @media(min-width:861px){#room #eyebrow{display:none}#room #workbench{margin:14px 0}#room #rtitle{margin-top:24px}}
 /* Compact inspector */
 html.grey{--paper:#bfc1bd;--ink:#19231f;--card:#d8dad6;--wash:#c9ccc7;--stroke:#9da49e;--brand:#283d34;--mark:#fafbf8;--canvas:#cfd2cd;--grid:#38453b30;--muted:#39453f;--accent:#813c22}
-.modes{border:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;margin:0}
-.modes legend{font-weight:800;padding:0 0 10px}
-.modes label{position:relative;border:2px solid var(--stroke);padding:6px;border-radius:14px;cursor:pointer;text-align:center}
-.modes label:has(:checked){border-color:var(--accent);color:var(--accent)}
-.modes input{position:absolute;inset:0!important;width:100%!important;height:100%!important;margin:0;cursor:pointer;opacity:0}
-.modes label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
-.modes span{display:block;border-radius:8px;height:56px;margin-bottom:5px;background:linear-gradient(currentColor 0 0) 10px 12px/45% 4px no-repeat,linear-gradient(currentColor 0 0) 10px 22px/70% 2px no-repeat,linear-gradient(#bc734e 0 0) 10px 35px/24px 10px no-repeat,#faf8f3;color:#203e35}
-.modes #greyUi+span{background-color:#bfc1bd}
-.modes #nightUi+span{background-color:#1b201d;color:#fff}
 dialog[open]:has(.house){width:min(100vw,590px);height:min(94dvh,850px);max-height:96dvh;overflow:hidden;padding:12px 15px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
 dialog:has(.house) form{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
 dialog:has(.house) .grip,dialog:has(.house) form>.row{flex:none}
@@ -247,7 +238,7 @@ dialog:has(.house) form{overflow:auto}
 .house:not(.expanded) .mapStage{min-height:140px}
 }
 @media(prefers-reduced-motion:no-preference){
-.houseTabs button[aria-expanded=true] svg,.modes label:has(:checked) span{animation:sampleIn .25s ease-out}
+.houseTabs button[aria-expanded=true] svg{animation:sampleIn .25s ease-out}
 .houseBody details[open]>:not(summary),.hub details[open]>:not(summary){animation:lift .21s ease-out}
 }
 .inspectorToggle,.libraryToggle{width:100%;min-height:46px;justify-content:flex-start;gap:10px;color:var(--ink);font-size:15px;padding:6px 2px;text-align:left}
@@ -299,3 +290,70 @@ html .hub .libraryToggle{padding-inline:12px;border:1px solid var(--stroke);bord
 .pieceGroups button{min-width:0;min-height:40px;color:var(--ink);font-size:12px;padding:4px}
 .pieceGroups button[aria-pressed=true]{background:var(--brand);color:var(--mark)}
 @media(max-width:860px){dialog:has(.house)::backdrop{backdrop-filter:none;background:#171c1980}}
+/* Floor explorer */
+.house .mapStage{position:relative;isolation:isolate}
+.house .mapStage:has(#levelScene:not([hidden])){background:radial-gradient(var(--grid) 1px,transparent 1px) 0 0/18px 18px,radial-gradient(ellipse at 30% 30%,var(--mist),var(--canvas) 80%)}
+#levelScene{position:absolute;inset:8px 3px 28px}
+#levelScene canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none;filter:drop-shadow(0 12px 8px #261d112e)}
+#levelScene canvas:active{cursor:grabbing}
+.house #levelScene .zoneLabel{position:absolute;top:0;left:0;max-width:40%;min-height:29px;padding:6px 10px;border-radius:10px;background:#113e39e8;color:white;font-size:12px;box-shadow:0 2px 6px #182f3422;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#levelScene .zoneLabel:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 6px 2px 0;background:#ffb562}
+#levelScene.flying .zoneLabel{opacity:0}
+.levelNote{position:absolute;bottom:9px;left:0;right:0;text-align:center;color:var(--muted);font-size:12px;pointer-events:none}
+.levelSwitch{display:flex;padding:4px;gap:2px;background:var(--wash);border-radius:14px}
+.house .levelSwitch button{border:0;background:none;box-shadow:none;padding:7px 10px;min-height:36px;color:var(--ink);font-size:13px}
+.house .levelSwitch button[aria-pressed=true]{background:var(--brand);color:var(--mark)}
+.house .levelBar select{padding-inline:9px}
+@media(max-width:365px){.house .levelBar{gap:4px}.house .levelBar button{padding-inline:7px}.house .levelBar select{font-size:14px!important}}
+/* Appearance */
+.modes{border:none;min-width:0;padding:0;margin:2px 0 5px}
+.modes legend{font-weight:800;margin-bottom:12px;padding:0;font-size:15px}
+.modeRail{position:relative;display:grid;grid-template-columns:repeat(3,1fr);border-radius:100px;background:var(--wash);border:1px solid var(--stroke);height:88px;align-items:center;isolation:isolate}
+.modeRail>i{position:absolute;z-index:-1;left:16.6667%;margin-left:-37px;border-radius:50%;width:74px;height:74px;background:var(--card);box-shadow:0 3px 12px #15282026,0 0 0 1px var(--stroke);top:6px}
+.modeRail:has(#greyUi:checked)>i{left:50%}
+.modeRail:has(#nightUi:checked)>i{left:83.3333%}
+.modeRail label{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;height:100%;gap:5px;color:var(--muted);font-size:12px!important;cursor:pointer}
+.modeRail label:has(:checked){color:var(--accent);font-weight:850}
+.modeRail label:has(:focus-visible){outline:2px solid var(--accent);border-radius:50px}
+.modeRail label input{position:absolute;inset:0;opacity:0;margin:0;width:100%!important;height:100%!important;cursor:pointer}
+.modeRail span{display:grid;place-items:center}
+.modeRail svg{width:22px;height:22px}
+.modeRail #greyUi+span svg{fill:currentColor;opacity:.65}
+#roomNav nav [data-room=settings] svg,#packingNav nav [data-room=settings] svg{display:block;width:21px;height:21px}
+html :is(#roomNav,#packingNav) nav [data-room=settings]{min-width:38px;min-height:38px;background:var(--wash);border-radius:50%;color:var(--brand)}
+@media(max-width:600px){#packingNav [data-a=help]{font-size:0;gap:0;min-width:29px}#packingNav [data-a=help] svg{display:block;width:16px}}
+@media(max-width:365px){#packingNav nav strong{font-size:17px!important}#packingNav nav strong b{width:22px!important}#packingNav nav button{font-size:10px}#packingNav [data-a=help]{display:none}}
+:root{--mist:#d9efe8;--brand:#115b50;--accent:#b04423;--coral:#ffc7a6;--peach:#ffebd7;--sky:#d6e9fb;--honey:#fce7a7;--jade:#cceadd}
+html.grey{--mist:#a6c5c0;--peach:#e8cbb5;--sky:#b6cfda;--honey:#dec992;--jade:#a9c7b7;--coral:#ecb996}
+html.dusk{--mist:#244a49;--brand:#8be3c5;--paper:#111b1d;--card:#1b2a2b;--canvas:#233337;--stroke:#344749;--wash:#263a3d;--accent:#ffb184;--peach:#533728;--sky:#243e54;--honey:#4b3e25;--jade:#21473c;--coral:#5b382b}
+html body #room #board #viewport:not(.night,.mapOn),html body #packing #visual{background:radial-gradient(var(--grid) .95px,transparent 1px) 0 0/16px 16px,linear-gradient(145deg,var(--mist),var(--canvas) 60%,var(--peach))}
+html #room #quickAdd .primary,html #panel #radd .primary{background:var(--peach);color:var(--accent);border-color:transparent}
+html #room #doorsBar button:last-child{background:var(--peach);padding-inline:12px;border-radius:12px}
+html #room #studioTabs button svg,.hub .toolTile svg{width:31px;height:31px;border-radius:10px;padding:6px;background:var(--jade);color:#116450}
+html #room #studioTabs button:nth-child(2) svg,.hub .toolTile:nth-child(3n+2) svg{background:var(--peach);color:#b44a28}
+html #room #studioTabs button:nth-child(3) svg,.hub .toolTile:nth-child(3n+3) svg{background:var(--sky);color:#28639b}
+html #room #studioTabs button:nth-child(4) svg{background:var(--honey);color:#835911}
+html.dusk #room #studioTabs button svg,html.dusk dialog .hub .toolTile svg{color:var(--ink)}
+html #room #workbench button:first-child{background:var(--jade);color:var(--brand)}
+html #room #workbench button:nth-child(3) svg{color:var(--accent)}
+html.dusk dialog .light,html.dusk #packing #container,html.dusk #packing #stats,html.dusk #room #panel article,html.dusk .house #building{border-color:var(--stroke);background-color:var(--card);color:var(--ink)}
+html.dusk dialog :is(label,summary),html.dusk #room .inspectorToggle{color:var(--ink)}
+html.dusk dialog .good,html.dusk dialog .bad,html.dusk dialog .good small,html.dusk dialog .bad small{color:#182d29}
+html.dusk dialog .modeRail label:has(:checked){color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+.modeRail>i{transition:left .34s cubic-bezier(.2,.85,.28,1.16)}
+.modeRail label:has(:checked) svg{animation:sampleIn .3s both}
+.zoneLabel{transition:opacity .17s}
+#levelScene:not([hidden]){animation:floatIn .36s ease-out}
+#roomNav nav [data-room=settings]:active svg{transform:rotate(55deg)}
+[data-room=settings] svg{transition:transform .25s}
+}
+.modeRail,.modeRail input{touch-action:pan-y;user-select:none}
+#room button:active{transform:none}
+#room button:not(:disabled):active,dialog button:not(:disabled):active{scale:.955}
+.houseBody #fold-files{gap:5px}
+.houseBody #fold-files h3{display:none}
+.houseBody #fold-files [data-house=export]:after{content:' ↓'}
+html #room #workbench button[data-room=housePlan]{font-size:11px;line-height:1.1}
+html #room #workbench button[data-room=housePlan] svg{flex-shrink:0}
+@media(prefers-reduced-motion:reduce){html body button:active{scale:1!important}}

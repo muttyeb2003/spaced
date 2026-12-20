@@ -21,7 +21,7 @@ try{
  await house(k)
  await p.waitForTimeout(300)
  const state=await p.evaluate(()=>{
- const d=document.querySelector('dialog'),t=d.querySelector('.houseTabs'),m=d.querySelector('#building'),a=d.querySelector('.houseBody')
+ const d=document.querySelector('dialog'),t=d.querySelector('.houseTabs'),m=d.querySelector('.mapStage'),a=d.querySelector('.houseBody')
  return [d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth,t.getBoundingClientRect().bottom,m.clientHeight,a.clientHeight,a.scrollHeight]})
  console.log(width,k,state)
  assert.ok(state[0]<3&&state[1]<3&&state[2]<=height&&state[3]>50)

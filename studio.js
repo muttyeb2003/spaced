@@ -53,9 +53,9 @@ export function studio(el,select){
  const hit=ray.intersectObjects(hits,false)[0]
  if(hit)select(hit.object.userData.id)
  }
- function show(room,list){
+ function show(room,list,entering=false){
  cancelAnimationFrame(frame)
- const old=new Map(objects.map(g=>[g.userData.id,[g.position.clone(),g.rotation.y]]))
+ const old=new Map((entering?[]:objects).map(g=>[g.userData.id,[g.position.clone(),g.rotation.y]]))
  if(root){scene.remove(root);root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
  objects=[];hits=[]
  const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
@@ -77,11 +77,44 @@ export function studio(el,select){
  Object.assign(key.shadow.camera,{left:-S,right:S,top:S,bottom:-S,near:1,far:5*S})
  key.shadow.camera.updateProjectionMatrix()
  root=new T.Group();scene.add(root);root.position.set(-W/2,-height*.31,-D/2)
+ const model=buildInterior(room,list,root,{old,objects,hits})
+ back=model.back;left=model.left
+ const moves=model.moves
+ resize()
+ const start=performance.now(),instant=entering||matchMedia('(prefers-reduced-motion: reduce)').matches
+ function tick(now){
+ const t=instant?1:Math.min(1,(now-start)/620)
+ moves.forEach(fn=>fn(t*t*(3-2*t)));draw()
+ if(t<1)frame=requestAnimationFrame(tick)
+ }
+ settle=()=>{cancelAnimationFrame(frame);moves.forEach(fn=>fn(1));draw()}
+ tick(start)
+ }
+ function snapshot(){
+ draw()
+ const image=document.createElement('canvas')
+ image.width=canvas.width;image.height=canvas.height
+ const ctx=image.getContext('2d')
+ ctx.fillStyle=el.closest('.night')?'#202941':'#e5eee9'
+ ctx.fillRect(0,0,image.width,image.height)
+ ctx.drawImage(canvas,0,0)
+ return image.toDataURL('image/png')
+ }
+ return {show,reset,resize,snapshot,door:t=>{setLeaf(root?.getObjectByName('doorPanel'),t);draw()},
+ walk:(room,list,notify)=>{settle();walkRoom(root,room,list,notify)},
+ ar:(id,notify)=>previewAR(objects.find(g=>g.userData.id===id),notify)}
+}
+
+
+export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],overview=false}={}){
+ const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
+ const wall=room.wallColor||baseWall
+ const S=Math.max(W,D),height=Math.min(H,S*.54)
  function group(parent,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
  }
  function box(g,c,x,y,z,w,h,d,r=0){
- const geo=r?new RoundedBoxGeometry(w,h,d,1,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d)
+ const geo=r&&!overview?new RoundedBoxGeometry(w,h,d,1,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d)
  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.83}))
  m.position.set(x,y,z);g.add(m);m.castShadow=m.receiveShadow=true
  if(g.userData.id!=null){hits.push(m);m.userData.id=g.userData.id}
@@ -96,6 +129,8 @@ export function studio(el,select){
  const split=W*(.21+(i*7%13)*.048)
  for(const [a,b] of [[0,split],[split,W]])box(root,boards[(i+Number(a>0))%3],(a+b)/2,-.4,z,b-a-.25,.8,D/planks-.28)
  }
+ let back,left
+ if(!overview){
  back=group(root);left=group(root)
  box(left,wall,-3,height/2,D/2,6,height,D+6)
  box(left,snow,1,4,D/2,2,8,D)
@@ -127,6 +162,7 @@ export function studio(el,select){
  box(art,i?deep:accent,0,-u*.22,4,u*.72,u*.25,2).rotation.z=i?.17:-.15
  }
  doorModel(room,root,group,box)
+ }
  if(room.rug){
  const rug=group(root,W*.53,0,D*.55)
  box(rug,sand,0,.38,0,W*.54,.65,D*.46)
@@ -156,7 +192,7 @@ export function studio(el,select){
  case 'counter':piece(c,0,.46,0,1,.92,.98);piece(snow,0,.96,0,1,.08,1);for(const j of [-1,1])piece(ink,j*.21,.8,.5,.19,.025,.02);break
  case 'lamp':piece(ink,0,.025,0,.88,.05,.88,3);piece(wood,0,.43,0,.07,.82,.07)
  piece('#ffdf95',0,.89,0,1,.22,1,8).material.emissive.setHex(0x704017)
- const bulb=new T.PointLight('#ffdb96',6500,260);bulb.position.y=h*.74;g.add(bulb);break
+ const bulb=new T.PointLight('#ffdb96',6500,260);bulb.position.y=h*.74;if(!overview)g.add(bulb);break
  case 'pet':piece(c,0,.35,0,1,.7,1,9);piece(sand,0,.7,0,.8,.36,.76,7);break
  case 'crib':case 'bunk':
  for(const i of [-1,1])for(const j of [-1,1])piece(wood,i*.46,.5,j*.47,.08,1,.06)
@@ -249,28 +285,5 @@ export function studio(el,select){
  const delta=Math.atan2(Math.sin(angle-from),Math.cos(angle-from))
  moves.push(t=>{g.position.lerpVectors(src,dest,t);g.rotation.y=from+delta*t})
  }
- resize()
- const start=performance.now(),instant=matchMedia('(prefers-reduced-motion: reduce)').matches
- function tick(now){
- const t=instant?1:Math.min(1,(now-start)/620)
- moves.forEach(fn=>fn(t*t*(3-2*t)));draw()
- if(t<1)frame=requestAnimationFrame(tick)
- }
- settle=()=>{cancelAnimationFrame(frame);moves.forEach(fn=>fn(1));draw()}
- tick(start)
- }
- function snapshot(){
- draw()
- const image=document.createElement('canvas')
- image.width=canvas.width;image.height=canvas.height
- const ctx=image.getContext('2d')
- ctx.fillStyle=el.closest('.night')?'#202941':'#e5eee9'
- ctx.fillRect(0,0,image.width,image.height)
- ctx.drawImage(canvas,0,0)
- return image.toDataURL('image/png')
- }
- return {show,reset,resize,snapshot,door:t=>{setLeaf(root?.getObjectByName('doorPanel'),t);draw()},
- walk:(room,list,notify)=>{settle();walkRoom(root,room,list,notify)},
- ar:(id,notify)=>previewAR(objects.find(g=>g.userData.id===id),notify)}
+ return {back,left,moves}
 }
-

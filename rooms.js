@@ -21,7 +21,7 @@ function sample(){
 export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}){
  const B=(action,i,label='',cls='',title=label||action)=>'<button type="button" data-room="'+action+'" class="'+cls+'" aria-label="'+esc(title)+'">'+(i?icon(i):'')+label+'</button>'
  document.body.insertAdjacentHTML('afterbegin',`
- <header id="roomNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('tips','circle-help','','','Room help')}</nav></header>
+ <header id="roomNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('settings','settings','','','Settings')}</nav></header>
  <main id="room">
  <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
  <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><span id="planDimensions"></span><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
@@ -29,7 +29,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  <div class="rgrid">
  <article id="board">
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
- <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
+ <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Room lighting · day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
  <section id="samples"><div><small>Flooring</small><strong id="floorName"></strong></div><div id="woods"></div></section><div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","scan-line","Scan & measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
@@ -44,7 +44,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  let circle=false,room=sample(),list=[],history=[],flat=location.hash==='#floor'||(location.hash!=='#3d'&&!matchMedia('(max-width:860px)').matches),selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
- const home=homeEditor({$,esc,dialog,modal,notify,icon,openRoom:q=>{flat=true;history=[];room=q;render();scrollTo(0,0)}})
+ const home=homeEditor({$,esc,dialog,modal,notify,icon,openRoom:(q,fly=false)=>{flat=!fly||!engine;history=[];selected=null;room=q;if(fly)engine?.reset();render(fly);scrollTo(0,0)}})
  const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
  const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
  function switchMode(pack){
@@ -77,7 +77,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('toggleDoor').ariaLabel=R('toggleDoor').textContent
  R('doors').innerHTML=icon('door-closed')+(room.door?(finishes[room.finish||0]+' · '+room.door+' cm'):'Add door')
  }
- function render(){
+ function render(entering=false){
  cancelAnimationFrame(doorFrame);doorProgress=+!!room.open;doorLabels()
 
  list=room.manual||arrange(room,room.mode)
@@ -124,7 +124,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Pinch to zoom · Tap to edit'
   if(!flat)circle=false
  R('circle').classList.toggle('chosen',circle)
- if(flat)floor(path);else engine.show(room,list)
+ if(flat)floor(path);else engine.show(room,list,entering===true)
  icons()
  }
 function floor(path=home.evaluate(room)){
@@ -277,6 +277,7 @@ function adjust(action){
  case 'home':case 'pack':location.hash=a==='pack'?'packing':'rooms';switchMode(a==='pack');break
  case 'sync':sync.open();break
  case 'photo':case 'blueprint':photo(a==='blueprint',{modal,dialog,edit,size,B});break
+ case 'settings':hub.settings();break
  case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
  case 'housePlan':home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break

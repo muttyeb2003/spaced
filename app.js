@@ -2,11 +2,11 @@ import {mark,roll,celebrate} from './motion.js'
 import {vehicleForm} from './vehicles.js'
 import {rooms} from './rooms.js'
 import {setupMeasure} from './measure.js'
-import {createIcons,Wallet,CircleDashed,Moon,Camera,BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
+import {createIcons,Settings,Circle,Wallet,CircleDashed,Moon,Camera,BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2} from 'lucide'
 import {viewer} from './scene'
 import {pack,vol,grams,turns,reason,clearance,layoutValid} from './pack'
 const $=s=>document.querySelector(s),icon=n=>'<i data-lucide="'+n+'"></i>',btn=(a,i,l='',c='')=>'<button type="button" data-a="'+a+'" class="'+c+'" aria-label="'+(l||a)+'">'+icon(i)+l+'</button>'
-const icons=()=>createIcons({icons:{Wallet,CircleDashed,Moon,Camera,BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2}})
+const icons=()=>createIcons({icons:{Settings,Circle,Wallet,CircleDashed,Moon,Camera,BedDouble,Monitor,Armchair,Table2,Sofa,DoorClosed,Lamp,Leaf,LibraryBig,House,Sun,Palette,Maximize2,Box,Boxes,FolderOpen,CircleHelp,Pencil,Plus,Minus,ChevronDown,ChevronRight,Check,CarFront,Luggage,Scan,ScanLine,RotateCcw,Rotate3D,Maximize,Layers,Play,Pause,ArrowLeft,ArrowRight,X,Trash2,Save,Move3d,Package,Grid2x2,Waypoints,CheckCircle2,RefreshCw,MousePointer2,Expand,Minimize,BookOpen,Share2}})
 const colors=['#22b9a0','#ff8346','#a392ef','#f6be48','#4d9ced','#fb7185']
 const types=['Car boot','Suitcase','Shipping box','Custom space','Roof box'],presets=[[110,75,50],[68,42,26],[50,40,35],[100,80,60],[175,70,32]]
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
@@ -23,7 +23,7 @@ function snapshot(){
 let plan=demo(),packed=[],selected=null,step=0,playing,top=false,store=[]
 try{const saved=JSON.parse(localStorage.spaced||'[]');if(Array.isArray(saved))store=saved}catch{}
 document.body.innerHTML=`
-<header id="packingNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','My plans')}${btn('help','circle-help','Help')}</nav></header>
+<header id="packingNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','My plans')}<button data-room="settings" aria-label="Settings">${icon('settings')}</button>${btn('help','circle-help','Help')}</nav></header>
 <main id="packing"><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New plan','light')}${btn('save','save','Save plan','dark')}</div></section>
 <div id="packReadout"><div><strong id="usedVolume"></strong>%</div><small id="packedCount"></small></div><div class="layout">
 <aside><article><div class="row"><h3>Container</h3>${btn('space','pencil','Edit','text')}</div><button id="container" data-a="space"></button>${btn('space','car-front','Find or scan a car boot','text')}</article>
