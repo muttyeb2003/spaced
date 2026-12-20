@@ -5,7 +5,7 @@ try{
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(process.argv.slice(2).find(s=>s.startsWith("http"))||new URL('./index.html',import.meta.url).href)
+ await p.goto((process.argv.slice(2).find(s=>s.startsWith("http"))||new URL('./index.html',import.meta.url).href)+'#rooms')
  if(process.argv.includes('--icons')){
  const logo=await p.locator('#roomNav strong b svg').evaluate(el=>el.outerHTML)
  const page=await browser.newPage()

@@ -6,7 +6,7 @@ try{
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  p.setDefaultTimeout(7000)
- await p.goto(process.argv[2]||new URL('./index.html',import.meta.url).href)
+ await p.goto((process.argv[2]||new URL('./index.html',import.meta.url).href)+'#rooms')
  const room=k=>p.tap('#room [data-room="'+k+'"]'),house=k=>p.tap('[data-house="'+k+'"]')
  const shot=async name=>{await p.waitForTimeout(540);await p.screenshot({path:'../'+name+'.png'})}
  await p.waitForSelector('#opening',{state:'hidden'})

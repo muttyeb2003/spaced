@@ -1,0 +1,52 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
+try{
+ const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.setDefaultTimeout(8500)
+ const url=process.argv[2]||new URL('./index.html',import.meta.url).href
+ const enter=async i=>{await p.tap('[data-enter="'+i+'"]');await p.waitForSelector('dialog',{state:'hidden'})}
+ await p.goto(url)
+ await p.waitForSelector('#opening',{state:'hidden'})
+ await p.waitForTimeout(450)
+ await p.screenshot({path:'../landing.png'})
+ for(const width of [320,430,390]){
+ await p.setViewportSize({width,height:844})
+ assert.ok(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=innerWidth))
+ }
+ await p.waitForSelector('.landing #levelScene canvas')
+ await enter(0)
+ await p.tap('[data-room=wood1]')
+ await p.reload()
+ await p.tap('.houseTabs [data-fold=levels]')
+ await p.tap('[data-house=levelAdd]')
+ await p.reload()
+ await p.waitForSelector('.overview .zoneLabel')
+ await p.waitForTimeout(500)
+ await p.screenshot({path:'../stack.png'})
+ assert.equal(await p.inputValue('#level'),'-1')
+ await p.tap('[data-enter="1"]')
+ await p.waitForSelector('.house:not(.overview) .zoneLabel')
+ assert.equal(await p.inputValue('#level'),'1')
+ await p.selectOption('#level','0')
+ await enter(0)
+ assert.equal(await p.innerText('#floorName'),'Walnut')
+ await p.tap('[data-room=housePlan]')
+ await p.selectOption('#level','-1')
+ await p.selectOption('#level','1')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ await enter(0)
+ await p.reload()
+ await p.tap('button[title=Settings]')
+ await p.tap('#nightUi')
+ await p.reload()
+ await p.waitForSelector('html.dusk .overview')
+ await p.tap('button[title=Packing]')
+ await p.waitForSelector('#packing')
+ await p.reload()
+ assert.equal(await p.isVisible('dialog'),false)
+ assert.deepEqual(errors,[])
+ console.log('Passed mobile house launch, stack, room edit, reload, navigation and reduced motion')
+}finally{await browser.close()}

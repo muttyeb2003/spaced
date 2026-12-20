@@ -6,7 +6,7 @@ try{
  const errors=[]
  p.setDefaultTimeout(5000)
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(process.argv[2]||new URL('./index.html',import.meta.url).href)
+ await p.goto((process.argv[2]||new URL('./index.html',import.meta.url).href)+'#rooms')
  const tap=s=>p.tap(s),house=k=>tap('.houseTabs [data-fold='+k+']')
  const close=()=>tap('[data-a=close]')
  await tap('[data-room=library]');await tap('[data-pro=setup]')

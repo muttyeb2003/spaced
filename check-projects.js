@@ -12,7 +12,7 @@ const r=a=>p.tap('[data-room="'+a+'"]'),b=a=>p.tap('[data-pro="'+a+'"]'),h=a=>p.
 const close=()=>p.tap('[data-a=close]')
 const server=process.argv[2]?null:(await import('./serve.js')).serve(0)
 if(server){await new Promise(resolve=>server.once('listening',resolve));server.unref()}
-await p.goto(process.argv[2]||'http://127.0.0.1:'+server.address().port+'/')
+await p.goto((process.argv[2]||'http://127.0.0.1:'+server.address().port+'/')+'#rooms')
 await r('ideas');await b('idea1')
 await r('surfaces');await p.selectOption('[name=floor]','2');await p.fill('[name=win]','42');await p.check('[name=blinds]');await p.tap('dialog .primary')
 await r('orbit');await p.waitForTimeout(400);await p.screenshot({path:'../gaming.png'})

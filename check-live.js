@@ -9,7 +9,7 @@ try{
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
  p.setDefaultTimeout(11000);pages.push(p)
  p.on('pageerror',e=>console.log(e.message))
- await p.goto(process.argv[2]||'http://127.0.0.1:'+server.address().port+'/')
+ await p.goto((process.argv[2]||'http://127.0.0.1:'+server.address().port+'/')+'#rooms')
  await p.tap('[data-room=shareRoom]');await p.tap('[data-room=sync]');await p.tap('#'+id)
  }
  const [a,b]=pages

@@ -14,6 +14,7 @@ try{
  assert.ok(await p.isVisible('#model canvas'))
  await p.screenshot({path:'../home.png'})
  await p.reload()
+ await p.tap('dialog [data-a=close]')
  assert.equal(await p.evaluate(()=>window.hadIntro),false)
  await p.tap('[data-room=library]');await p.tap('[data-pro=setup]');await p.tap('[data-pro=replay]')
  await p.waitForSelector('#opening')
@@ -21,6 +22,7 @@ try{
  await p.emulateMedia({reducedMotion:'reduce'})
  await p.evaluate(()=>sessionStorage.clear())
  await p.reload()
+ await p.tap('dialog [data-a=close]')
  assert.equal(await p.evaluate(()=>window.hadIntro),false)
  for(const width of [320,390,430]){
  await p.setViewportSize({width,height:830})

@@ -5,7 +5,7 @@ import {placed,walls} from './routes.js'
 
 // Each floor is a static model. Batch its boxes so a camera move costs one draw.
 let renderer
-export function showLevel(host,home,enter){
+export function showLevel(host,home,enter,levels=null){
  renderer??=new T.WebGLRenderer({antialias:true,alpha:true})
  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
  const canvas=renderer.domElement
@@ -17,9 +17,14 @@ export function showLevel(host,home,enter){
  const key=new T.DirectionalLight('#fff0db',2.1)
  key.position.set(1,2,.65)
  scene.add(key,new T.HemisphereLight('#fffefa','#dbc9b2',1.82))
- const rooms=home.rooms,parts=[],tags=[],centers=[]
- const block=(i,x,y,z,w,h,d,c)=>parts.push({i,matrix:new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),color:new T.Color(c)})
+ const parts=[],tags=[],centers=[]
  let minX=Infinity,minZ=Infinity,maxX=0,maxZ=0
+ const rise=levels?Math.max(370,...levels.flatMap(f=>f.rooms.map(r=>r.size[1]*.65+180))):0
+ const totalRise=levels?(levels.length-1)*rise:0
+ function buildFloor(home,n){
+ const rooms=home.rooms,base=rise*n,first=parts.length
+ const back=Math.min(...rooms.map(r=>r.z)),left=Math.min(...rooms.map(r=>r.x))
+ const block=(i,x,y,z,w,h,d,c)=>parts.push({i,matrix:new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),color:new T.Color(c)})
  rooms.forEach((r,i)=>{
  const [w,d]=r.size,x=r.x,z=r.z
  minX=Math.min(minX,x);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x+w);maxZ=Math.max(maxZ,z+d)
@@ -38,12 +43,7 @@ export function showLevel(host,home,enter){
  if(!r.items.length&&r.floor==null){
  block(i,x+w/2,.35,z+d/2,w-3,.5,d-3,({Bathroom:'#86bebd',Hall:'#edbf77',Living:'#b6c7ad',Kitchen:'#ebb398',Balcony:'#91bb96'})[r.use]||'#c9d2b1')
  }
- centers.push(new T.Vector3(x+w/2,0,z+d/2))
- const tag=document.createElement('button')
- tag.type='button';tag.className='zoneLabel';tag.dataset.enter=i;tag.textContent=r.name
- tag.setAttribute('aria-label','Enter '+r.name)
- tag.onclick=()=>fly(i)
- tags.push(tag);host.append(tag)
+ if(!levels)centers.push(new T.Vector3(x+w/2,0,z+d/2))
  })
  const seen=new Set()
  for(const {x,z,w,d} of walls(home).segments){
@@ -51,7 +51,7 @@ export function showLevel(host,home,enter){
  if(seen.has(ref))continue
  seen.add(ref)
  const i=rooms.findIndex(r=>x>=r.x&&z>=r.z&&x+w<=r.x+r.size[0]&&z+d<=r.z+r.size[1])
- const high=(w&&z===minZ)||(d&&x===minX)
+ const high=(w&&z===back)||(d&&x===left)
  const h=high?135:32
  const owner=rooms[i]
  block(i,x+w/2,h/2,z+d/2,w+8,h,d+8,high?(owner?.wallColor||'#e1decb'):'#f1e5cc')
@@ -65,10 +65,30 @@ export function showLevel(host,home,enter){
  }
  block(i,x+w/2,h,z+d/2,w+9,3,d+9,high?'#fff8e2':'#a78664')
  }
+ if(levels){
+ const box=new T.Box3()
+ for(let j=first;j<parts.length;j++){
+ const part=parts[j]
+ part.i=n
+ part.matrix.elements[13]+=base
+ box.expandByPoint(new T.Vector3().setFromMatrixPosition(part.matrix))
+ }
+ centers.push(box.getCenter(new T.Vector3()))
+ }
+ }
+ ;(levels||[home]).forEach(buildFloor)
+ centers.forEach((_,i)=>{
+ const tag=document.createElement('button')
+ tag.type='button';tag.className='zoneLabel';tag.dataset.enter=i
+ tag.textContent=levels?(levels[i].label||'Floor '+(i+1)):home.rooms[i].name
+ tag.setAttribute('aria-label','Enter '+tag.textContent)
+ tag.onclick=()=>fly(i)
+ tags.push(tag);host.append(tag)
+ })
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.88}),parts.length)
  parts.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
  scene.add(mesh)
- const mid=new T.Vector3((minX+maxX)/2,40,(minZ+maxZ)/2)
+ const mid=new T.Vector3((minX+maxX)/2,40+totalRise/2,(minZ+maxZ)/2)
  const W=maxX-minX,D=maxZ-minZ
  let frame,disposed=false,flying=false,down
  function draw(){
@@ -91,14 +111,15 @@ export function showLevel(host,home,enter){
  if(!w||!h||disposed)return
  renderer.setSize(w,h,false)
  tags.forEach(t=>t._half=null)
- const unit=Math.max((W*.95+D*.32+22)/w,(W*.31+D*.94+80)/h)*1.12
+ const extent=levels?(W*.32+D*.95)*.47+180+totalRise*.9:W*.31+D*.94+80
+ const unit=Math.max((W*.95+D*.32+22)/w,extent/h)*1.12
  Object.assign(cam,{left:-w*unit/2,right:w*unit/2,top:h*unit/2,bottom:-h*unit/2})
  cam.updateProjectionMatrix();draw()
  }
  function reset(){
  if(flying)return
  controls.target.copy(mid)
- cam.position.copy(mid).add(new T.Vector3(1400,7400,4100))
+ cam.position.copy(mid).add(new T.Vector3(1400,levels?2250:7400,4100))
  cam.zoom=1;controls.update();resize()
  }
  const observer=new ResizeObserver(resize)
@@ -110,11 +131,11 @@ export function showLevel(host,home,enter){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return enter(i)
  flying=true;controls.enabled=false;host.classList.add('flying')
  const from=controls.target.clone(),to=centers[i].clone()
- const [w,d,h]=rooms[i].size
- to.y=Math.min(h,Math.max(w,d)*.54)*.31
+ const [w,d,h]=levels?[W,D,200]:home.rooms[i].size
+ if(!levels)to.y=Math.min(h,Math.max(w,d)*.54)*.31
  const startOffset=cam.position.clone().sub(from)
  const finishOffset=new T.Vector3(2750,3200,5100)
- const zoom=cam.zoom,endZoom=Math.min((cam.right-cam.left)/(w*.9+d*.48),(cam.top-cam.bottom)/(.3*w+.55*d+to.y*2.5))*.87
+ const zoom=cam.zoom,endZoom=levels?Math.min(2,1+totalRise/(W+D)):Math.min((cam.right-cam.left)/(w*.9+d*.48),(cam.top-cam.bottom)/(.3*w+.55*d+to.y*2.5))*.87
  const start=performance.now()
  function tick(now){
  if(disposed)return

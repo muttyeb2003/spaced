@@ -9,7 +9,7 @@ try{
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
  const tap=a=>p.locator('[data-room="'+a+'"]').tap()
  const fit=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&(!document.querySelector('dialog').open||document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth)))
- await p.goto(pathToFileURL('index.html').href);await tap('floor')
+ await p.goto((pathToFileURL('index.html').href)+'#rooms');await tap('floor')
  await p.waitForSelector('#blue svg')
  await tap('snap')
  assert.equal(await p.innerText('[data-room=snap]'),'Free 1 cm')

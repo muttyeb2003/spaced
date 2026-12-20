@@ -6,7 +6,7 @@ window.opening=()=>{
  intro.id='opening'
  intro.ariaLabel='Skip opening'
  intro.innerHTML=mark+'<strong>Spaced</strong><small>ROOM STUDIO</small>'
- document.body.append(intro)
+ ;(document.querySelector('dialog[open]:has(.landing)')||document.body).append(intro)
  intro.onclick=()=>intro.remove()
  setTimeout(()=>intro.remove(),1320)
 }

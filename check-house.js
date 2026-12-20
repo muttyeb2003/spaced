@@ -13,7 +13,7 @@ try{
  const room=a=>p.click('[data-room="'+a+'"]'),house=a=>p.click('[data-house="'+a+'"]')
  const close=()=>p.click('dialog [data-a=close]')
  const fit=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&(!document.querySelector('dialog').open||document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth)))
- await p.goto(pathToFileURL('index.html').href)
+ await p.goto((pathToFileURL('index.html').href)+'#rooms')
  await fit();await room('housePlan');await fit()
  await p.screenshot({path:out+'/house.png'})
  assert.match(await p.innerText('.routePanel'),/Route found/)

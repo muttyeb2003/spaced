@@ -44,7 +44,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  let circle=false,room=sample(),list=[],history=[],flat=location.hash==='#floor'||(location.hash!=='#3d'&&!matchMedia('(max-width:860px)').matches),selected=null,snap=true,engine,saved=[],started=false
  try{const s=JSON.parse(localStorage.spacedRooms||'[]');if(Array.isArray(s))saved=s}catch{}
  const R=a=>document.querySelector('[data-room="'+a+'"]')
- const home=homeEditor({$,esc,dialog,modal,notify,icon,openRoom:(q,fly=false)=>{flat=!fly||!engine;history=[];selected=null;room=q;if(fly)engine?.reset();render(fly);scrollTo(0,0)}})
+ const home=homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom:(q,fly=false)=>{flat=!fly||!engine;history=[];selected=null;room=q;if(fly)engine?.reset();render(fly);scrollTo(0,0)}})
  const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
  const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
  function switchMode(pack){
@@ -365,4 +365,7 @@ function adjust(action){
  mobile.matches?$('#mapActions').after($('#studioTabs')):$('#workbench').before($('#studioTabs'))
  }
  tabs();mobile.addEventListener('change',tabs)
+ window.addEventListener('pagehide',()=>home.syncRoom(room))
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)home.syncRoom(room)})
+ if(!location.hash&&location.protocol!=='about:')home.enter(room,true)
 }

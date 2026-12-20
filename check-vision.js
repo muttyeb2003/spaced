@@ -6,7 +6,7 @@ try{
  p.on('pageerror',e=>console.log(e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))})
  const server=process.argv[2]?null:(await import('./serve.js')).serve(0)
  if(server){await new Promise(resolve=>server.once('listening',resolve));server.unref()}
- await p.goto(process.argv[2]||'http://127.0.0.1:'+server.address().port+'/')
+ await p.goto((process.argv[2]||'http://127.0.0.1:'+server.address().port+'/')+'#rooms')
  const tap=a=>p.tap('[data-room="'+a+'"]')
  await p.waitForTimeout(680);await p.screenshot({path:'../intro.png'})
  await tap('library');await tap('blueprint')

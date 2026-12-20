@@ -9,7 +9,7 @@ try{
  createWritable:async()=>({write:async data=>window.saved=data,close:async()=>{}})
  })
  })
- await p.goto(new URL('./index.html',import.meta.url).href)
+ await p.goto((new URL('./index.html',import.meta.url).href)+'#rooms')
  await p.tap('[data-room=shareRoom]');await p.tap('[data-room=sync]');await p.tap('#newFile')
  await p.waitForSelector('#sessionStatus')
  await p.tap('[data-room=toggleDoor]')

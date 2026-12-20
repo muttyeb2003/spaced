@@ -1,11 +1,12 @@
+import {mark} from './motion.js'
 import {showLevel} from './level-view.js'
 import {footprint,route,walls,placed,improve} from './routes.js'
 import {overlaps,catalog,bounds} from './layout.js'
 const uses=['Bedroom','Bathroom','Living','Kitchen','Hall','Study','Other','Balcony','Stairwell','Nursery']
 const colors=['#e1f3e9','#daedf8','#fff0db','#f6e8da','#eeeef2','#eae5fb','#ebf1ee','#ceeadd','#f8e7d3','#f8dfea']
 const empty=(name,x,z,w,d,uid)=>({name,use:name,x,z,uid,items:[],size:[w,d,270],theme:0,mode:0,door:0})
-export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
- let perspective=true,viewer
+export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
+ let perspective=true,viewer,overview=false,landing=false
  function closeView(){viewer?.dispose();viewer=null}
  dialog.addEventListener('close',()=>{if(!dialog.open)closeView()})
  let active="",wall=0
@@ -48,20 +49,27 @@ export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
  function valid(r,i){
  return r.x>=0&&r.z>=0&&r.x+r.size[0]<=3000&&r.z+r.size[1]<=3000&&!home.rooms.some((q,j)=>i!==j&&overlaps(footprint(q),footprint(r)))
  }
- function enter(current){
- active="";wall=0;perspective=true;drawing=replaceDrawing=false
- initialize(current)
- openDesign=structuredClone(current)
+ function syncRoom(current){
  if(target!=null){
  const i=home.rooms.findIndex(r=>r.uid===target)
  const r=home.rooms[i]
  if(r){
  const copy={...structuredClone(current),uid:r.uid,use:r.use,x:r.x,z:r.z}
- if(!valid(copy,i))return notify('Room overlaps its neighbour. Adjust its size before returning.')
+ if(!valid(copy,i))return false
+ if(JSON.stringify(copy)===JSON.stringify(r))return true
  remember();home.rooms[i]=copy;index=i;persist()
  }
- target=null
  }
+ return true
+ }
+ function enter(current,start=false){
+ active="";wall=0;perspective=true;drawing=replaceDrawing=false
+ initialize(current)
+ openDesign=structuredClone(current)
+ if(!syncRoom(current))return notify('Room overlaps its neighbour. Adjust its size before returning.')
+ landing=start
+ overview=start&&floors.length>1
+ target=null
  persist();show()
  }
  function show(){
@@ -84,7 +92,7 @@ export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
  const input=(name,val,title,min=0,max=3000)=>'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
  wall=Math.min(wall,Math.max(0,doors.length-1))
  const tools=[['rooms','Rooms','house'],['doors','Doors','door-closed'],['access','Access','waypoints'],['levels','Floors','layers'],['files','Plans','grid-2x2']]
- modal('House plan',`<div class="house"><div class="levelBar"><select id="level" aria-label="Floor">${floors.map((v,i)=>'<option value="'+i+'" '+(i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><div class="levelNote" hidden>Tap a room to enter · Drag to orbit</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
+ modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><div class="levelNote" hidden>Tap a room to enter · Drag to orbit</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
  <button type="button" class="routeStatus" data-fold="access"><span>Bathroom access</span><b>${line?(path.length/100).toFixed(2)+' m · '+home.width+' cm':esc(path.message)}</b></button>
  <div class="houseTabs">${tools.map(([k,label,i])=>'<button type="button" aria-expanded="false" aria-controls="fold-'+k+'" data-fold="'+k+'">'+icon(i)+label+'</button>').join('')}</div>
  <div class="houseBody">
@@ -114,6 +122,21 @@ export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
  </section></div></div>`)
  dialog.scrollTop=0
  const root=dialog.querySelector('.house'),svg=$('#building'),form=dialog.querySelector('form')
+ if(landing){
+ const row=form.querySelector('.row')
+ row.querySelector('h2').innerHTML=mark+'Spaced'
+ row.querySelector('h2').tabIndex=-1
+ row.querySelector('h2').focus({preventScroll:true})
+ const close=row.querySelector('[data-a=close]')
+ close.innerHTML='Studio';close.setAttribute('aria-label','Open room studio')
+ for(const [key,label,glyph] of [['pack','Packing','boxes'],['library','Projects','folder-open'],['settings','Settings','settings']]){
+ const b=document.createElement('button')
+ b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=icon(glyph)
+ b.onclick=()=>{closeView();dialog.close();document.querySelector('#roomNav [data-room='+key+']').click()}
+ close.before(b)
+ }
+ icons()
+ }
  form.onsubmit=e=>e.preventDefault()
  const controls=root.querySelector('.houseTabs'),body=root.querySelector('.houseBody')
  const host=$('#levelScene'),note=root.querySelector('.levelNote')
@@ -135,8 +158,10 @@ export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
  if(want&&!viewer){
  try{
  host.hidden=false
- viewer=showLevel(host,home,i=>visit(i,true))
+ note.textContent=overview?'Tap a floor to explore · Drag to orbit':'Tap a room to edit · Drag to orbit'
+ viewer=showLevel(host,home,i=>overview?switchFloor(i):visit(i,true),overview?floors:null)
  }catch(err){
+ if(overview){overview=false;show();return}
  closeView();perspective=false;notify('3D unavailable. Use the floor plan.')
  }
  }else if(!want)closeView()
@@ -228,6 +253,8 @@ export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
  }
  $('#guard').onchange=e=>{home.guard=e.target.checked;persist()}
  function switchFloor(n){
+ overview=n===-1
+ if(overview){active='';perspective=true;drawing=false;show();return}
  level=n;active="";wall=0;perspective=true;home=floors[n];index=0;image=null;replaceDrawing=drawing=false;undo=[];notice='';persist();show()
  }
  $('#level').onchange=e=>switchFloor(+e.target.value)
@@ -314,6 +341,6 @@ export function homeEditor({$,esc,dialog,modal,notify,icon,openRoom}){
  const openings=walls(candidate).doors.filter(g=>g.width&&[g.a,g.b].some(i=>candidate.rooms[i].uid===target)).map(g=>g.axis?[g.lo-copy.x,g.at-copy.z,g.width,0]:[g.at-copy.x,g.lo-copy.z,0,g.width])
  return {...result,openings,locked:home.guard!==false,width:home.width,local:result.points?.map(([x,z])=>[x-copy.x,z-copy.z])}
  }
- return {enter,evaluate,detach(){target=null},isEditing:()=>target!=null}
+ return {enter,syncRoom,evaluate,detach(){target=null},isEditing:()=>target!=null}
 }
 

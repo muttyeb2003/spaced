@@ -357,3 +357,21 @@ html.dusk dialog .modeRail label:has(:checked){color:var(--accent)}
 html #room #workbench button[data-room=housePlan]{font-size:11px;line-height:1.1}
 html #room #workbench button[data-room=housePlan] svg{flex-shrink:0}
 @media(prefers-reduced-motion:reduce){html body button:active{scale:1!important}}
+
+/* Full-screen home, shared by the floor stack and its individual plans. */
+html body dialog[open]:has(.landing){
+ width:100%;max-width:100vw;height:100dvh;max-height:100dvh;inset:0;margin:0;
+ padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+ border:0;border-radius:0;animation:none
+}
+dialog:has(.landing) .grip{display:none}
+dialog:has(.landing) form{width:min(100%,920px);margin:auto;gap:10px}
+dialog:has(.landing) form>.row{display:flex;align-items:center;gap:4px}
+dialog:has(.landing) h2{display:flex;align-items:center;gap:6px;font:800 21px Manrope,sans-serif;letter-spacing:-1px;margin:0 auto 0 0}
+dialog:has(.landing) h2 svg{width:28px;height:28px}
+dialog:has(.landing) form>.row button{min-width:38px;min-height:42px;padding:7px;background:none;box-shadow:none;border:none;color:var(--ink)}
+dialog:has(.landing) form>.row button[data-a=close]{background:var(--brand);color:var(--mark);font-size:13px;width:auto;padding:0 12px}
+.house.overview>:is(.houseTabs,.routeStatus,.homeTools),.house.overview .levelBar button,.house.overview .levelSwitch{display:none}
+.house.overview .levelBar:after{content:'Choose a floor';color:var(--ink);font-size:13px;font-weight:700}
+@media(max-width:355px){dialog:has(.landing) h2{font-size:17px;gap:3px}dialog:has(.landing) form>.row{gap:0}}
+dialog:has(.landing) h2[tabindex="-1"]{outline:none}
