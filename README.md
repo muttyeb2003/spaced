@@ -2,6 +2,12 @@
 
 Open index.html to start in Rooms. Use Packing for the original luggage planner. See PHONE.md for local phone and AR testing. Run node check-rooms.js for touch and room editor tests in addition to the checks below.
 
+## Deployment
+
+The private repository is [muttyeb2003/spaced](https://github.com/muttyeb2003/spaced). The production site is [spaced-mobile.vercel.app](https://spaced-mobile.vercel.app/).
+
+Run `npm ci`, `npm test` and `npm run build` to reproduce the deployment. Vercel uses `vercel.json` and serves only the contents of `dist/`. Edit the source modules and stylesheets. The build regenerates index.html and sw.js. Keep local credentials and Vercel state out of commits.
+
 ## Arrange a room
 
 Edit room size or create a new empty room from Rooms. Use the furniture catalogue to add up to 16 pieces. Enter dimensions or use guided AR where supported. Save before switching rooms. Names identify saved rooms. Storage defaults to this browser. Explicit sharing and file linking can transfer designs.
