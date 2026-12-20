@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --no-audit --no-fund",
+  "buildCommand": "npm test && npm run build",
+  "outputDirectory": "dist"
+}

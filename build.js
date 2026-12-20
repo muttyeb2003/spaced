@@ -11,3 +11,7 @@ fs.writeFileSync('sw.js',`const version='${hash.digest('hex').slice(0,16)}'
 const files=${JSON.stringify(assets)}
 `+fs.readFileSync('worker.js','utf8'))
 await build({entryPoints:['recognize.js'],bundle:true,minify:true,format:'esm',outfile:'detector/vision.js'})
+// Publish only the browser app and the on-device recognition assets.
+fs.mkdirSync('dist',{recursive:true})
+for (const path of [...assets,'sw.js','LICENSES.txt']) fs.copyFileSync(path,'dist/'+path)
+fs.cpSync('detector','dist/detector',{recursive:true})
