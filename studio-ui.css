@@ -641,3 +641,17 @@ html #room .floatingTools button{min-height:46px;width:100%;background:none;colo
  html #packingNav [data-a=plans] svg{display:none}
 }
 @media(max-width:860px){html body #packing #packReadout{display:none}}
+#ar #aim{width:46px;height:46px;border:2px solid #fff;background:radial-gradient(white 3px,#0007 4px,transparent 5px);box-shadow:0 0 0 1px #0005,inset 0 0 0 1px #0005}
+#ar #aim.ready{border-color:#fff;background:radial-gradient(white 4px,#13352e 5px,transparent 6px)}
+#ar #aim.invalid{border-color:#ffbd69}
+#ar.quickTape .arHead,#ar.quickTape .arPanel{background:#101917da;color:white;backdrop-filter:blur(10px);border-radius:24px}
+#ar.quickTape .arPanel{text-align:center}
+#ar.quickTape .arPanel p,#ar.quickTape .arPanel small{color:white;min-height:0}
+#ar.quickTape .row{display:grid;grid-template-columns:1fr 74px 1fr;align-items:center}
+#ar.quickTape #mark{width:70px;height:70px;min-width:70px;min-height:70px;background:white;border:4px solid #18231f;outline:2px solid white;border-radius:50%;color:#1d342e;font:400 46px/1 system-ui;padding:0;display:grid;place-items:center}
+#ar.quickTape #mark.marked:after{content:"✓";font-size:30px}
+#ar.quickTape :is(#again,#pathUndo){background:none;color:white;border:none;font-size:15px}
+#ar.quickTape #pathTotal{font-variant-numeric:tabular-nums}
+#ar.quickTape #leave{background:white;color:#173631;border-radius:18px}
+#ar.quickTape .arPanel{padding:14px}
+@media(orientation:landscape) and (max-height:520px){#ar.quickTape .arPanel{position:absolute;right:10px;bottom:8px;max-height:92dvh}}

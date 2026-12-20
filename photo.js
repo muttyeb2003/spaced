@@ -1,3 +1,4 @@
+import {setDimension} from './units.js'
 import {catalog} from './layout.js'
 const map={chair:'chair',couch:'sofa',bed:'bed','dining table':'table','potted plant':'plant',refrigerator:'fridge',toilet:'toilet',sink:'sink'}
 function walls(ctx,w,h){
@@ -42,7 +43,7 @@ export function photo(plan,{modal,dialog,edit,size,B}){
  const depth=Math.round(+input.value*(Y-y)/(X-x))
  btn.disabled=!input.checkValidity()||depth<1||depth>1500
  results.querySelector('strong').textContent=btn.disabled?'Check dimensions (1–1500 cm)':'Estimated depth · '+depth+' cm'
- btn.onclick=()=>{size();const fields=dialog.querySelectorAll('[name=d]');fields[0].value=input.value;fields[1].value=depth}
+ btn.onclick=()=>{size();const fields=dialog.querySelectorAll('[name=d]');setDimension(fields[0],input.value);setDimension(fields[1],depth)}
  }
  return
  }

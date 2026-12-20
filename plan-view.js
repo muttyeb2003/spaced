@@ -1,3 +1,4 @@
+import {lengthText,dimensions} from './units.js'
 import {doorPlan} from './doors.js'
 import {sunPatch} from './lifestyle.js'
 import {doorZone,workingZone} from './layout.js'
@@ -22,17 +23,17 @@ function symbol(kind,c){
 export function planSVG(room,list,selected,esc){
  const [W,D]=room.size,u=Math.max(W,D)/440,e=doorZone(room),ink='#244344',c=palettes[room.theme][1]
  const text=(x,y,s,f=15*u)=>`<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="${ink}">${s}</text>`
- const axis=(l)=>`<path d="M0 ${-16*u}h${l}M0 ${-22*u}v${12*u}M${l} ${-22*u}v${12*u}" stroke="#65817c" stroke-width="${1.3*u}"/><rect x="${l/2-43*u}" y="${-29*u}" width="${86*u}" height="${25*u}" rx="${8*u}" fill="#e7f0ed"/>${text(l/2,-16*u,l+' cm')}`
+ const axis=(l)=>`<path d="M0 ${-16*u}h${l}M0 ${-22*u}v${12*u}M${l} ${-22*u}v${12*u}" stroke="#65817c" stroke-width="${1.3*u}"/><rect x="${l/2-43*u}" y="${-29*u}" width="${86*u}" height="${25*u}" rx="${8*u}" fill="#e7f0ed"/>${text(l/2,-16*u,lengthText(l))}`
  const zones=list.map(b=>{
  const q=workingZone(b,room)
  if(!q)return ''
- return `<rect data-working="${b.id}" x="${q.x}" y="${q.z}" width="${q.w}" height="${q.d}" opacity="${selected===b.id?1:.36}" fill="#00aa89" fill-opacity=".24" stroke="#007f73" stroke-width="${1.8*u}" stroke-dasharray="5 4" pointer-events="none"><title>${q.label} · ${q.distance} cm</title></rect>`
+ return `<rect data-working="${b.id}" x="${q.x}" y="${q.z}" width="${q.w}" height="${q.d}" opacity="${selected===b.id?1:.36}" fill="#00aa89" fill-opacity=".24" stroke="#007f73" stroke-width="${1.8*u}" stroke-dasharray="5 4" pointer-events="none"><title>${q.label} · ${lengthText(q.distance)}</title></rect>`
  }).join('')
  const shapes=list.map(b=>{
  const t=room.items.find(t=>t.id===b.id),[w,d]=t.size
  const f=Math.min(15*u,b.w/Math.max(3,t.name.length*.72+1),b.d*.29)
  const label=f>9*u&&t.kind!=='plant'?text(b.w/2,b.d*.52,esc(t.name),f):''
- return `<g data-move="${b.id}" transform="translate(${b.x} ${b.z})"><title>${esc(t.name)} · ${b.w} × ${b.d} cm</title>
+ return `<g data-move="${b.id}" transform="translate(${b.x} ${b.z})"><title>${esc(t.name)} · ${dimensions([b.w,b.d])}</title>
  <rect width="${b.w}" height="${b.d}" fill="transparent"/>
  <g transform="translate(${b.w/2} ${b.d/2}) rotate(${-b.r*90}) scale(${w/100} ${d/100}) translate(-50 -50)" stroke="${ink}" stroke-width="${Math.min(3,125*u/Math.min(w,d))}">${symbol(t.kind,t.color||c)}</g>
  ${label}<rect class="focusRing" width="${b.w}" height="${b.d}" rx="${5*u}" fill="none" stroke="${b.id===selected?'#007f73':'none'}" stroke-width="${4*u}"/></g>`

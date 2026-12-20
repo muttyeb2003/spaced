@@ -1,3 +1,4 @@
+import {unit,displayNumber,dimensions,lengthText,configureField,cmValue,setDimension} from './units.js'
 import {cornerIssue,footprint,floorY,makeGuide} from './ar-guide.js'
 import {floorEstimate} from './sweep.js'
 const names=['Width','Depth','Height']
@@ -10,14 +11,15 @@ export function scanSize(points){
  return result.every(n=>n>=1&&n<=1500)?result:null
 }
 export function setupMeasure(dialog){
- const button=dialog.querySelector('[data-a=measure]')
+ const quick=dialog.querySelector('#quickMeasure')
+ const button=quick||dialog.querySelector('[data-a=measure]')
  if(!button)return
  const fields=[...dialog.querySelectorAll('[name=d]')]
  const inside=!!dialog.querySelector('[name=type]')
  const note=button.nextElementSibling
  const scan=document.createElement('button')
  scan.type='button';scan.className='dark';scan.id='scanSize';scan.textContent='Scan 4 corners + height'
- button.before(scan)
+ if(!quick)button.before(scan)
  const sweep=document.createElement('button')
  sweep.type='button';sweep.className='light';sweep.id='sweep';sweep.textContent='Auto scan floor · Experimental'
  if(dialog.querySelector('[name=type]')?.value==='room')button.before(sweep)
@@ -26,7 +28,7 @@ export function setupMeasure(dialog){
  if(!available){
  sweep.disabled=scan.disabled=button.disabled=true
  sweep.hidden=scan.hidden=button.hidden=true
- note.textContent='Camera measuring needs a compatible AR browser over HTTPS. Use the ruler or type dimensions above.'
+ note.textContent=quick?'Quick measure needs a compatible AR browser. Choose a piece to enter its size.':'Camera measuring needs a compatible AR browser over HTTPS. Use the ruler or type dimensions above.'
  return
  }
  scan.onclick=()=>start(true)
@@ -47,7 +49,7 @@ export function setupMeasure(dialog){
  <canvas id="measureLines" aria-hidden="true"></canvas><span id="aim"></span><div class="arPanel">
  <div id="axes">${names.map((n,i)=>'<button data-axis="'+i+'">'+n+'</button>').join('')}</div>
  <p role="status"></p>
- <label hidden>Review estimate (cm)<input type="number" min="1" max="1500" step="1"></label>
+ <label hidden>Review estimate (${unit})<input type="number" min="1" max="1500" step="1"></label>
  <div class="row"><button id="again">Retake</button><button id="mark" class="primary" disabled>Set start</button></div>
  <small>Check with a tape before relying on measurements.</small></div>`
  document.body.append(overlay)
@@ -59,15 +61,31 @@ export function setupMeasure(dialog){
  if(scanning){
  get('#axes').outerHTML='<strong id="progress"></strong><div class="dims" hidden>'+names.map(n=>'<label>'+n+'<input type="number" min="1" max="1500" required></label>').join('')+'</div>'
  }
+ if(quick){
+ overlay.classList.add('quickTape')
+ get('.arHead strong').textContent='Quick measure'
+ get('#axes').outerHTML='<strong id="pathTotal"></strong>'
+ get('#mark').insertAdjacentHTML('afterend','<button id="pathUndo">Undo</button>')
+ get('#mark').setAttribute('aria-label','Add point')
+ get('#again').textContent='Clear'
+ }
+ overlay.querySelectorAll('input').forEach(configureField)
  const aim=get('#aim'),live=get('#liveLength')
  const label=get('p'),mark=get('#mark'),input=get('.arPanel>label input')
  let session,source,gl,first,point,stamp,axis=0,review=false,ended=false
  const done=new Set()
+ function pathSummary(){
+ const total=points.reduce((s,p,i)=>i?s+distance(points[i-1],p):0,0)
+ get('#pathTotal').textContent=points.length>1?'Total '+lengthText(total)+' · '+(points.length-1)+(points.length===2?' segment':' segments'):points.length?'Start marked':'Measure a path'
+ get('#pathUndo').disabled=get('#again').disabled=!points.length
+ }
+ if(quick)get('#pathUndo').onclick=()=>{points.pop();pathSummary()}
  function reset(i){
  mark.classList.remove('marked')
  if(guided){get('#undoMark').disabled=true;get('#typeHeight').hidden=true;live.textContent=''}
  points=[];axis=i;first=point=null;review=false;mark.disabled=true
  mark.textContent=scanning?'Mark point':'Set start';get('.arPanel>label').hidden=true
+ if(quick){mark.textContent='+';pathSummary()}
  if(scanning){get('#progress').textContent='Point 1 of 5';get('.dims').hidden=true}
  overlay.querySelectorAll('[data-axis]').forEach((b,j)=>{
  b.classList.toggle('active',i===j)
@@ -126,10 +144,10 @@ export function setupMeasure(dialog){
  return
  }
  review=true
- inputs.forEach((f,i)=>f.value=i>=values.length?'':inside?Math.floor(values[i]):Math.ceil(values[i]))
+ inputs.forEach((f,i)=>f.value=i>=values.length?'':displayNumber(inside?Math.floor(values[i]):Math.ceil(values[i])))
  get('#typeHeight').hidden=true;live.textContent=''
- get('.dims').hidden=false;get('#progress').textContent='Review measurements (cm)'
- label.textContent=manual?(bed?'Enter floor to top of headboard in cm.':'Enter the height in cm.'):'Check these estimates before applying.'
+ get('.dims').hidden=false;get('#progress').textContent='Review measurements ('+unit+')'
+ label.textContent=manual?(bed?'Enter floor to top of headboard in '+unit+'.':'Enter the height in '+unit+'.'):'Check these estimates before applying.'
  mark.disabled=false;mark.textContent='Use dimensions'
  }
  if(guided){
@@ -140,11 +158,16 @@ export function setupMeasure(dialog){
  get('#typeHeight').onclick=()=>reviewSize(true)
  }
  mark.onclick=()=>{
+ if(quick){
+ if(!point||performance.now()-stamp>300||points.length&&distance(points.at(-1),point)<1)return
+ points.push(point);pathSummary();feedback()
+ return
+ }
  if(scanning){
  const inputs=[...overlay.querySelectorAll('.dims input')]
  if(review){
  if(!inputs.every(f=>f.reportValidity()))return
- fields.forEach((f,i)=>{if(!auto||i<2){f.value=inputs[i].value;f.dispatchEvent(new Event('change'))}})
+ fields.forEach((f,i)=>{if(!auto||i<2){setDimension(f,cmValue(inputs[i].value,inside))}})
  note.textContent=auto?'Visible floor estimate only. Check both axes, swap width and depth if needed, and enter height.':'Three AR estimates applied. Verify against a tape.'
  return leave()
  }
@@ -157,9 +180,9 @@ export function setupMeasure(dialog){
  }
  result=floorEstimate(points);if(!result)return
  review=true
- inputs[0].value=result[0];inputs[1].value=result[1]
+ inputs[0].value=displayNumber(result[0]);inputs[1].value=displayNumber(result[1])
  inputs[2].required=false;inputs[2].closest('label').hidden=true
- get('.dims').hidden=false;get('#progress').textContent='Observed floor (cm)'
+ get('.dims').hidden=false;get('#progress').textContent='Observed floor ('+unit+')'
  label.textContent='Check orientation and missing edges. Height stays unchanged.'
  mark.textContent='Use floor';return
  }
@@ -173,18 +196,19 @@ export function setupMeasure(dialog){
  }
  if(review){
  if(!input.reportValidity()||!input.value)return
- fields[axis].value=input.value;fields[axis].dispatchEvent(new Event('change'));done.add(axis)
+ setDimension(fields[axis],cmValue(input.value,inside));done.add(axis)
  note.textContent='AR estimate applied. Verify with a tape and edit as needed.'
  if(done.size===3)return leave()
  return reset(names.findIndex((_,i)=>!done.has(i)))
  }
  if(!point||performance.now()-stamp>300)return
- if(!first){first=point;mark.textContent='Set end';feedback();return}
+ if(!first){first=point;points=[point];mark.textContent='Set end';feedback();return}
  const cm=distance(first,point)
  if(cm<1||cm>1500){label.textContent='Use a distance of 1–1500 cm.';return}
  review=true
- label.textContent=names[axis]+' ≈ '+cm.toFixed(1)+' cm'
- input.value=inside?Math.floor(cm):Math.ceil(cm)
+ points.push(point)
+ label.textContent=names[axis]+' ≈ '+lengthText(cm)
+ input.value=displayNumber(inside?Math.floor(cm):Math.ceil(cm))
  get('label').hidden=false;mark.textContent='Use '+names[axis].toLowerCase()
  }
  try{
@@ -209,8 +233,14 @@ export function setupMeasure(dialog){
  const pose=viewerPose&&f.getHitTestResults(source)[0]?.getPose(local)
  point=pose?.transform.position;stamp=performance.now()
  aim.classList.toggle('ready',!!point)
- if(guide)guide.draw(viewerPose?.views?.[0],guided?points:first?[first]:[],review?null:point)
- if(guided&&!review){
+ if(guide)guide.draw(viewerPose?.views?.[0],points,point,guided?'floor':'path',review)
+ if(quick){
+ const last=points.at(-1),cm=point&&last?distance(last,point):0
+ const blocked=!point||!!last&&cm<1
+ if(mark.disabled!==blocked)mark.disabled=blocked
+ const text=!point?'Move slowly to find a surface.':!last?'Aim at the start and tap +.':cm<1?'Move to the next point.':lengthText(cm)+' · Tap + to add this segment.'
+ if(label.textContent!==text)label.textContent=text
+ }else if(guided&&!review){
  const issue=point?cornerIssue(points,point):points.length?'Move slowly to regain tracking. Earlier points kept.':'Move slowly to find the floor.'
  let text=issue||prompts[points.length]
  if(issue&&point){
@@ -223,7 +253,7 @@ export function setupMeasure(dialog){
  if(stamp-sampledAt>85){
  sampledAt=stamp
  const cm=!point||!points.length?0:points.length===4?(point.y-floorY(points))*100:distance(points.at(-1),point)
- const value=cm>0?cm.toFixed(1)+' cm':''
+ const value=cm>0?lengthText(cm):''
  if(live.textContent!==value)live.textContent=value
  }
  }else if(!review&&auto){
@@ -234,13 +264,13 @@ export function setupMeasure(dialog){
  if(points.every(p=>distance(p,point)>6))points.push(point)
  const dims=floorEstimate(points)
  mark.disabled=!dims
- get('#progress').textContent=points.length+' samples'+(dims?' · '+dims.join(' × ')+' cm':'')
+ get('#progress').textContent=points.length+' samples'+(dims?' · '+dimensions(dims):'')
  }
  const msg=level&&!sweeping?'Aim at the floor, away from tables and raised surfaces.':level?'Sweep the visible floor edges and corners slowly. Retake if the starting surface was wrong.':'Point down at a flat floor. Move slowly to regain tracking.'
  if(label.textContent!==msg)label.textContent=msg
  }else if(!review){
  mark.disabled=!point
- const text=!point?'Tracking lost · Move slowly over a textured surface.':first?'Aim at the end · '+distance(first,point).toFixed(1)+' cm':'Aim the centre ring at the start of the edge.'
+ const text=!point?'Tracking lost · Move slowly over a textured surface.':first?'Aim at the end · '+lengthText(distance(first,point)):'Aim the centre ring at the start of the edge.'
  if(label.textContent!==text)label.textContent=text
  }
  session.requestAnimationFrame(frame)

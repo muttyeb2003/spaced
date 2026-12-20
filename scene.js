@@ -1,3 +1,4 @@
+import {lengthText} from './units.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
@@ -74,7 +75,7 @@ export function viewer(el,pick){
  line([0,.02,d*i/10],[w,.02,d*i/10],false,0xacc5cc)
  }
  for(let [n,x,y,z] of [[w,w/2,-3*u,d+6*u],[d,w+7*u,-3*u,d/2],[h,-7*u,h/2,d]]){
- let node=document.createElement('small');node.textContent=n+' cm';el.append(node)
+ let node=document.createElement('small');node.textContent=lengthText(n);el.append(node)
  labels.push([node,new T.Vector3(x-w/2,y-h/2,z-d/2)])
  }
  for(let t of boxes){

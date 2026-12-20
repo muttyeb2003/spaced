@@ -1,3 +1,4 @@
+import {unit,units,setUnit,areaText,dimensions} from './units.js'
 import {savedRow,shakeOption} from './interactions.js'
 import {kinds,templateRoom} from './templates.js'
 import {catalog,bounds,placements,entrance,overlaps} from './layout.js'
@@ -59,7 +60,10 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  return '<div class="tinyPlan">'+planSVG(r,l,null,esc)+'</div><strong>'+esc(r.name)+'</strong><small>'+l.length+' / '+r.items.length+' placed · '+currency(cost(r))+' priced</small>'
  }
  function settings(){
- show('Settings','<fieldset class="modes"><legend>Appearance</legend><div class="modeRail"><i aria-hidden="true"></i>'+['Light','Grey','Dark'].map((label,i)=>'<label><input type="radio" name="interface" id="'+['lightUi','greyUi','nightUi'][i]+'" value="'+label.toLowerCase()+'" '+(prefs.mode===label.toLowerCase()?'checked':'')+'><span><i data-lucide="'+['sun','circle','moon'][i]+'"></i></span>'+label+'</label>').join('')+'</div></fieldset><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback</label><details class="moreSettings"><summary>Help &amp; extras</summary><label><input type="checkbox" id="shakeUndo"> Shake to undo in this tab</label><p>Set room size, then add furniture. Tap a piece to edit it. Check 3D and Walk before moving real furniture. Verify measurements and access in person.</p>'+B('tips','circle-help','Room help','light')+btn('replay','Replay opening')+btn('projects','Projects')+'</details>')
+ show('Settings','<fieldset class="modes"><legend>Appearance</legend><div class="modeRail"><i aria-hidden="true"></i>'+['Light','Grey','Dark'].map((label,i)=>'<label><input type="radio" name="interface" id="'+['lightUi','greyUi','nightUi'][i]+'" value="'+label.toLowerCase()+'" '+(prefs.mode===label.toLowerCase()?'checked':'')+'><span><i data-lucide="'+['sun','circle','moon'][i]+'"></i></span>'+label+'</label>').join('')+'</div></fieldset><label>Measurement units<select id="lengthUnit">'+Object.entries(units).map(([key,[name]])=>'<option value="'+key+'" '+(unit===key?'selected':'')+'>'+name+' ('+key+')</option>').join('')+'</select></label><small>Applies to camera measurements, rulers and sizes. Plans use 1 cm increments.</small><label><input id="buzz"  type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback</label><details class="moreSettings"><summary>Help &amp; extras</summary><label><input type="checkbox" id="shakeUndo"> Shake to undo in this tab</label><p>Set room size, then add furniture. Tap a piece to edit it. Check 3D and Walk before moving real furniture. Verify measurements and access in person.</p>'+B('tips','circle-help','Room help','light')+btn('replay','Replay opening')+btn('projects','Projects')+'</details>')
+ dialog.querySelector('#lengthUnit').onchange=e=>{
+ try{setUnit(e.target.value)}catch{e.target.value=unit;notify('Could not save units in this browser')}
+ }
  for(const input of dialog.querySelectorAll('[name=interface]'))input.onchange=()=>{
  prefs.mode=input.value
  put('prefs2',prefs)
@@ -119,7 +123,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  let removed=null
  function dashboard(library=false){
  const r=get(),saved=getSaved(),draft=local('spacedDraft',null)
- show('Projects',`<div class="projectHero"><div><small>IN THE EDITOR</small><h3>${esc(r.name)}</h3><span>${(r.size[0]*r.size[1]/10000).toFixed(1)} m² · ${r.items.length} pieces</span></div>${btn('resume','Continue')}</div>
+ show('Projects',`<div class="projectHero"><div><small>IN THE EDITOR</small><h3>${esc(r.name)}</h3><span>${areaText(r.size[0]*r.size[1]/10000)} · ${r.items.length} pieces</span></div>${btn('resume','Continue')}</div>
  <button type="button" class="libraryToggle" aria-expanded="false" aria-controls="myRooms"><i data-lucide="folder-open"></i>My rooms · ${saved.length}<i data-lucide="chevron-down"></i></button>
  <div id="projectTools"><div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','settings','Settings')}${B('photo','camera','Photo scan','toolTile')}${B('blueprint','grid-2x2','Blueprint','toolTile')}${B('sync','refresh-cw','Live sync','toolTile')}</div>
  ${btn('challenge','Design challenges & badges')}</div>
@@ -207,7 +211,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const delivery=dialog.querySelector('#delivery')
  if(!delivery.reportValidity())return
  const brand=dialog.querySelector('#brand').value||'Spaced',client=dialog.querySelector('#client').value
- sheet.innerHTML='<h1>'+esc(brand)+'</h1><p>'+esc(client)+' · '+new Date().toLocaleDateString()+'</p>'+report(r)+r.items.map(t=>'<p>'+esc(t.name)+' · '+t.size.join(' × ')+' cm · '+(t.cost==null?'Unpriced':currency(t.cost))+'</p>').join('')
+ sheet.innerHTML='<h1>'+esc(brand)+'</h1><p>'+esc(client)+' · '+new Date().toLocaleDateString()+'</p>'+report(r)+r.items.map(t=>'<p>'+esc(t.name)+' · '+dimensions(t.size)+' · '+(t.cost==null?'Unpriced':currency(t.cost))+'</p>').join('')
  sheet.innerHTML+='<hr><p>Delivery and installation · '+currency(+delivery.value)+'</p><h3>Estimate · '+currency(cost(r)+Number(delivery.value))+'</h3><p>'+r.items.filter(t=>t.cost==null).length+' unpriced items excluded. Confirm dimensions and final prices.</p>'
  dialog.close();document.body.append(sheet);window.addEventListener('afterprint',()=>sheet.remove(),{once:true});window.print()
  }

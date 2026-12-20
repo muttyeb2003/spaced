@@ -1,3 +1,4 @@
+import {setDimension,lengthText,dimensions} from './units.js'
 export const cars=[
  {
   "name": "Honda Jazz 1.3 i-VTEC Elegance · 2015 hatch",
@@ -120,12 +121,12 @@ export function vehicleForm(dialog,plan,esc){
  }
  function choose(c){
  q.value=c.name;results.replaceChildren()
- info.innerHTML=`<p>Narrowest floor width <b>${c.w} cm</b> · depth <b>${c.d} cm</b> upright, <b>${c.fold} cm</b> folded. Opening <b>${c.opening} × ${c.h} cm</b>.</p>
+ info.innerHTML=`<p>Narrowest floor width <b>${lengthText(c.w)}</b> · depth <b>${lengthText(c.d)}</b> upright, <b>${lengthText(c.fold)}</b> folded. Opening <b>${dimensions([c.opening,c.h])}</b>.</p>
  <a href="${c.url}" target="_blank" rel="noopener noreferrer">RiDC test vehicle</a> · Check your trim and market.
  <div class="row"><button type="button">Seats up</button><button type="button">Folded</button></div>
  <small>Use a seat setting to fill floor dimensions. Measure the usable height inside with the lid closed. Opening height is different.</small>`
  info.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
- fields[0].value=Math.floor(c.w);fields[1].value=Math.floor(i?c.fold:c.d);fields[2].value=''
+ setDimension(fields[0],Math.floor(c.w));setDimension(fields[1],Math.floor(i?c.fold:c.d));setDimension(fields[2],'')
  fields[2].placeholder='Measure';fields[2].focus()
  info.querySelectorAll('button').forEach(b=>b.classList.toggle('dark',b===btn))
  })

@@ -1,3 +1,4 @@
+import {unit,lengthText,displayNumber,cmValue,configureField} from './units.js'
 import {roll} from './motion.js'
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -63,7 +64,7 @@ export function quickTour(row,close,icon,icons){
 export function setupRuler(dialog){
  const fields=[...dialog.querySelectorAll('.dims input[name=d]')]
  if(fields.length!==3)return
- fields.forEach(f=>f.inputMode='numeric')
+ fields.forEach(configureField)
  const panel=document.createElement('details')
  panel.className='ruler'
  panel.innerHTML='<summary>Adjust with ruler</summary><div class="axes">'+['Width','Depth','Height'].map(name=>'<button type="button">'+name+'</button>').join('')+'</div><div class="readout"><button type="button" aria-label="Decrease by one centimetre">−</button><strong></strong><button type="button" aria-label="Increase by one centimetre">+</button></div><div class="scaleTrack" tabindex="0" role="slider" aria-valuemin="1" aria-valuemax="1500"><div></div></div>'
@@ -75,26 +76,26 @@ export function setupRuler(dialog){
  const clamp=n=>Math.min(1500,Math.max(1,Math.round(n)||1))
  function draw(n){
   track.setAttribute('aria-valuenow',n)
-  track.setAttribute('aria-valuetext',n+' centimetres')
+  track.setAttribute('aria-valuetext',lengthText(n))
   if(aligned===null){
    // Keep rapid changes readable while the track coasts.
-   digits.textContent=n+' cm'
+   digits.textContent=lengthText(n)
    digits.dataset.value=digits.textContent
-  }else roll(digits,n+' cm')
+  }else roll(digits,lengthText(n))
  }
  function sync(){
   clearTimeout(timer)
-  const n=clamp(+fields[axis].value)
+  const n=clamp(cmValue(fields[axis].value,!!dialog.querySelector('[name=type]')))
   draw(n)
-  if(!fields[axis].validity.valid)roll(digits,'- cm')
+  if(!fields[axis].validity.valid)roll(digits,'- '+unit)
   track.scrollLeft=(n-1)*12
   aligned=lastLeft=track.scrollLeft
   digits.style.rotate='0deg'
  }
  function update(n){
   const f=fields[axis]
-  if(+f.value===n)return
-  f.value=n
+  if(+f.value===displayNumber(n))return
+  f.value=displayNumber(n)
   f.dispatchEvent(new Event('input',{bubbles:true}))
   draw(n)
   if(buzz&&n%5===0)navigator.vibrate?.(6)
@@ -102,7 +103,7 @@ export function setupRuler(dialog){
  function choose(i){
   axis=i
   axes.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
-  track.setAttribute('aria-label',axes[i].textContent+' in centimetres')
+  track.setAttribute('aria-label',axes[i].textContent+' in '+unit)
   sync()
  }
  axes.forEach((b,i)=>{
@@ -124,7 +125,7 @@ export function setupRuler(dialog){
   clearTimeout(timer)
   timer=setTimeout(sync,130)
  }
- function step(delta){update(clamp(+fields[axis].value+delta));sync()}
+ function step(delta){update(clamp(cmValue(fields[axis].value,!!dialog.querySelector('[name=type]'))+delta));sync()}
  panel.querySelectorAll('.readout button').forEach((b,i)=>b.onclick=()=>step(i?1:-1))
  track.onkeydown=e=>{
   const delta={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,Home:-1500,End:1500}[e.key]

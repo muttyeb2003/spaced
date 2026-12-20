@@ -1,3 +1,4 @@
+import {unit,dimensions,displayNumber,cmValue,readForm,setDimension,lengthText} from './units.js'
 import {stackNotice,enhanceSheet} from './interactions.js'
 import {setupRuler} from './studio-tools.js'
 import {mark,roll,celebrate} from './motion.js'
@@ -57,7 +58,7 @@ function update(reset=false){
  const unknown=packed.filter(t=>!t.kg).length
  const missing=t=>plan.limit&&Math.round(kg*1000)+grams(t)>Math.round(plan.limit*1000)?'Exceeds remaining weight limit':reason(t,plan.space)
  const margins=clearance(packed,plan.space)
- const tight=['width','depth','height'].flatMap((axis,i)=>margins[i]<=2?[axis+' '+margins[i]+' cm']:[])
+ const tight=['width','depth','height'].flatMap((axis,i)=>margins[i]<=2?[axis+' '+lengthText(margins[i])]:[])
  $('#clearance').textContent=packed.length?(tight.length?'Tight fit · '+tight.join(' · ')+'. Check the opening and allow extra room.':'Box estimate · Check the opening, loading path and clearances.'):'Enter usable inside dimensions in centimetres.'
  if(plan.limit||kg){
  const weight=document.createElement('div')
@@ -68,9 +69,9 @@ function update(reset=false){
  const fit=packed.length,all=plan.items.length,used=packed.reduce((s,t)=>s+vol(t.d),0),capacity=vol(plan.space),percent=Math.round(used/capacity*100)
  roll($('#usedVolume'),String(percent));$('#packedCount').textContent=fit+' of '+all+' packed · '+((capacity-used)/1000).toFixed(1)+' L free'
  $('#title').textContent=plan.name
- $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box','car-front'][plan.type])}</b><div>${esc(plan.vehicle||types[plan.type])}<small>${plan.space.join(' × ')} cm</small></div>${icon('chevron-right')}`
+ $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box','car-front'][plan.type])}</b><div>${esc(plan.vehicle||types[plan.type])}<small>${dimensions(plan.space)}</small></div>${icon('chevron-right')}`
  $('#count').textContent=all
- $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}${t.owner?'<small>'+esc(t.owner)+'</small>':''}<small>${t.d.join(' × ')} cm</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced · '+missing(t)+'</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
+ $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div>${esc(t.name)}${t.owner?'<small>'+esc(t.owner)+'</small>':''}<small>${dimensions(t.d)}</small>${packed.some(p=>p.id===t.id)?'':'<small class="warn">Unplaced · '+missing(t)+'</small>'}</div>${icon('pencil')}</button>`).join('')||'<p>Add an item to get started.</p>'
  $('#stats').innerHTML=`<div><b style="--p:${percent}%"></b><div><small>Space used</small><strong>${percent}%</strong></div></div><div><small>Items packed</small><strong>${fit} <span>/ ${all}</span></strong></div><div><small>Free volume</small><strong>${+((capacity-used)/1000).toFixed(1)} L</strong></div>${btn('guide','play','Packing steps','dark')}`
  $('[data-a=guide]').disabled=!fit
  $('#status').className=fit===all?'':'warn'
@@ -83,11 +84,11 @@ function modal(title,content,submit,ok='Done'){
  stop()
  if(dialog.querySelector('#toast'))document.body.append($('#toast'))
  dialog.innerHTML='<form><div class="row"><h2>'+title+'</h2>'+btn('close','x')+'</div>'+content+(submit?'<button class="primary">'+ok+'</button>':'')+'</form>'
- dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(new FormData(e.target))!==false)dialog.close()}
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(readForm(e.target))!==false)dialog.close()}
  enhanceSheet(dialog,dialog.querySelector('form'));setupRuler(dialog);setupMeasure(dialog);icons();dialog.scrollTop=0;if(!dialog.open)dialog.showModal()
 }
 function nameField(n){return '<label>Name<input name="name" required maxlength="36" pattern=".*\\S.*" value="'+esc(n)+'"></label>'}
-function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Mark corners or measure one edge. Images stay on this device.</small>'}
+function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' ('+unit+')<input name="d" required type="number" min="1" max="1500" value="'+displayNumber(d[i])+'"></label>').join('')+'</div>'+'<small>Sizes save in whole cm. Items round up and usable space rounds down.</small>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Mark corners or measure one edge. Images stay on this device.</small>'}
 function weightField(key,title,value){
  return '<label>'+title+' (kg, optional)<input type="number" inputmode="decimal" step="0.001" min="0.001" max="100000" name="'+key+'" value="'+(value||'')+'"></label>'
 }
@@ -111,17 +112,17 @@ function edit(id){
  $('[data-a=remove]').onclick=()=>{delete plan.layout;plan.items=plan.items.filter(i=>i!==t);dialog.close();update()}
  $('[data-a=duplicate]').onclick=()=>{if(plan.items.length>=18)return notify('Limit reached');delete plan.layout;plan.items.push({...t,id:Date.now()});dialog.close();update()}
  $('[data-a=rotate]').onclick=()=>{
- let fields=[...dialog.querySelectorAll('[name=d]')],d=fields.map(f=>+f.value)
+ let fields=[...dialog.querySelectorAll('[name=d]')],d=fields.map(f=>cmValue(f.value))
  const options=turns(d,$('[name=up]').checked).sort((a,b)=>a[0]-b[0]||a[1]-b[1])
  const next=options[(options.findIndex(o=>String(o)===String(d))+1)%options.length]
- fields.forEach((f,i)=>f.value=next[i]);$('[name=lock]').checked=true
+ fields.forEach((f,i)=>setDimension(f,next[i]));$('[name=lock]').checked=true
  }
  }
 }
 function space(){
  modal('Container','<label>Type<select name="type">'+types.map((s,i)=>'<option value="'+i+'" '+(i===plan.type?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+dims(plan.space)+weightField('limit','Maximum load',plan.limit)+'<p>Use clear inside dimensions. Presets are examples. Check the opening, closed lid and wheel arches. For roof boxes check the vehicle and rack limits separately.</p>',f=>{delete plan.layout;plan.limit=+f.get("limit");plan.type=+f.get('type');plan.vehicle=plan.type?'':f.get('vehicle').trim();plan.space=f.getAll('d').map(Number);update(true)},'Apply changes')
  vehicleForm(dialog,plan,esc)
- $('[name=type]').onchange=e=>dialog.querySelectorAll('[name=d]').forEach((f,i)=>f.value=presets[+e.target.value][i])
+ $('[name=type]').onchange=e=>dialog.querySelectorAll('[name=d]').forEach((f,i)=>setDimension(f,presets[+e.target.value][i]))
 }
 const optimize=$('[data-a=optimize]')
 function stop(){
@@ -138,7 +139,7 @@ function showStep(n){
  step=n;let b=packed[n-1]
  v?.set(plan.space,packed.slice(0,n),b.id,false,true)
  $('#steps').hidden=false;$('#hint').hidden=true
- $('#steps').innerHTML=btn('previous','arrow-left')+'<div>'+n+' / '+packed.length+' · '+esc(b.name)+'<small>'+b.d.join(' × ')+' cm · '+b.p.join(', ')+' cm from left, back, base</small></div>'+btn('next','arrow-right')+btn('exit','x')
+ $('#steps').innerHTML=btn('previous','arrow-left')+'<div>'+n+' / '+packed.length+' · '+esc(b.name)+'<small>'+dimensions(b.d)+' · '+dimensions(b.p,', ')+' from left, back, base</small></div>'+btn('next','arrow-right')+btn('exit','x')
  icons()
 }
 document.addEventListener('click',e=>{
@@ -175,13 +176,14 @@ document.addEventListener('click',e=>{
  }
 })
 function sync(){document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('active',b.dataset.a===(top?'Top':'3D')))}
+document.addEventListener('unitschange',()=>update())
 sync();update(true)
 rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop})
 function moveBox(id){
  const boxes=structuredClone(packed),box=boxes.find(b=>b.id===id)
  const [w,d,h]=plan.space
- modal('Move '+esc(box.name),'<p>Drag the highlighted item or enter distances from the left, back and base in cm. Moving uses the current packed dimensions. Editing items or optimizing resets positions.</p>'+
- mapView(plan.space,boxes)+'<div class="dims">'+['Left','Back','Base'].map((label,i)=>'<label>'+label+'<input required type="number" min="0" max="'+(plan.space[i]-box.d[i])+'" value="'+box.p[i]+'"></label>').join('')+'</div><p role="status"></p>',()=>{
+ modal('Move '+esc(box.name),'<p>Drag the highlighted item or enter distances from the left, back and base in '+unit+'. Moving uses the current packed dimensions. Editing items or optimizing resets positions.</p>'+
+ mapView(plan.space,boxes)+'<div class="dims">'+['Left','Back','Base'].map((label,i)=>'<label>'+label+'<input required type="number" min="0" step="any" max="'+displayNumber(plan.space[i]-box.d[i])+'" value="'+displayNumber(box.p[i])+'"></label>').join('')+'</div><p role="status"></p>',()=>{
  if(!check())return false
  plan.layout=boxes.sort((a,b)=>a.p[2]-b.p[2]);update()
  },'Keep position')
@@ -190,7 +192,7 @@ function moveBox(id){
  svg.append(rect)
  const fields=[...dialog.querySelectorAll('input')],msg=dialog.querySelector('[role=status]')
  function check(){
- box.p=fields.map(f=>f.valueAsNumber)
+ box.p=fields.map(f=>cmValue(f.valueAsNumber))
  const ok=fields.every(f=>f.validity.valid)&&layoutValid(boxes,plan.space)
  rect.setAttribute('x',box.p[0]||0);rect.setAttribute('y',box.p[1]||0)
  rect.setAttribute('stroke',ok?'#112e38':'#bf3300');rect.setAttribute('stroke-width',Math.max(w,d)*.009)
@@ -205,7 +207,7 @@ function moveBox(id){
  rect.setPointerCapture(e.pointerId)
  rect.onpointermove=e=>{
  const p=point(e)
- ;[p.x-start.x,p.y-start.y].forEach((delta,i)=>fields[i].value=Math.max(0,Math.min(+fields[i].max,Math.round(origin[i]+delta))))
+ ;[p.x-start.x,p.y-start.y].forEach((delta,i)=>fields[i].value=displayNumber(Math.max(0,Math.min(plan.space[i]-box.d[i],Math.round(origin[i]+delta)))))
  check()
  }
  }
