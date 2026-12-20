@@ -1,6 +1,6 @@
 import {directions} from './directions.js'
 // Keep the floor fixed. Only the player marker moves during a walk.
-export function minimap(stage,{maps,ramps,actor}){
+export function minimap(stage,{maps,ramps,actor},showRoute){
  const card=document.createElement('button')
  card.type='button'
  card.className='walkMap'
@@ -40,6 +40,7 @@ export function minimap(stage,{maps,ramps,actor}){
  const hint=stage.querySelector('small')
  const original=hint.textContent
  function clear(){
+ showRoute(null)
  target=guide=null
  for(const el of [line,halo,dot])el?.remove()
  cancel.hidden=true
@@ -101,6 +102,7 @@ export function minimap(stage,{maps,ramps,actor}){
  return
  }
  const route=guide(floor,x,z,actor.ramp)
+ showRoute(route)
  if(!route){
  for(const el of [line,halo,dot])el?.remove()
  hint.textContent='No clear route to '+r.name

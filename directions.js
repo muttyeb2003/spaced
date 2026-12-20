@@ -21,7 +21,7 @@ export function directions(maps,ramps,level,goal){
  for(const r of m.rooms)paint(i,{...r,w:r.size[0],d:r.size[1]},.01,-1)
  for(const b of m.blocks)paint(i,b,14,-2)
  })
- const links=new Map(),ends=new Map()
+ const links=new Map(),ends=new Map(),stairs=new Map()
  for(const r of ramps){
  const {b,i,start,len,axis,dir}=r
  paint(i,b,0,-2);paint(i+1,b,0,-2)
@@ -32,6 +32,7 @@ export function directions(maps,ramps,level,goal){
  })
  if(pair.some(n=>next[n]!==-1))continue
  ends.set(r,pair)
+ for(const n of pair)stairs.set(n,r)
  links.set(pair[0],pair[1]);links.set(pair[1],pair[0])
  }
  let head=0,tail=0
@@ -73,7 +74,7 @@ export function directions(maps,ramps,level,goal){
  while(n!==next[n]){
  const t=next[n],to=Math.floor(t/area)
  if(t-n!==delta)points.push(point(n))
- if(to!==i)return {points:[...points,point(t)],to}
+ if(to!==i)return {points:[...points,point(t)],to,stairs:stairs.get(n)}
  delta=t-n;n=t
  }
  points.push(point(n))

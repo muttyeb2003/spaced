@@ -422,3 +422,6 @@ html .wholeWalk dialog.destination[open]{width:min(90vw,380px);max-height:80dvh;
 }
 html .wholeWalk section .mapTools button.walkMap{position:relative;inset:auto;scale:1!important}
 html .wholeWalk .destination svg.destPlan{display:block;width:100%;height:auto;max-width:none;max-height:32dvh;margin:0 auto 14px;cursor:pointer;touch-action:manipulation}
+.wholeWalk .walkBearing{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#155ddce8;border:2px solid white;width:42px;height:42px;padding:6px;border-radius:50%;box-shadow:0 3px 10px #15375444;pointer-events:none}
+html .wholeWalk .walkBearing svg{width:100%;height:100%;display:block}
+@media(max-height:560px){.wholeWalk .walkBearing{bottom:45%;left:32%}}

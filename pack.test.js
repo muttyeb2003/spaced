@@ -169,3 +169,20 @@ test('directions follow walkable segments across stairs and reject a sealed room
  const blocked=navigation(floors)
  assert.equal(directions(blocked.maps,blocked.ramps,1,goal)(0,250,495),null)
 })
+
+import {routeStrips} from './floor-guide.js'
+test('3D trail tracks every stair in both directions and stays on the current floor',()=>{
+ const {maps,ramps}=navigation(starterHouse())
+ const rise=285,steps=16
+ for(const i of [0,1]){
+ const route=directions(maps,ramps,1-i,maps[1-i].rooms[0])(i,250,495)
+ const strips=routeStrips(route,i,null,rise,steps)
+ assert.equal(strips[0].a[1],rise*i+1.6)
+ assert.equal(strips.at(-1).b[1],rise*(1-i)+1.6)
+ const risers=strips.filter(s=>s.a[1]!==s.b[1])
+ assert.equal(risers.length,steps)
+ assert.ok(risers.every(s=>Math.sign(s.b[1]-s.a[1])===(i?-1:1)))
+ const flat=directions(maps,ramps,i,maps[i].rooms[0])(i,250,495)
+ assert.ok(routeStrips(flat,i,null,rise,steps).every(s=>s.a[1]===rise*i+1.6&&s.a[1]===s.b[1]))
+ }
+})

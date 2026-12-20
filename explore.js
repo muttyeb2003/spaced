@@ -1,3 +1,4 @@
+import {floorGuide} from './floor-guide.js'
 import {minimap} from './minimap.js'
 import {doorSpec} from './doors.js'
 import * as T from 'three'
@@ -46,17 +47,24 @@ export function walkRoom(root,room,list,notify,world=null){
  stand.id='findStairs'
  stand.onclick=()=>{
  const spot=world.stairs()
- if(spot)({x,z,yaw,pitch}=spot)
+ if(spot){tilt=0;autoTilt=false;({x,z,yaw,pitch}=spot)}
  else stage.querySelector('small').textContent='Finish climbing or check stair access'
  }
  }else stand.remove()
  }
- const updateMap=world&&minimap(stage,world)
+ const trail=world&&floorGuide(scene,stage,world)
+ let tilt=0,autoTilt=false,guiding=false
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const updateMap=world&&minimap(stage,world,route=>{
+ if(route&&!guiding)autoTilt=!look&&!world.actor.climbing
+ guiding=!!route
+ trail.update(route)
+ })
  const title=stage.querySelector('strong')
  const keys=new Set()
  const resize=()=>{cam.aspect=stage.clientWidth/stage.clientHeight;cam.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)}
  const observer=new ResizeObserver(resize);observer.observe(stage);resize()
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);look=[e.clientX,e.clientY,yaw,pitch]}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pitch+=tilt;tilt=0;autoTilt=false;look=[e.clientX,e.clientY,yaw,pitch]}
  canvas.onpointermove=e=>{if(look){yaw=look[2]-(e.clientX-look[0])*.006;pitch=Math.max(-1.3,Math.min(1.25,look[3]-(e.clientY-look[1])*.005))}}
  canvas.onlostpointercapture=()=>look=null
  if(!world)stage.querySelector('#stand').onclick=e=>{eye=eye===155?110:155;e.target.textContent=eye===155?'Seated view':'Standing view'}
@@ -92,18 +100,22 @@ export function walkRoom(root,room,list,notify,world=null){
  if(world.actor.move(a,z))x=a
  if(world.actor.move(x,b))z=b
  updateMap(world.actor.floor,x,z,yaw)
+ // Ease the nearby floor into view. A manual look immediately takes priority.
+ const target=guiding&&autoTilt?Math.min(0,-.66-pitch):0
+ tilt+=(target-tilt)*(reduce.matches?1:1-Math.exp(-speed*.085))
+ trail.tick(now,yaw)
  const text=world.label(x,z)
  if(title.textContent!==text)title.textContent=text
  }else{
  if(fits(a,z))x=a
  if(fits(x,b))z=b
  }
- cam.position.set(x,(world?.actor.y||0)+Math.min(eye,H*.9),z);cam.rotation.set(pitch,yaw,0,'YXZ')
+ cam.position.set(x,(world?.actor.y||0)+Math.min(eye,H*.9),z);cam.rotation.set(pitch+tilt,yaw,0,'YXZ')
  renderer.render(scene,cam);frame=requestAnimationFrame(draw)
  }
  draw(last)
  stage.querySelector('#endWalk').onclick=()=>stage.close()
- stage.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('blur',stop);walls.forEach(m=>m.geometry.dispose());mat.dispose();world?.dispose();renderer.dispose();renderer.forceContextLoss();stage.remove()}
+ stage.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('blur',stop);walls.forEach(m=>m.geometry.dispose());mat.dispose();trail?.dispose();world?.dispose();renderer.dispose();renderer.forceContextLoss();stage.remove()}
 }
 export async function previewAR(model,notify){
  if(!model)return notify('Select a placed item')

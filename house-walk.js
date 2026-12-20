@@ -3,7 +3,7 @@ import {walls,placed} from './routes.js'
 import {buildInterior} from './studio.js'
 import {walkRoom} from './explore.js'
 
-const rise=285
+const rise=285,steps=16
 const inside=(b,x,z,p=0)=>x>b.x-p&&x<b.x+b.w+p&&z>b.z-p&&z<b.z+b.d+p
 export function navigation(floors){
  const maps=floors.map((f,i)=>{
@@ -112,9 +112,9 @@ export function walkHouse(floors,level,notify){
  }
  })
  for(const {i,b,axis,start,dir,len} of ramps){
- for(let j=0;j<16;j++){
- const h=(j+1)*rise/16,t=start+dir*(j+.5)*len/16
- box(axis==='x'?t:b.x+b.w/2,i*rise+h/2,axis==='z'?t:b.z+b.d/2,axis==='x'?len/16:b.w,h,axis==='z'?len/16:b.d,j%2?'#ca915e':'#dea675')
+ for(let j=0;j<steps;j++){
+ const h=(j+1)*rise/steps,t=start+dir*(j+.5)*len/steps
+ box(axis==='x'?t:b.x+b.w/2,i*rise+h/2,axis==='z'?t:b.z+b.d/2,axis==='x'?len/steps:b.w,h,axis==='z'?len/steps:b.d,j%2?'#ca915e':'#dea675')
  }
  }
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),parts.length)
@@ -143,5 +143,5 @@ export function walkHouse(floors,level,notify){
  if(!fits(actor.floor,x,z))return
  return {x,z,yaw:Math.atan2(axis==='x'?-dir:0,axis==='z'?-dir:0)+(up?0:Math.PI),pitch:up?.32:-.78}
  }
- walkRoom(mesh,{size:[1,1,270]},[],notify,{maps,ramps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
+ walkRoom(mesh,{size:[1,1,270]},[],notify,{maps,ramps,rise,steps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
 }
