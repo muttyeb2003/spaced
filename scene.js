@@ -18,7 +18,11 @@ export function viewer(el,pick){
  node.style.left=(p.x+1)*50+'%';node.style.top=(1-p.y)*50+'%'
  })
  }
- controls.addEventListener('change',draw)
+ // A touch drag can deliver several updates between display frames.
+ let orbitFrame=0
+ controls.addEventListener('change',()=>{
+ if(!orbitFrame)orbitFrame=requestAnimationFrame(()=>{orbitFrame=0;draw()})
+ })
  function resize(){
  const w=el.clientWidth,h=el.clientHeight
  if(!w||!h)return

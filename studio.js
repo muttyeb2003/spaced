@@ -45,7 +45,11 @@ export function studio(el,select){
  cam.position.set(2750,3200,5100);cam.zoom=1;cam.updateProjectionMatrix();ctl.update();draw()
  }
  reset()
- ctl.addEventListener('change',draw)
+ // A touch drag can deliver several updates between display frames.
+ let orbitFrame=0
+ ctl.addEventListener('change',()=>{
+ if(!orbitFrame)orbitFrame=requestAnimationFrame(()=>{orbitFrame=0;draw()})
+ })
  new ResizeObserver(resize).observe(el)
  const motion=furnitureMotion(draw)
  const actions=document.createElement('div')
@@ -233,17 +237,23 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  case 'bed':{
  const style=item.style||0
  const frameColor=[wood,c,deep,wood][style]
- legs(.18,frameColor)
- piece(frameColor,0,.208,0,1,.16,1,3)
- piece(snow,0,.36,.02,.96,.18,.93,6)
- piece(c,0,.457,.17,.98,.10,.65,6)
- piece(sand,0,.514,.29,.99,.045,.19,2)
- for(const j of [-1,1])piece(snow,j*.235,.48,-.304,.43,.115,.195,7).rotation.x=.14
+ // A tall headboard changes the envelope, not the height of the bedding.
+ const base=Math.min(112,h)/h
+ const bedding=(color,x,y,z,s,t,u,r)=>piece(color,x,y*base,z,s,t*base,u,r)
+ legs(.18*base,frameColor)
+ bedding(frameColor,0,.208,0,1,.16,1,3)
+ bedding(snow,0,.36,.02,.96,.18,.93,6)
+ bedding(c,0,.457,.17,.98,.10,.65,6)
+ bedding(sand,0,.514,.29,.99,.045,.19,2)
+ for(const j of w<115?[0]:[-1,1])bedding(snow,j*.235,.48,-.304,w<115?.72:.43,.115,.195,7).rotation.x=.14
  if(style===1)for(let i=0;i<8;i++)piece(c,(i-3.5)*.124,.60,-.465,.124,.8,.07,6)
  else if(style===2){
  for(let i=0;i<12;i++)piece(deep,(i-5.5)*.084,.60,-.48,.045,.8,.04,1)
  piece(deep,0,.965,-.48,1,.07,.04,2)
- }else piece(wood,0,style===3?.32:.59,-.477,1,style===3?.35:.82,.046,3)
+ }else{
+ const top=style===3?.5*base:1,bottom=.14*base
+ piece(wood,0,(top+bottom)/2,-.477,1,top-bottom,.046,3)
+ }
  if(style===3)for(const i of [-1,1]){
  for(const j of [-1,1])piece(wood,i*.477,.49,j*.48,.04,.98,.035)
  piece(wood,i*.477,.98,0,.04,.04,1)

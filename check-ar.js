@@ -25,7 +25,7 @@ try{
  s.requestHitTestSource=async()=>({cancel(){}})
  s.updateRenderState=()=>{}
  s.requestAnimationFrame=fn=>requestAnimationFrame(t=>fn(t,{
- getViewerPose:()=>({transform:{position:{y:1.55}}}),
+ getViewerPose:()=>({views:[{projectionMatrix:[.6,0,0,0,0,.4,0,0,0,-.24,1,0,-.45,.5,0,1],transform:{inverse:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}}}],transform:{position:{y:1.55}}}),
  getHitTestResults:()=>window.lost?[]:[{getPose:()=>({transform:{matrix:[0,0,0,0,0,1],position:window.xyz||{x:window.pos||0,y:0,z:0}}})}]
  }))
  return s
@@ -63,7 +63,7 @@ try{
  await p.click('[data-room=quickScan]')
  await p.locator('.pieceGroups button').getByText('Living').tap();await p.click('[data-room=add-table]')
  await p.click('#scanSize')
- for(const [x,y,z] of [[0,0,0],[1.52,0,0],[1.52,0,.82],[1.52,.756,.82]]){
+ for(const [x,y,z] of [[0,0,0],[1.52,0,0],[1.52,0,.82],[0,0,.82],[1.52,.756,.82]]){
  await p.evaluate(async xyz=>{window.xyz=xyz;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))},{x,y,z})
  await p.click('#mark')
  }
@@ -72,7 +72,33 @@ try{
  assert.deepEqual(await p.locator('[name=d]').evaluateAll(fs=>fs.map(f=>f.value)),['152','82','76'])
  await p.click('dialog .primary')
  assert.match(await p.textContent('#rlist'),/152 × 82 × 76/)
- console.log('Simulated guided four-point scan to furniture passed')
+ console.log('Simulated guided five-point scan to furniture passed')
+ await p.click('[data-room=quickScan]')
+ await p.click('[data-room=add-bed]')
+ await p.click('#scanSize')
+ const aim=async(x,y,z)=>p.evaluate(async xyz=>{window.xyz=xyz;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},{x,y,z})
+ await aim(0,0,0);await p.click('#mark')
+ await p.waitForSelector('#mark.marked')
+ await aim(1.6,0,0)
+ assert.ok(await p.evaluate(()=>document.querySelector('#measureLines').getContext('2d').getImageData(0,0,360,760).data.some(n=>n)))
+ await p.click('#mark')
+ await aim(1.6,.4,2);assert.ok(await p.isDisabled('#mark'))
+ await aim(1.6,0,2);await p.click('#mark')
+ await aim(0,0,2)
+ assert.match(await p.innerText('#ar p'),/left end/)
+ await p.waitForTimeout(120)
+ await p.screenshot({path:'../bed-guide.png'})
+ await p.click('#mark')
+ assert.match(await p.innerText('#ar p'),/headboard/)
+ await p.click('#undoMark')
+ await aim(0,0,2);await p.click('#mark')
+ await p.click('#typeHeight')
+ await p.fill('#ar .dims label:last-child input','135')
+ await p.click('#mark')
+ await p.waitForSelector('dialog[open]')
+ assert.deepEqual(await p.locator('[name=d]').evaluateAll(fs=>fs.map(f=>f.value)),['160','200','135'])
+ await p.click('[data-a=close]')
+ console.log('Bed outline, bad floor point, undo and manual height passed')
  await p.click('[data-room=size]')
  await p.evaluate(()=>window.xyz={x:0,y:0,z:0})
  await p.click('#sweep')

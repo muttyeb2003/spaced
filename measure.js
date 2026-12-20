@@ -1,14 +1,12 @@
+import {cornerIssue,footprint,floorY,makeGuide} from './ar-guide.js'
 import {floorEstimate} from './sweep.js'
 const names=['Width','Depth','Height']
 export function distance(a,b){
  return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)*100
 }
-// Project depth perpendicular to the first floor edge, using WebXR metres.
-export function scanSize([a,b,c,top]){
- const x=b.x-a.x,z=b.z-a.z,width=Math.hypot(x,z)
- if(width<.01||Math.abs(b.y-a.y)>.08||Math.abs(c.y-a.y)>.08)return null
- const d=Math.abs(x*(c.z-a.z)-z*(c.x-a.x))/width
- const result=[width,d,top.y-a.y].map(n=>Math.round(n*1e6)/1e4)
+export function scanSize(points){
+ if(points.length!==5||points.some((p,i)=>cornerIssue(points.slice(0,i),p)))return null
+ const result=[...footprint(points),(points[4].y-floorY(points))*100].map(n=>Math.round(n*1e4)/1e4)
  return result.every(n=>n>=1&&n<=1500)?result:null
 }
 export function setupMeasure(dialog){
@@ -18,7 +16,7 @@ export function setupMeasure(dialog){
  const inside=!!dialog.querySelector('[name=type]')
  const note=button.nextElementSibling
  const scan=document.createElement('button')
- scan.type='button';scan.className='dark';scan.id='scanSize';scan.textContent='Scan 3 dimensions · 4 points'
+ scan.type='button';scan.className='dark';scan.id='scanSize';scan.textContent='Scan 4 corners + height'
  button.before(scan)
  const sweep=document.createElement('button')
  sweep.type='button';sweep.className='light';sweep.id='sweep';sweep.textContent='Auto scan floor · Experimental'
@@ -27,20 +25,26 @@ export function setupMeasure(dialog){
  const available=window.isSecureContext&&navigator.xr&&location.protocol!=='file:'
  if(!available){
  sweep.disabled=scan.disabled=button.disabled=true
- note.textContent='AR needs a supported phone over HTTPS or localhost. Enter measurements above.'
+ sweep.hidden=scan.hidden=button.hidden=true
+ note.textContent='Camera measuring needs a compatible AR browser over HTTPS. Use the ruler or type dimensions above.'
  return
  }
  scan.onclick=()=>start(true)
  button.onclick=()=>start(false)
  async function start(scanning,auto=false){
  let sampledAt=0,sweeping=false
- const prompts=['Mark the front left corner at floor level.','Mark the front right corner at floor level.','Mark a back corner at floor level.','Mark the highest point on top.']
+ const bed=!!dialog.querySelector('#bedScan')
+ const prompts=[bed?'Stand at the foot of the bed. Mark the floor at the left foot.':'Mark the front left corner at floor level.',
+ bed?'Mark the floor at the right foot of the bed.':'Mark the front right corner at floor level.',
+ bed?'Follow the right side to the headboard. Mark the floor there.':'Mark the back right corner at floor level.',
+ bed?'Mark the floor at the left end of the headboard.':'Mark the back left corner at floor level.',
+ bed?'Aim at the top edge of the headboard, above the floor.':'Mark the highest edge above the floor.']
  let points=[],result
  
  const overlay=document.createElement('section')
  overlay.id='ar'
  overlay.innerHTML=`<div class="arHead"><strong>Measure · Experimental</strong><button id="leave">Exit</button></div>
- <span id="aim"></span><div class="arPanel">
+ <canvas id="measureLines" aria-hidden="true"></canvas><span id="aim"></span><div class="arPanel">
  <div id="axes">${names.map((n,i)=>'<button data-axis="'+i+'">'+n+'</button>').join('')}</div>
  <p role="status"></p>
  <label hidden>Review estimate (cm)<input type="number" min="1" max="1500" step="1"></label>
@@ -48,16 +52,23 @@ export function setupMeasure(dialog){
  <small>Check with a tape before relying on measurements.</small></div>`
  document.body.append(overlay)
  const get=s=>overlay.querySelector(s)
+ const guided=scanning&&!auto
+ const guide=auto?null:makeGuide(get('#measureLines'))
+ if(guided)get('#again').textContent='Restart'
+ if(guided)get('.arPanel').insertAdjacentHTML('afterbegin','<div class="scanTools"><button id="undoMark">Undo point</button><button id="typeHeight" hidden>Type height</button><output id="liveLength"></output></div>')
  if(scanning){
  get('#axes').outerHTML='<strong id="progress"></strong><div class="dims" hidden>'+names.map(n=>'<label>'+n+'<input type="number" min="1" max="1500" required></label>').join('')+'</div>'
  }
+ const aim=get('#aim'),live=get('#liveLength')
  const label=get('p'),mark=get('#mark'),input=get('.arPanel>label input')
  let session,source,gl,first,point,stamp,axis=0,review=false,ended=false
  const done=new Set()
  function reset(i){
+ mark.classList.remove('marked')
+ if(guided){get('#undoMark').disabled=true;get('#typeHeight').hidden=true;live.textContent=''}
  points=[];axis=i;first=point=null;review=false;mark.disabled=true
  mark.textContent=scanning?'Mark point':'Set start';get('.arPanel>label').hidden=true
- if(scanning){get('#progress').textContent='Point 1 of 4';get('.dims').hidden=true}
+ if(scanning){get('#progress').textContent='Point 1 of 5';get('.dims').hidden=true}
  overlay.querySelectorAll('[data-axis]').forEach((b,j)=>{
  b.classList.toggle('active',i===j)
  b.textContent=names[j]+(done.has(j)?' ✓':'')
@@ -71,6 +82,7 @@ export function setupMeasure(dialog){
  function cleanup(){
  if(ended)return
  ended=true
+ guide?.dispose()
  try{source?.cancel()}catch{}
  gl?.getExtension('WEBGL_lose_context')?.loseContext()
  overlay.remove()
@@ -87,6 +99,46 @@ export function setupMeasure(dialog){
  get('#again').onclick=()=>reset(axis)
  overlay.querySelectorAll('[data-axis]').forEach((b,i)=>b.onclick=()=>reset(i))
  overlay.addEventListener('beforexrselect',e=>e.preventDefault())
+ function feedback(){
+ mark.classList.remove('marked')
+ void mark.offsetWidth
+ mark.classList.add('marked')
+ clearTimeout(mark.feedbackTimer)
+ mark.feedbackTimer=setTimeout(()=>mark.classList.remove('marked'),680)
+ try{if(JSON.parse(localStorage.prefs2||'{}').buzz)navigator.vibrate?.(12)}catch{}
+ }
+ function nextCorner(){
+ review=false;point=null;mark.disabled=true;sampledAt=0;live.textContent=''
+ mark.classList.remove('marked')
+ mark.textContent=points.length===4?'Mark height':'Mark point'
+ get('#progress').textContent='Point '+(points.length+1)+' of 5'
+ get('#undoMark').disabled=!points.length
+ get('#typeHeight').hidden=points.length!==4
+ get('.dims').hidden=true
+ label.textContent=prompts[points.length]
+ }
+ function reviewSize(manual){
+ const inputs=[...overlay.querySelectorAll('.dims input')]
+ const values=manual?footprint(points):scanSize(points)
+ if(!values||values.some(v=>v<1||v>1500)){
+ points.pop();nextCorner()
+ label.textContent='Outside the 1 to 1500 cm range. Try that point again.'
+ return
+ }
+ review=true
+ inputs.forEach((f,i)=>f.value=i>=values.length?'':inside?Math.floor(values[i]):Math.ceil(values[i]))
+ get('#typeHeight').hidden=true;live.textContent=''
+ get('.dims').hidden=false;get('#progress').textContent='Review measurements (cm)'
+ label.textContent=manual?(bed?'Enter floor to top of headboard in cm.':'Enter the height in cm.'):'Check these estimates before applying.'
+ mark.disabled=false;mark.textContent='Use dimensions'
+ }
+ if(guided){
+ get('#undoMark').onclick=()=>{
+ if(!review||points.length===5)points.pop()
+ nextCorner()
+ }
+ get('#typeHeight').onclick=()=>reviewSize(true)
+ }
  mark.onclick=()=>{
  if(scanning){
  const inputs=[...overlay.querySelectorAll('.dims input')]
@@ -112,15 +164,11 @@ export function setupMeasure(dialog){
  mark.textContent='Use floor';return
  }
  if(!point||performance.now()-stamp>300)return
- points.push(point);point=null;mark.disabled=true
- if(points.length<4){get('#progress').textContent='Point '+(points.length+1)+' of 4';return}
- result=scanSize(points)
- review=true
- if(!result){label.textContent='Check the floor corners and height. Retake all four points.';return}
- inputs.forEach((f,i)=>f.value=inside?Math.floor(result[i]):Math.ceil(result[i]))
- get('.dims').hidden=false;get('#progress').textContent='Review measurements (cm)'
- label.textContent='Measured '+result.map(n=>n.toFixed(1)).join(' × ')+' cm'
- mark.disabled=false;mark.textContent='Use dimensions'
+ if(cornerIssue(points,point))return
+ points.push(point)
+ if(points.length<5)nextCorner()
+ else reviewSize(false)
+ feedback()
  return
  }
  if(review){
@@ -131,7 +179,7 @@ export function setupMeasure(dialog){
  return reset(names.findIndex((_,i)=>!done.has(i)))
  }
  if(!point||performance.now()-stamp>300)return
- if(!first){first=point;mark.textContent='Set end';return}
+ if(!first){first=point;mark.textContent='Set end';feedback();return}
  const cm=distance(first,point)
  if(cm<1||cm>1500){label.textContent='Use a distance of 1–1500 cm.';return}
  review=true
@@ -157,12 +205,28 @@ export function setupMeasure(dialog){
  try{
  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer)
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
- const pose=f.getViewerPose(local)&&f.getHitTestResults(source)[0]?.getPose(local)
- point=pose?.transform.position;stamp=performance.now()
- get('#aim').classList.toggle('ready',!!point)
- if(scanning&&!point&&points.length&&!review&&!f.getViewerPose(local))reset(0)
- if(!review&&auto){
  const viewerPose=f.getViewerPose(local)
+ const pose=viewerPose&&f.getHitTestResults(source)[0]?.getPose(local)
+ point=pose?.transform.position;stamp=performance.now()
+ aim.classList.toggle('ready',!!point)
+ if(guide)guide.draw(viewerPose?.views?.[0],guided?points:first?[first]:[],review?null:point)
+ if(guided&&!review){
+ const issue=point?cornerIssue(points,point):points.length?'Move slowly to regain tracking. Earlier points kept.':'Move slowly to find the floor.'
+ let text=issue||prompts[points.length]
+ if(issue&&point){
+ if(points.length===4)text=prompts[4]+' Or type the height.'
+ else if(distance(points.at(-1),point)<.03)text=prompts[points.length]
+ }
+ if(label.textContent!==text)label.textContent=text
+ if(mark.disabled!==!!issue)mark.disabled=!!issue
+ aim.classList.toggle('invalid',!!point&&!!issue)
+ if(stamp-sampledAt>85){
+ sampledAt=stamp
+ const cm=!point||!points.length?0:points.length===4?(point.y-floorY(points))*100:distance(points.at(-1),point)
+ const value=cm>0?cm.toFixed(1)+' cm':''
+ if(live.textContent!==value)live.textContent=value
+ }
+ }else if(!review&&auto){
  const level=point&&viewerPose&&pose.transform.matrix?.[5]>.92&&viewerPose.transform.position.y-point.y>.45
  if(!sweeping)mark.disabled=!level
  if(sweeping&&level&&stamp-sampledAt>100&&points.length<450&&(!points.length||Math.abs(points[0].y-point.y)<.065)){
@@ -176,7 +240,7 @@ export function setupMeasure(dialog){
  if(label.textContent!==msg)label.textContent=msg
  }else if(!review){
  mark.disabled=!point
- const text=scanning&&point?prompts[points.length]:!point?'Tracking lost · Move slowly over a textured surface.':first?'Aim at the end · '+distance(first,point).toFixed(1)+' cm':'Aim the centre ring at the start of the edge.'
+ const text=!point?'Tracking lost · Move slowly over a textured surface.':first?'Aim at the end · '+distance(first,point).toFixed(1)+' cm':'Aim the centre ring at the start of the edge.'
  if(label.textContent!==text)label.textContent=text
  }
  session.requestAnimationFrame(frame)

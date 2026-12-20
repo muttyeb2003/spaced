@@ -242,7 +242,9 @@ function adjust(action){
  }
  function choose(scan=false){
  const groups=[['Bedroom','bed bunk crib nightstand wardrobe drawers'],['Living','sofa chair table pet plant lamp'],['Office','desk gaming shelf'],['Kitchen','counter fridge'],['Bathroom','toilet sink shower'],['Structure','column stairs custom']]
- modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<div class="catalogSearch"><input id="findPieces"  type="search" placeholder="Search all furniture" aria-label="Search furniture"><button type="button" class="clearPieces" aria-label="Clear furniture search">&times;</button></div><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small>')
+ const sources=B('photo','camera','Find furniture in a photo','light')+B('blueprint','grid-2x2','Read a blueprint','light')
+ const options=scan?B('size','house','Measure a room','primary')+'<p>For furniture, choose a piece below. Then scan its corners or type its size.</p>':''
+ modal(scan?'What are you measuring?':'Add furniture',options+'<div class="catalogSearch"><input id="findPieces"  type="search" placeholder="Search all furniture" aria-label="Search furniture"><button type="button" class="clearPieces" aria-label="Clear furniture search">&times;</button></div><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small><details class="imageSources"><summary>Use a photo or blueprint</summary>'+sources+'</details>')
  const buttons=[...dialog.querySelectorAll('.pieceGroups button')]
  let group=0
  const listPieces=()=>{
@@ -272,7 +274,7 @@ function adjust(action){
  if(!orig&&room.items.length>=16)return notify('Up to 16 pieces per room')
  const t=orig||item(kind,Date.now())
  const zone=workingZone({...bounds(t,0,0,0),kind:t.kind},room)
- modal(orig?'Edit furniture':'Add '+t.name.toLowerCase(),nameField(t.name)+dims(t.size)+(zone?'<small>'+zone.label+' · '+zone.distance+' cm '+(t.kind==='chair'?'behind':'in front')+' at this size. Check against your furniture.</small>':'')+(t.kind==='bed'?'<label>Bed frame<select name="style">'+styles.map((v,i)=>'<option value="'+i+'" '+(t.style===i?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
+ modal(orig?'Edit furniture':'Add '+t.name.toLowerCase(),nameField(t.name)+(t.kind==='bed'?'<small id="bedScan">Measure the whole frame. Width runs across the foot, depth runs to the headboard, and height includes its top.</small>':'')+dims(t.size)+(zone?'<small>'+zone.label+' · '+zone.distance+' cm '+(t.kind==='chair'?'behind':'in front')+' at this size. Check against your furniture.</small>':'')+(t.kind==='bed'?'<label>Bed frame<select name="style">'+styles.map((v,i)=>'<option value="'+i+'" '+(t.style===i?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
  '<label>Finish<select name="color"><option value="">Match room</option>'+palettes.map(([name,c])=>'<option value="'+c+'" '+(t.color===c?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
  (orig?'<div class="row">'+B('deletePiece','trash-2','Remove','warn')+B('copyPiece','plus','Duplicate','light')+'</div>':'')+'<small>New pieces and dimension changes rearrange the room.</small>',f=>{
  const next={...t,size:f.getAll('d').map(Number),name:f.get('name').trim(),style:+f.get('style'),color:f.get('color')}

@@ -123,7 +123,8 @@ export function walkRoom(root,room,list,notify,world=null){
  const distance=d.distance(x,z)
  if(distance<best){nearby=d;best=distance}
  }
- doorButton.hidden=!nearby||pilot.enabled||world.actor.climbing
+ const hide=!nearby||pilot.enabled||world.actor.climbing
+ if(doorButton.hidden!==hide)doorButton.hidden=hide
  if(!nearby)return
  const label=nearby.open?'Close door':'Open door'
  const g=nearby.g,rooms=world.maps[nearby.level].rooms
@@ -131,7 +132,8 @@ export function walkRoom(root,room,list,notify,world=null){
  const name=(x>=a.x&&x<=a.x+a.size[0]&&z>=a.z&&z<=a.z+a.size[1]?rooms[g.b]:a).name
  if(doorName.textContent!==name)doorName.textContent=name
  if(doorAction.textContent!==label)doorAction.textContent=label
- doorButton.dataset.state=nearby.value===Number(nearby.open)?(nearby.open?'open':'closed'):'moving'
+ const state=nearby.value===Number(nearby.open)?(nearby.open?'open':'closed') :'moving'
+ if(doorButton.dataset.state!==state)doorButton.dataset.state=state
  }
  const motion=furnitureMotion(g=>world?.refresh(g),(g,open)=>{
  const zone=g.userData.zone

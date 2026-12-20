@@ -127,7 +127,11 @@ export function showLevel(host,home,enter,levels=null){
  }
  const observer=new ResizeObserver(resize)
  observer.observe(host)
- controls.addEventListener('change',draw)
+ // A touch drag can deliver several updates between display frames.
+ let orbitFrame=0
+ controls.addEventListener('change',()=>{
+ if(!orbitFrame)orbitFrame=requestAnimationFrame(()=>{orbitFrame=0;draw()})
+ })
  reset()
  function fly(i){
  if(disposed||flying||i==null||i<0)return
@@ -163,7 +167,7 @@ export function showLevel(host,home,enter,levels=null){
  if(hit)fly(parts[hit.instanceId].i)
  }
  return {reset,dispose(){
- disposed=true;cancelAnimationFrame(frame);observer.disconnect()
+ disposed=true;cancelAnimationFrame(orbitFrame);cancelAnimationFrame(frame);observer.disconnect()
  controls.dispose();mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()
  canvas.onpointerdown=canvas.onpointerup=canvas.onpointercancel=null
  host.replaceChildren();host.classList.remove('flying')

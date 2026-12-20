@@ -609,3 +609,35 @@ html #room .floatingTools button{min-height:46px;width:100%;background:none;colo
  #room:has(.inspectorToggle[aria-expanded=true]){padding-bottom:calc(170px + env(safe-area-inset-bottom))}
  .floatingTools summary{-webkit-tap-highlight-color:transparent}
 }
+#measureLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ar .arHead,#ar .arPanel{position:relative;z-index:1;background:var(--card);color:var(--ink);max-height:48dvh;overflow:auto}
+#ar .arPanel p{color:var(--ink);margin:6px 0;line-height:1.35;min-height:2.7em}
+#ar .arPanel small{color:var(--muted)}
+#ar .scanTools{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+#ar .scanTools button,#ar #again,#ar #leave{background:var(--wash);color:var(--ink);padding:8px;min-height:42px}
+#ar .scanTools button{font-size:12px}
+#ar #liveLength{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand)}
+#ar #mark{position:relative;overflow:hidden;background:#066456;color:white;min-height:48px;flex:1}
+#ar #mark.marked{opacity:1}
+#ar #mark.marked:after{content:"✓  Marked";position:absolute;inset:0;display:grid;place-items:center;background:#096451;color:white;animation:markDone .68s both;pointer-events:none}
+#ar #aim.invalid{border-color:#ffb35e}
+#ar #progress{color:var(--brand);font-size:14px}
+#ar .dims input{width:100%;color:var(--ink);background:var(--wash)}
+@keyframes markDone{0%,75%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:no-preference){#ar #mark.marked{animation:markPop .28s ease-out}@keyframes markPop{0%{scale:.94}60%{scale:1.025}100%{scale:1}}}
+@media(orientation:landscape) and (max-height:520px){#ar .arPanel{max-height:68dvh}}
+.imageSources summary{padding:13px 0;font-weight:700;cursor:pointer;color:var(--brand)}
+.imageSources button{width:100%;margin:6px 0}
+@media(max-width:540px){
+ html #packing .heading{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ html #packing .heading h1{font-size:25px}
+ html #packing .heading div:last-child{gap:6px}
+ html #packing .heading button:is(.light,.dark){font-size:14px;gap:6px;min-height:44px;flex:1}
+ html #packingNav nav{gap:3px}
+ html #packingNav nav strong{font-size:17px;gap:3px}
+ html #packingNav nav strong b{width:20px}
+ html #packingNav nav button{min-width:0;padding:5px!important}
+ html #packingNav nav [data-a=help]{display:flex;min-width:34px}
+ html #packingNav [data-a=plans] svg{display:none}
+}
+@media(max-width:860px){html body #packing #packReadout{display:none}}
