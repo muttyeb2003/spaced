@@ -78,17 +78,21 @@ export function makeGuide(canvas){
  }
  function tag(segment,text,live){
   if(!segment)return
-  ctx.font='bold 14px system-ui'
+  ctx.font='bold 16px system-ui'
   const w=ctx.measureText(text).width+20
   if(!live&&segment.size<w+30)return
   const x=Math.min(width-w-6,Math.max(6,segment.x-w/2))
   const y=live&&segment.size<w+55?height/2-62:Math.min(height*.63,Math.max(64,segment.y-14))
-  ctx.fillStyle=live?'#fff':'#113b34'
-  ctx.beginPath();ctx.roundRect(x,y,w,28,14);ctx.fill()
-  ctx.fillStyle=live?'#152c28':'#fff'
-  ctx.fillText(text,x+w/2,y+14)
+  ctx.fillStyle=live?'#fff':'#ffdc76'
+  ctx.beginPath();ctx.roundRect(x,y,w,30,15);ctx.fill();ctx.strokeStyle='#102520';ctx.lineWidth=2;ctx.stroke()
+  ctx.fillStyle='#0b201c'
+  ctx.fillText(text,x+w/2,y+15)
  }
- const measure=(a,b)=>lengthText(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)*100)
+ function measure(a,b,mode){
+  const horizontal=Math.hypot(b.x-a.x,b.z-a.z)
+  const metres=mode==='height'?Math.max(0,b.y-a.y):mode==='path'?Math.hypot(horizontal,b.y-a.y):horizontal
+  return lengthText(metres*100)
+ }
  function draw(view,points,aim,mode='floor',review=false){
   ctx.clearRect(0,0,width,height)
   if(!view||!points.length)return
@@ -99,7 +103,7 @@ export function makeGuide(canvas){
    project(i,points[i])
    if(i){
     const segment=line(projected[i-1],projected[i])
-    if(i===n-1||review)tag(segment,measure(points[i-1],points[i]),false)
+    if(i===n-1||review)tag(segment,measure(points[i-1],points[i],mode),false)
    }
   }
   let active,text
@@ -113,7 +117,7 @@ export function makeGuide(canvas){
    }
   }else if(!review){
    active=line(projected[n-1],center,true)
-   if(aim)text=measure(points[n-1],aim)
+   if(aim&&Math.hypot(points[n-1].x-aim.x,points[n-1].y-aim.y,points[n-1].z-aim.z)>.009)text=measure(points[n-1],aim,mode)
   }
   ctx.font='bold 12px system-ui'
   for(let i=0;i<n;i++){

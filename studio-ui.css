@@ -655,3 +655,42 @@ html #room .floatingTools button{min-height:46px;width:100%;background:none;colo
 #ar.quickTape #leave{background:white;color:#173631;border-radius:18px}
 #ar.quickTape .arPanel{padding:14px}
 @media(orientation:landscape) and (max-height:520px){#ar.quickTape .arPanel{position:absolute;right:10px;bottom:8px;max-height:92dvh}}
+/* Keep instructions readable against any camera feed and in every theme. */
+#ar .arHead,#ar.quickTape .arHead{background:#102923;color:#fff;gap:8px;padding:12px;border-radius:18px;align-items:center}
+#ar .arHead strong{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:550;line-height:1.35;color:white;flex:1}
+#ar .arHead strong b{display:block;font-size:15px;font-weight:850;color:#98f5d3;margin-bottom:4px}
+#ar .arHead svg{width:clamp(60px,18vw,92px);height:auto;flex:none}
+#ar .arHead button{flex:none}
+#ar .arPanel,#ar.quickTape .arPanel{background:#122621;color:#fff}
+#ar .arPanel :is(label,p,small),#ar #progress,#ar #lastEdge{color:#f4fbf8}
+#ar #axes{gap:4px}
+#ar #axes button,#ar #swapAxes{color:#fff;background:#28493f;font-weight:700;border:none;border-radius:12px;min-height:44px}
+#ar #axes .active{color:#092b20;background:#96f1ca}
+#ar #swapAxes{width:100%;margin-top:6px}
+#ar .arPanel input,#ar .arPanel .dims input,html dialog .dims input[name=d]{background:#fffdf6;color:#101e1a;-webkit-text-fill-color:#101e1a;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;opacity:1;padding:10px 7px}
+#ar .arPanel input:focus,html dialog .dims input[name=d]:focus{outline:3px solid #27886b}
+#ar #pathTotal,#ar #liveLength,#ar .arPanel>p{font-variant-numeric:tabular-nums;color:#fff}
+#ar #pathTotal,#ar #liveLength{color:#ffdf82;font-size:18px;font-weight:850}
+#ar #lastEdge{font-size:14px}
+#ar #liveLength:empty{display:none}
+#ar .arPanel>p{font-size:14px;min-height:0;margin:7px 0;line-height:1.35}
+#ar #mark:not(:disabled){background:#96f1ca;color:#092b20;font-weight:800}
+#ar #mark:disabled{opacity:.68;background:#374e48;color:white}
+#ar #mark.marked{opacity:1}
+#ar .arPanel .row{margin:8px 0}
+#ar .arPanel small{font-size:11px}
+#ar .arPanel .dims{gap:6px}
+#ar .scanTools button{padding:7px}
+html dialog .sizeHint{font-size:11px;line-height:1.25;color:var(--muted)}
+html dialog .tapeResult{padding:12px;background:#ffdf82;color:#102923;border-radius:13px;font-size:16px;font-weight:800}
+@media(max-width:360px){
+ #ar .arHead strong{font-size:13px;gap:6px}
+ #ar #liveLength{font-size:14px}
+ #ar .arHead svg{width:54px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #ar .arHead{position:absolute;top:12px;left:10px;width:43%}
+ #ar .arPanel{position:absolute;bottom:12px;right:10px;width:44%;max-height:92dvh}
+}
+html dialog button.swapSize{color:var(--brand);border:1px solid var(--stroke);background:var(--card);min-height:42px;font-size:13px}
+#ar #aim[hidden]{display:none}
