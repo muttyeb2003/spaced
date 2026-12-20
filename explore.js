@@ -1,3 +1,4 @@
+import {minimap} from './minimap.js'
 import {doorSpec} from './doors.js'
 import * as T from 'three'
 export function walkRoom(root,room,list,notify,world=null){
@@ -50,6 +51,7 @@ export function walkRoom(root,room,list,notify,world=null){
  }
  }else stand.remove()
  }
+ const updateMap=world&&minimap(stage,world.maps)
  const title=stage.querySelector('strong')
  const keys=new Set()
  const resize=()=>{cam.aspect=stage.clientWidth/stage.clientHeight;cam.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)}
@@ -89,6 +91,7 @@ export function walkRoom(root,room,list,notify,world=null){
  if(world){
  if(world.actor.move(a,z))x=a
  if(world.actor.move(x,b))z=b
+ updateMap(world.actor.floor,x,z,yaw)
  const text=world.label(x,z)
  if(title.textContent!==text)title.textContent=text
  }else{

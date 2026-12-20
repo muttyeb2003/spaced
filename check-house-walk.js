@@ -4,7 +4,8 @@ const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chr
 try{
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
  p.setDefaultTimeout(12000)
- p.on('pageerror',e=>console.log(e.message))
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
  await p.goto(process.argv[2]||new URL('./index.html?house=demo',import.meta.url).href)
  await p.waitForSelector('#opening',{state:'hidden'})
  await p.tap('.walkAll')
@@ -18,13 +19,40 @@ try{
  }
  await p.waitForTimeout(500)
  await p.screenshot({path:'../walk-start.png'})
+ const map=p.locator('.walkMap')
+ const pin=()=>map.locator('.walkPin').getAttribute('transform')
+ assert.equal(await map.innerText(),'Ground floor')
+ const start=await pin()
  await drive('Living room')
+ const moved=await pin()
+ assert.notEqual(start.split(' rotate')[0],moved.split(' rotate')[0])
+ await p.mouse.move(105,360);await p.mouse.down();await p.mouse.move(240,360,{steps:5});await p.mouse.up()
+ await p.waitForFunction(()=>document.querySelector('.walkPin').transform.baseVal.getItem(1).angle>40)
+ await map.tap()
+ assert.equal(await map.getAttribute('aria-expanded'),'false')
+ await map.tap()
+ assert.ok(await map.locator('svg').isVisible())
+ for(const [width,height] of [[320,568],[844,390],[390,844]]){
+ await p.setViewportSize({width,height})
+ assert.ok(await map.evaluate(el=>{
+ const m=el.getBoundingClientRect()
+ return m.right<=innerWidth&&m.bottom<=innerHeight&&['#pad','#stick'].every(sel=>{
+ const b=document.querySelector(sel).getBoundingClientRect()
+ return m.bottom<b.top||m.right<b.left||m.left>b.right
+ })
+ }))
+ }
  await p.tap('#findStairs')
  await p.waitForTimeout(400)
  await p.screenshot({path:'../walk-stairs.png'})
  await drive('Upper floor')
+ assert.equal(await map.innerText(),'Upper floor')
+ await p.screenshot({path:'../walk-upper.png'})
  await p.tap('#findStairs')
  await drive('Ground floor')
+ assert.equal(await map.innerText(),'Ground floor')
+ assert.deepEqual(errors,[])
+ console.log('Minimap position, heading, collapse, phone layouts and both floor switches passed')
  await p.tap('#endWalk')
  assert.ok(await p.isVisible('.walkAll'))
 }finally{await browser.close()}

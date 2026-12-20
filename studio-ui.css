@@ -385,3 +385,20 @@ html body .house #levelScene button.zoneLabel:active{scale:1!important;filter:br
 .wholeWalk strong{font-size:13px;text-align:left;line-height:1.25}
 .wholeWalk section button{font-size:13px;white-space:nowrap;padding:9px}
 html body dialog.explore.wholeWalk[open]{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;animation:none} .wholeWalk canvas{display:block} .wholeWalk section:first-of-type{top:max(12px,env(safe-area-inset-top))}
+html .wholeWalk section button.walkMap{
+ position:absolute;top:calc(100% + 10px);right:0;width:clamp(112px,34vw,156px);
+ display:grid;gap:0;padding:3px 3px 7px;border-radius:16px;
+ color:#153d34;background:#fffcf5f5;border:1px solid #fff9;box-shadow:0 3px 16px #132d2838;
+ min-height:40px;font-size:11px;line-height:15px;touch-action:manipulation
+}
+html .wholeWalk .walkMap svg{width:100%;height:auto;display:block;max-width:none;overflow:hidden}
+.wholeWalk .walkMap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+html .wholeWalk section button.walkMap.compact{width:88px;padding:7px;align-content:center}
+html .wholeWalk .walkMap.compact svg{display:none}
+html .wholeWalk .walkMap.compact span:before{content:'Map +';display:block}
+@media(max-height:560px){
+ html .wholeWalk section button.walkMap{width:104px;top:calc(100% + 5px)}
+}
+@media(max-height:410px) and (min-width:510px){
+ html .wholeWalk section button.walkMap{position:fixed;top:auto;bottom:12px;right:calc(50% - 52px)}
+}

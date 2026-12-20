@@ -6,9 +6,9 @@ import {walkRoom} from './explore.js'
 const rise=285
 const inside=(b,x,z,p=0)=>x>b.x-p&&x<b.x+b.w+p&&z>b.z-p&&z<b.z+b.d+p
 export function navigation(floors){
- const maps=floors.map(f=>{
+ const maps=floors.map((f,i)=>{
  const items=f.rooms.flatMap(r=>placed(r).map(b=>({...b,x:r.x+b.x,z:r.z+b.z})))
- return {...walls(f),items,rooms:f.rooms}
+ return {...walls(f),items,rooms:f.rooms,label:f.label||'Floor '+(i+1)}
  })
  const ramps=[]
  maps.forEach((m,i)=>{
@@ -143,5 +143,5 @@ export function walkHouse(floors,level,notify){
  if(!fits(actor.floor,x,z))return
  return {x,z,yaw:Math.atan2(axis==='x'?-dir:0,axis==='z'?-dir:0)+(up?0:Math.PI),pitch:up?.32:-.78}
  }
- walkRoom(mesh,{size:[1,1,270]},[],notify,{start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
+ walkRoom(mesh,{size:[1,1,270]},[],notify,{maps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
 }
