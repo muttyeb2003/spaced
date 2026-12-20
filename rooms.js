@@ -7,7 +7,7 @@ import {homeEditor} from './house.js'
 import {preferences,budget} from './lifestyle.js'
 import {doorEditor,doorTransform,finishes} from './doors.js'
 import {planSVG} from './plan-view.js'
-import {turningSpace,catalog,modes,placements,doorZone,overlaps,clear,bounds,access} from './layout.js'
+import {turningSpace,catalog,modes,placements,workingZone,conflict,clear,bounds,access} from './layout.js'
 import {studio,palettes} from './studio.js'
 const styles=['Oak','Cloud','Slatted','Canopy']
 function item(kind,id){
@@ -83,7 +83,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  list=placements(room)
  if(room.manual&&room.manual!==list){
  room.manual=list
- notify('Adjusted the layout for door clearance. Check the placed items.')
+ notify('Adjusted the layout for opening and pull-out space. Check the placed items.')
  }
  $('#rtitle h1').textContent=room.name
  const floors=['Natural oak','Walnut','Porcelain','Smoked oak']
@@ -150,8 +150,17 @@ function floor(path=home.evaluate(room)){
  const hint=$('#rhint')
  function info(b){
  const piece=room.items.find(t=>t.id===b?.id)
+ const zone=b&&workingZone(b,room)
+ for(const el of svg.querySelectorAll('[data-working]')){
+ const active=Number(el.dataset.working)===b?.id
+ el.setAttribute('opacity',active?'1':'.36')
+ if(active&&zone){
+ el.setAttribute('x',zone.x);el.setAttribute('y',zone.z)
+ el.setAttribute('stroke',conflict(room,b,list)?'#cc4320':'#007f73')
+ }
+ }
  $('#mapActions').hidden=!piece;$('#quickAdd').hidden=!!piece
- $('#mapSelection').textContent=piece?piece.name+' · '+b.w+' × '+b.d+' cm':'Select furniture'
+ $('#mapSelection').textContent=piece?piece.name+' · '+(zone?zone.label+' '+zone.distance+' cm':b.w+' × '+b.d+' cm'):'Select furniture'
  for(const a of ['rotateMap','position','editMap'])R(a).disabled=!piece
  hint.textContent=piece?'Left '+b.x+' · Top '+b.z+' · Right '+(W-b.x-b.w)+' · Bottom '+(D-b.z-b.d)+' cm':'25 cm grid · Tap to select · Drag to move'
  }
@@ -171,11 +180,11 @@ function floor(path=home.evaluate(room)){
  const q=coord(ev)
  const round=(v,max)=>Math.min(max,Math.max(0,snap?Math.round(v/5)*5:Math.round(v)))
  dest={...b,x:round(b.x+q.x-p.x,W-b.w),z:round(b.z+q.y-p.y,D-b.d)}
- const ok=clear(room,dest,list)
+ const why=conflict(room,dest,list),ok=!why
  g.setAttribute('transform','translate('+dest.x+' '+dest.z+')')
  ring.setAttribute('stroke',ok?'#007f73':'#df4536')
  info(dest)
- if(!ok)hint.textContent='Blocked · Move clear of the entry and other furniture'
+ if(!ok)hint.textContent=why
  }
  g.onpointercancel=()=>floor()
  g.onpointerup=ev=>{
@@ -186,7 +195,8 @@ function floor(path=home.evaluate(room)){
  })
 }
 function place(dest){
- if(!clear(room,dest,list)){notify(room.door&&overlaps(dest,doorZone(room))?'Keep the shaded door area clear':'Blocked by a wall or another piece');floor();return false}
+ const why=conflict(room,dest,list)
+ if(why){notify(why);floor();return false}
  return change(()=>room.manual=list.map(t=>t.id===dest.id?dest:t))
 }
 function adjust(action){
@@ -212,7 +222,7 @@ function adjust(action){
  },newRoom?'Create room':'Update room')
  }
  function choose(scan=false){
- const groups=[['Bedroom','bed bunk crib nightstand wardrobe'],['Living','sofa chair table pet plant lamp'],['Office','desk gaming shelf'],['Kitchen','counter fridge'],['Bathroom','toilet sink shower'],['Structure','column stairs custom']]
+ const groups=[['Bedroom','bed bunk crib nightstand wardrobe drawers'],['Living','sofa chair table pet plant lamp'],['Office','desk gaming shelf'],['Kitchen','counter fridge'],['Bathroom','toilet sink shower'],['Structure','column stairs custom']]
  modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search all furniture" aria-label="Search furniture"><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small>')
  const buttons=[...dialog.querySelectorAll('.pieceGroups button')]
  let group=0
@@ -232,7 +242,8 @@ function adjust(action){
  const orig=room.items.find(t=>t.id===id)
  if(!orig&&room.items.length>=16)return notify('Up to 16 pieces per room')
  const t=orig||item(kind,Date.now())
- modal(orig?'Edit furniture':'Add '+t.name.toLowerCase(),nameField(t.name)+dims(t.size)+(t.kind==='bed'?'<label>Bed frame<select name="style">'+styles.map((v,i)=>'<option value="'+i+'" '+(t.style===i?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
+ const zone=workingZone({...bounds(t,0,0,0),kind:t.kind},room)
+ modal(orig?'Edit furniture':'Add '+t.name.toLowerCase(),nameField(t.name)+dims(t.size)+(zone?'<small>'+zone.label+' · '+zone.distance+' cm '+(t.kind==='chair'?'behind':'in front')+' at this size. Check against your furniture.</small>':'')+(t.kind==='bed'?'<label>Bed frame<select name="style">'+styles.map((v,i)=>'<option value="'+i+'" '+(t.style===i?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
  '<label>Finish<select name="color"><option value="">Match room</option>'+palettes.map(([name,c])=>'<option value="'+c+'" '+(t.color===c?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
  (orig?'<div class="row">'+B('deletePiece','trash-2','Remove','warn')+B('copyPiece','plus','Duplicate','light')+'</div>':'')+'<small>New pieces and dimension changes rearrange the room.</small>',f=>{
  const next={...t,size:f.getAll('d').map(Number),name:f.get('name').trim(),style:+f.get('style'),color:f.get('color')}

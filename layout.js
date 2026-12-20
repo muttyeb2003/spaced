@@ -3,7 +3,7 @@ export const catalog={
  toilet:['Toilet',42,70,78,'box'],sink:['Sink',62,48,85,'box'],shower:['Shower',90,90,200,'box'],
  bed:['Bed',152,205,108,'bed-double'],desk:['Desk',124,60,76,'monitor'],chair:['Chair',49,51,86,'armchair'],
  table:['Table',130,80,75,'table-2'],sofa:['Sofa',194,88,88,'sofa'],wardrobe:['Wardrobe',118,58,200,'door-closed'],
- nightstand:['Nightstand',45,42,52,'lamp'],plant:['Plant',46,46,105,'leaf'],shelf:['Bookcase',85,32,165,'library-big'],custom:['Custom',80,70,90,'box']
+ drawers:['Chest of drawers',90,48,92,'box'],nightstand:['Nightstand',45,42,52,'lamp'],plant:['Plant',46,46,105,'leaf'],shelf:['Bookcase',85,32,165,'library-big'],custom:['Custom',80,70,90,'box']
 }
 export const modes=['Open floor','Window desk','Bed access']
 export function bounds(item,x,z,r){
@@ -29,10 +29,44 @@ export function doorZone(room){
 export function overlaps(a,b){
  return a.x<b.x+b.w&&b.x<a.x+a.w&&a.z<b.z+b.d&&b.z<a.z+a.d
 }
-export function clear(room,b,list){
- return b.x>=0&&b.z>=0&&b.x+b.w<=room.size[0]&&b.z+b.d<=room.size[1]&&
- (!room.door||!overlaps(b,doorZone(room)))&&!list.some(t=>t.id!==b.id&&overlaps(t,b))
+// Reserve the full width of the moving face. Chairs move opposite their
+// facing direction. Dimensions and working allowances are in centimetres.
+export function workingZone(b,room){
+ let kind=b.kind
+ if(kind==='custom'){
+ const name=room?.items?.find(t=>t.id===b.id)?.name||''
+ if(/drawer|dresser/i.test(name))kind='drawers'
+ else if(/wardrobe|closet/i.test(name))kind='wardrobe'
+ else if(/chair/i.test(name))kind='chair'
+ }
+ const width=b.r%2?b.d:b.w,depth=b.r%2?b.w:b.d
+ let distance,label
+ if(kind==='wardrobe'){distance=Math.max(90,Math.ceil(width/2)+25);label='Door swing'}
+ else if(kind==='chair'){distance=Math.max(65,depth+10);label='Chair pull-out'}
+ else if(['nightstand','counter','drawers'].includes(kind)){distance=Math.max(60,depth+15);label='Drawer clearance'}
+ else return null
+ const r=(b.r+(kind==='chair'?2:0))%4
+ return {x:b.x+(r===1?b.w:r===3?-distance:0),z:b.z+(r===0?b.d:r===2?-distance:0),
+ w:r%2?distance:b.w,d:r%2?b.d:distance,distance,label}
 }
+function fits(room,b){
+ return b.x>=0&&b.z>=0&&b.x+b.w<=room.size[0]&&b.z+b.d<=room.size[1]&&
+ (!room.door||!overlaps(b,doorZone(room)))
+}
+export function conflict(room,b,list){
+ if(!fits(room,b))return room.door&&overlaps(b,doorZone(room))?'Keep the shaded door area clear':'Outside the room'
+ const zone=workingZone(b,room)
+ if(zone&&!fits(room,zone))return zone.label+' needs '+zone.distance+' cm clear of walls and doors'
+ for(const t of list){
+ if(t.id===b.id)continue
+ if(overlaps(t,b))return 'Blocked by another piece'
+ const other=workingZone(t,room)
+ if(other&&(overlaps(other,b)||(zone&&overlaps(other,zone))))return other.label+' needs '+other.distance+' cm free'
+ if(zone&&overlaps(zone,t))return zone.label+' needs '+zone.distance+' cm free'
+ }
+ return ''
+}
+export const clear=(room,b,list)=>!conflict(room,b,list)
 // Furniture faces +z, +x, -z or -x. Keep the working edge of a desk accessible.
 function target(b,n,dist){
  return [b.x+b.w/2+[0,1,0,-1][n]*(b.w/2+dist),b.z+b.d/2+[1,0,-1,0][n]*(b.d/2+dist)]
@@ -45,7 +79,13 @@ function options(room,list,item,mode){
  const {w,d}=bounds(item,0,0,r)
  if(w>W||d>D)continue
  const xs=new Set([0,W-w,Math.floor((W-w)/2)]),zs=new Set([0,D-d,Math.floor((D-d)/2)])
- for(const t of [...list,doorZone(room)]){
+ const reserved=list.map(b=>workingZone(b,room)).filter(Boolean)
+ const own=workingZone({id:item.id,kind:item.kind,r,w,d,x:0,z:0},room)
+ if(own){
+ xs.add(-own.x);xs.add(W-own.x-own.w)
+ zs.add(-own.z);zs.add(D-own.z-own.d)
+ }
+ for(const t of [...list,...reserved,doorZone(room)]){
  xs.add(t.x-w);xs.add(t.x+t.w)
  zs.add(t.z-d);zs.add(t.z+t.d)
  }
@@ -98,15 +138,18 @@ export function arrange(room,mode){
 export function placements(room){
  const list=room.manual
  if(!list)return arrange(room,room.mode)
- if(!room.door)return list
  const zone=doorZone(room)
- const affected=list.filter(b=>overlaps(b,zone))
+ const affected=list.filter(b=>!clear(room,b,list))
  if(!affected.length)return list
- const fixed=list.filter(b=>!overlaps(b,zone))
+ const fixed=list.filter(b=>!affected.includes(b))
+ // Preserve non-moving pieces and keep as many original positions as possible.
+ affected.sort((a,b)=>Number(!!workingZone(a,room))-Number(!!workingZone(b,room)))
  for(const b of affected){
+ if(clear(room,b,fixed)){fixed.push(b);continue}
  const item=room.items.find(t=>t.id===b.id)
  if(!item)continue
  const candidates=options(room,fixed,item,room.mode).map(o=>o.b)
+ for(let r=0;r<4;r++){const q={...b,...bounds(item,b.x,b.z,r)};if(clear(room,q,fixed))candidates.push(q)}
  for(const [x,z] of [[b.x,zone.z-b.d],[zone.x-b.w,b.z],[zone.x+zone.w,b.z]]){
  const moved={...b,x,z}
  if(clear(room,moved,fixed))candidates.push(moved)

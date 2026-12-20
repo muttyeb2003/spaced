@@ -1,6 +1,6 @@
 import {doorPlan} from './doors.js'
 import {sunPatch} from './lifestyle.js'
-import {doorZone} from './layout.js'
+import {doorZone,workingZone} from './layout.js'
 import {palettes} from './studio.js'
 
 function symbol(kind,c){
@@ -14,7 +14,7 @@ function symbol(kind,c){
  case 'sofa':return frame+rect(12,22,37,74,white)+rect(51,22,37,74,white)+rect(6,3,88,18,c)
  case 'table':return rect(1,1,98,98,oak,14)+rect(6,6,88,88,'#f5d7ae',13)
  case 'plant':return '<circle cx="50" cy="50" r="46" fill="#f4dfbd"/>'+Array.from({length:8},(_,i)=>`<ellipse cx="50" cy="28" rx="13" ry="24" transform="rotate(${i*45} 50 50)" fill="${i%2?'#77b78a':'#397d68'}"/>`).join('')
- case 'wardrobe':case 'nightstand':return rect(1,1,98,98,oak)+rect(4,6,44,87,white)+rect(52,6,44,87,white)
+ case 'drawers':case 'wardrobe':case 'nightstand':return rect(1,1,98,98,oak)+rect(4,6,44,87,white)+rect(52,6,44,87,white)
  case 'shelf':return frame+Array.from({length:7},(_,i)=>rect(4+13*i,8,11,84,i%2?white:oak,1)).join('')
  default:return frame
  }
@@ -23,6 +23,11 @@ export function planSVG(room,list,selected,esc){
  const [W,D]=room.size,u=Math.max(W,D)/440,e=doorZone(room),ink='#244344',c=palettes[room.theme][1]
  const text=(x,y,s,f=15*u)=>`<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="${ink}">${s}</text>`
  const axis=(l)=>`<path d="M0 ${-16*u}h${l}M0 ${-22*u}v${12*u}M${l} ${-22*u}v${12*u}" stroke="#65817c" stroke-width="${1.3*u}"/><rect x="${l/2-43*u}" y="${-29*u}" width="${86*u}" height="${25*u}" rx="${8*u}" fill="#e7f0ed"/>${text(l/2,-16*u,l+' cm')}`
+ const zones=list.map(b=>{
+ const q=workingZone(b,room)
+ if(!q)return ''
+ return `<rect data-working="${b.id}" x="${q.x}" y="${q.z}" width="${q.w}" height="${q.d}" opacity="${selected===b.id?1:.36}" fill="#00aa89" fill-opacity=".24" stroke="#007f73" stroke-width="${1.8*u}" stroke-dasharray="5 4" pointer-events="none"><title>${q.label} · ${q.distance} cm</title></rect>`
+ }).join('')
  const shapes=list.map(b=>{
  const t=room.items.find(t=>t.id===b.id),[w,d]=t.size
  const f=Math.min(15*u,b.w/Math.max(3,t.name.length*.72+1),b.d*.29)
@@ -40,5 +45,5 @@ export function planSVG(room,list,selected,esc){
  ${room.rug?`<rect x="${W*.26}" y="${D*.32}" width="${W*.54}" height="${D*.46}" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
  ${room.door?`<rect data-clearance="" x="${e.x}" y="${e.z}" width="${e.w}" height="${e.d}" fill="#e99a3c" fill-opacity=".17" stroke="#bc6929" stroke-width="${1.3*u}" stroke-dasharray="5 4" pointer-events="none"/>`:''}
  ${doorPlan(room,u)}
- ${sunPatch(room)}${shapes}</svg>`
+ ${sunPatch(room)}${zones}${shapes}</svg>`
 }

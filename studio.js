@@ -272,6 +272,13 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  if(i<4)for(let j=0;j<6;j++)piece([c,sand,deep,snow][(i+j)%4],-.37+j*.113,.12+i*.24,0,.1,.16,.75)
  }
  break
+ case 'drawers':
+ piece(wood,0,.5,0,1,1,.94,2)
+ for(let i=0;i<3;i++){
+ piece(c,0,(i+.5)/3,.47,.96,.31,.035,1)
+ piece(ink,0,(i+.5)/3,.49,.25,.04,.02,1)
+ }
+ break
  case 'nightstand':case 'wardrobe':
  piece(wood,0,.5,0,1,1,.98,2)
  for(let i of [-1,1]){

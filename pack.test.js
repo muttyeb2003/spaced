@@ -228,7 +228,7 @@ test('all furnished templates leave space for the door panel and handles in ever
 })
 test('legacy wardrobes touching the hinge or the open tip move without disturbing other pieces',()=>{
  const items=['wardrobe','chair'].map((kind,id)=>({kind,id,size:catalog[kind].slice(1,4)}))
- const chair={...bounds(items[1],350,10,0),kind:'chair'}
+ const chair={...bounds(items[1],350,10,2),kind:'chair'}
  for(const [hinge,x,z] of [[false,2,325],[true,205,325],[false,120,267]]){
  const wardrobe={...bounds(items[0],x,z,0),kind:'wardrobe'}
  const room={items,mode:0,door:85,offset:120,size:[440,410,270],hinge,manual:[wardrobe,chair]}
@@ -262,4 +262,48 @@ test('rendered furniture clears the moving panel, trim and handles through the f
  }
  root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
  }
+})
+
+import {workingZone} from './layout.js'
+test('wardrobe, drawer and chair clearance rotates and blocks moves in both directions',()=>{
+ const room={size:[500,500,270],door:0}
+ for(const kind of ['chair','wardrobe','nightstand','counter','drawers']){
+ const item={id:1,kind,size:catalog[kind].slice(1,4)}
+ for(let r=0;r<4;r++){
+ const b={...bounds(item,170,170,r),kind}
+ const q=workingZone(b)
+ const facing=(r+(kind==='chair'?2:0))%4
+ assert.ok([q.z===b.z+b.d,q.x===b.x+b.w,q.z+q.d===b.z,q.x+q.w===b.x][facing])
+ assert.ok(clear(room,b,[]))
+ const blocker={id:2,kind:'lamp',x:q.x+1,z:q.z+1,w:10,d:10,r:0}
+ assert.ok(!clear(room,b,[blocker]))
+ assert.ok(!clear(room,blocker,[b]))
+ assert.ok(!clear(room,{...b,x:b.x-1,z:b.z-1},[{...blocker,x:q.x,z:q.z}]))
+ const tight={...b,x:[b.x,500-b.w,b.x,0][facing],z:[500-b.d,b.z,0,b.z][facing]}
+ assert.ok(!clear(room,tight,[]))
+ }
+ }
+})
+test('clearance protects doorways, scaled furniture and adjacent working space',()=>{
+ const room={size:[500,500,270],door:85,items:[]}
+ const wardrobe={kind:'wardrobe',x:0,z:302,w:200,d:58,id:1,r:0}
+ assert.equal(workingZone(wardrobe).distance,125)
+ assert.ok(!clear(room,wardrobe,[]))
+ const drawers={kind:'drawers',id:2,r:0,x:150,z:50,w:90,d:60}
+ const seat={kind:'chair',id:3,r:0,x:160,z:210,w:49,d:51}
+ assert.ok(clear(room,drawers,[])&&clear(room,seat,[]))
+ assert.ok(!clear(room,drawers,[seat]))
+ assert.ok(!clear(room,seat,[drawers]))
+ const tight={...room,door:0,size:[120,100,210],items:[{id:1,kind:'wardrobe',size:[118,58,200]}]}
+ assert.equal(arrange(tight,0).length,0)
+ assert.equal(tight.items.length,1)
+})
+test('every furnished template and starter room preserves working space across all layout modes',()=>{
+ const rooms=starterHouse().flatMap(f=>f.rooms)
+ for(let i=0;i<kinds.length;i++)rooms.push(templateRoom(i,(kind,id)=>({kind,id,size:catalog[kind].slice(1,4)})))
+ for(const room of rooms)for(const list of [placements(room),...modesForTest(room)]){
+ assert.equal(list.length,room.items.length,room.name)
+ for(const b of list)assert.ok(clear(room,b,list),room.name+' '+b.kind)
+ }
+ function modesForTest(room){return [0,1,2].map(m=>arrange(room,m))}
 })

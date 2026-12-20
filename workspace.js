@@ -1,5 +1,5 @@
 import {kinds,templateRoom} from './templates.js'
-import {catalog,clear,bounds,placements,entrance,overlaps} from './layout.js'
+import {catalog,bounds,placements,entrance,overlaps} from './layout.js'
 import {planSVG} from './plan-view.js'
 import QRCode from 'qrcode'
 
@@ -26,7 +26,7 @@ export function readDesign(r){
  const t=q.items.find(t=>t.id===b.id)
  if(!t||!integer(b.r,0,3)||!integer(b.x,0,1500)||!integer(b.z,0,1500)||t.size[2]>q.size[2]||q.manual.some(v=>v.id===b.id))throw Error()
  const obj={...bounds(t,b.x,b.z,b.r),kind:t.kind}
- if(!clear({...q,door:0},obj,q.manual)||(q.door&&overlaps(obj,entrance(q))))throw Error()
+ if(obj.x+obj.w>q.size[0]||obj.z+obj.d>q.size[1]||q.manual.some(v=>overlaps(v,obj))||(q.door&&overlaps(obj,entrance(q))))throw Error()
  q.manual.push(obj)
  }
  q.manual=placements(q)

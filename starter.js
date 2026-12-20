@@ -33,8 +33,8 @@ function floor(upper){
  ],{rug:true,win:44,center:47}),
  room(2,'Kitchen','Kitchen',500,0,500,420,2,2,[
  ['fridge',8,8],['counter',83,8],['sink',173,8],['counter',235,8],['counter',325,8],
- ['counter',431,8,3],['counter',431,98,3],['plant',440,350],
- ['table',169,206],['chair',175,148],['chair',244,148],['chair',175,293,2],['chair',244,293,2]
+ ['counter',431,145,3],['counter',431,235,3],['plant',440,350],
+ ['table',149,222,1],['chair',92,229,1],['chair',92,293,1],['chair',235,229,3],['chair',235,293,3]
  ],{center:42,win:34}),
  room(3,'Guest room','Bedroom',0,570,400,350,2,0,[
  ['bed',107,137,2],['nightstand',53,297,2],['nightstand',267,297,2],
