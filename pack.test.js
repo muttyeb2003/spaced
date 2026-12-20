@@ -307,3 +307,26 @@ test('every furnished template and starter room preserves working space across a
  }
  function modesForTest(room){return [0,1,2].map(m=>arrange(room,m))}
 })
+
+import {pose} from './furniture-motion.js'
+test('animated parts stay inside the footprint and reserved space at every rotation',()=>{
+ for(const kind of ['wardrobe','chair','drawers','nightstand','counter'])for(let r=0;r<4;r++){
+ const item={kind,name:kind,id:0,size:catalog[kind].slice(1,4)}
+ const b={...bounds(item,180,180,r),kind}
+ const room={size:[500,500,270],theme:0,door:0,items:[item]}
+ const root=new Group(),objects=[]
+ buildInterior(room,[b],root,{objects}).moves.forEach(fn=>fn(1))
+ const body=objects[0],q=workingZone(b)
+ const parts=body.children.filter(c=>c.userData.travel!=null)
+ assert.ok(parts.length)
+ for(const t of [0,.25,.5,.75,1,0]){
+ parts.forEach(part=>pose(part,t))
+ root.updateMatrixWorld(true)
+ const box=new Box3().setFromObject(body,true)
+ assert.ok(box.min.x>=Math.min(b.x,q.x)-.01&&box.max.x<=Math.max(b.x+b.w,q.x+q.w)+.01,kind+' x')
+ assert.ok(box.min.z>=Math.min(b.z,q.z)-.01&&box.max.z<=Math.max(b.z+b.d,q.z+q.d)+.01,kind+' z')
+ assert.ok(Math.abs(box.min.y)<.01)
+ }
+ root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+ }
+})

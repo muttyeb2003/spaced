@@ -154,7 +154,7 @@ export function minimap(stage,{maps,ramps,actor},showRoute){
  shape(marker,'path',{d:'M0 -11L8 8L0 5L-8 8Z',fill:'#00614e',stroke:'white','stroke-width':2,'stroke-linejoin':'round'})
  current=null
  }
- return (i,x,z,yaw)=>{
+ function update(i,x,z,yaw){
  if(i!==floor)display(i)
  else if(lastX===x&&lastZ===z&&lastYaw===yaw)return
  if(lastX!==x||lastZ!==z||current===null){
@@ -169,4 +169,11 @@ export function minimap(stage,{maps,ramps,actor},showRoute){
  lastX=x;lastZ=z;lastYaw=yaw
  marker.setAttribute('transform','translate('+(ox+x*scale)+' '+(oz+z*scale)+') rotate('+(-yaw*180/Math.PI)+')')
  }
+ update.replan=()=>{
+ if(target){
+ guide=directions(maps,ramps,target.i,target.r)
+ drawRoute(lastX,lastZ)
+ }
+ }
+ return update
 }

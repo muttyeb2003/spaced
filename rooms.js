@@ -125,7 +125,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#viewport').classList.toggle('mapOn',flat)
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap 5 cm':'Free 1 cm'
- $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Pinch to zoom · Tap to edit'
+ $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Tap furniture to use or edit'
   if(!flat)circle=false
  R('circle').classList.toggle('chosen',circle)
  if(flat)floor(path);else engine.show(room,list,entering===true)

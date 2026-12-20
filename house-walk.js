@@ -1,3 +1,4 @@
+import {pickPart} from './furniture-motion.js'
 import * as T from 'three'
 import {walls,placed} from './routes.js'
 import {buildInterior} from './studio.js'
@@ -57,7 +58,7 @@ export function navigation(floors){
 export function walkHouse(floors,level,notify){
  const {maps,ramps,player,room,fits}=navigation(floors)
  const actor=player(level)
- const parts=[]
+ const parts=[],pick=[],moving=new Map()
  function box(x,y,z,w,h,d,color){
  if(w>0&&h>0&&d>0)parts.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),new T.Color(color)])
  }
@@ -93,6 +94,16 @@ export function walkHouse(floors,level,notify){
  group.traverse(o=>{
  if(!o.isMesh)return
  const {width,height,depth}=o.geometry.parameters
+ const g=pickPart(o)
+ if(g){
+ if(!moving.has(g)){
+ moving.set(g,[])
+ const zone=g.userData.zone
+ zone.x+=r.x;zone.z+=r.z;g.userData.level=i
+ }
+ pick[parts.length]=o
+ moving.get(g).push({o,index:parts.length,size:new T.Vector3(width,height,depth)})
+ }
  if(!cut||o.parent!==group||o.position.y>0)parts.push([o.matrixWorld.clone().scale(new T.Vector3(width,height,depth)),o.material.color])
  o.geometry.dispose();o.material.dispose()
  })
@@ -119,6 +130,14 @@ export function walkHouse(floors,level,notify){
  }
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),parts.length)
  parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+ function refresh(g){
+ g.updateMatrixWorld(true)
+ const matrix=new T.Matrix4()
+ for(const {o,index,size} of moving.get(g)){
+ mesh.setMatrixAt(index,matrix.copy(o.matrixWorld).scale(size))
+ }
+ mesh.instanceMatrix.needsUpdate=true
+ }
  const spawn=(r)=>{
  const x=r.x+r.size[0]/2,z=r.z+r.size[1]/2
  for(let radius=0;radius<Math.max(...r.size);radius+=10)for(let a=-radius;a<=radius;a+=10)for(const [dx,dz] of [[a,radius],[a,-radius],[radius,a],[-radius,a]]){
@@ -143,5 +162,5 @@ export function walkHouse(floors,level,notify){
  if(!fits(actor.floor,x,z))return
  return {x,z,yaw:Math.atan2(axis==='x'?-dir:0,axis==='z'?-dir:0)+(up?0:Math.PI),pitch:up?.32:-.78}
  }
- walkRoom(mesh,{size:[1,1,270]},[],notify,{maps,ramps,rise,steps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
+ walkRoom(mesh,{size:[1,1,270]},[],notify,{pick,refresh,maps,ramps,rise,steps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
 }

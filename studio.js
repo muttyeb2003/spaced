@@ -1,3 +1,4 @@
+import {mechanism,pickPart,furnitureMotion} from './furniture-motion.js'
 import {doorZone,overlaps} from './layout.js'
 import {doorModel,setLeaf} from './doors.js'
 import {walkRoom,previewAR} from './explore.js'
@@ -46,15 +47,35 @@ export function studio(el,select){
  reset()
  ctl.addEventListener('change',draw)
  new ResizeObserver(resize).observe(el)
- canvas.onpointerdown=e=>start=[e.clientX,e.clientY]
+ const motion=furnitureMotion(draw)
+ const actions=document.createElement('div')
+ actions.className='pieceMotion';actions.hidden=true
+ actions.innerHTML='<button type="button"></button><button type="button">Edit</button>'
+ el.append(actions)
+ const [toggle,edit]=actions.children
+ function activate(object){
+ const result=motion.toggle(object)
+ if(!result)return
+ const {g,open}=result
+ const chair=g.userData.mechanism==='chair'
+ const action=chair?(open?'Push in':'Pull out'):(open?'Close':'Open')
+ toggle.textContent=action+' '+g.userData.label
+ toggle.onclick=()=>activate(g)
+ edit.onclick=()=>select(g.userData.id)
+ actions.hidden=false
+ }
+ canvas.onpointerdown=e=>start=e.isPrimary?[e.clientX,e.clientY]:null
+ canvas.onpointercancel=()=>start=null
  canvas.onpointerup=e=>{
  if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return
  const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster()
  ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},cam)
  const hit=ray.intersectObjects(hits,false)[0]
- if(hit)select(hit.object.userData.id)
+ if(hit&&pickPart(hit.object))activate(hit.object)
+ else{actions.hidden=true;if(hit)select(hit.object.userData.id)}
  }
  function show(room,list,entering=false){
+ motion.reset();actions.hidden=true
  cancelAnimationFrame(frame)
  const old=new Map((entering?[]:objects).map(g=>[g.userData.id,[g.position.clone(),g.rotation.y]]))
  if(root){scene.remove(root);root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
@@ -190,7 +211,6 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  for(let i=0;i<12;i++)piece(wood,0,(i+1)/24,.5-(i+.5)/12,1,(i+1)/12,1/12);break
  case 'column':piece(wall,0,.5,0,1,1,1);break
  case 'fridge':piece('#bbc6ce',0,.5,0,1,1,1,4);piece(ink,0,.4,.5,1,.015,.012);piece(ink,-.35,.64,.51,.04,.26,.04);break
- case 'counter':piece(c,0,.46,0,1,.92,.98);piece(snow,0,.96,0,1,.08,1);for(const j of [-1,1])piece(ink,j*.21,.8,.5,.19,.025,.02);break
  case 'lamp':piece(ink,0,.025,0,.88,.05,.88,3);piece(wood,0,.43,0,.07,.82,.07)
  piece('#ffdf95',0,.89,0,1,.22,1,8).material.emissive.setHex(0x704017)
  const bulb=new T.PointLight('#ffdb96',6500,260);bulb.position.y=h*.74;if(!overview)g.add(bulb);break
@@ -247,8 +267,6 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  piece(snow,0,1.015,.11,.33,.025,.21,1)
  }
  break
- case 'chair':
- legs(.47,deep);piece(c,0,.50,0,1,.1,1,4);piece(c,0,.75,-.43,1,.5,.14,5);break
  case 'sofa':
  legs(.18);piece(c,0,.29,0,1,.4,1,7)
  for(const i of [-1,1]){
@@ -272,20 +290,8 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  if(i<4)for(let j=0;j<6;j++)piece([c,sand,deep,snow][(i+j)%4],-.37+j*.113,.12+i*.24,0,.1,.16,.75)
  }
  break
- case 'drawers':
- piece(wood,0,.5,0,1,1,.94,2)
- for(let i=0;i<3;i++){
- piece(c,0,(i+.5)/3,.47,.96,.31,.035,1)
- piece(ink,0,(i+.5)/3,.49,.25,.04,.02,1)
- }
- break
- case 'nightstand':case 'wardrobe':
- piece(wood,0,.5,0,1,1,.98,2)
- for(let i of [-1,1]){
- piece(item.kind==='nightstand'?snow:c,i*.246,.50,.495,.48,.96,.025,1)
- piece(ink,i*.051,.53,.523,.037,.13,.04,1)
- }
- break
+ case 'chair':case 'counter':case 'drawers':case 'nightstand':case 'wardrobe':
+ mechanism(g,item,pos,box,wood,c,deep);break
  default:piece(c,0,.5,0,1,1,1,4)
  }
  const dest=g.position.clone(),angle=pos.r*Math.PI/2,prev=old.get(item.id)
