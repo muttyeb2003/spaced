@@ -140,6 +140,16 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  b.onclick=()=>{closeView();dialog.close();document.querySelector('#roomNav [data-room='+key+']').click()}
  close.before(b)
  }
+ if(overview){
+ const dock=document.createElement('div')
+ dock.className='tourDock'
+ const walk=root.querySelector('.walkAll')
+ walk.innerHTML=icon('move-3d')+'Walk house'
+ close.innerHTML=icon('bed-double')+'Room studio'
+ dock.append(walk,close)
+ root.append(dock)
+ root.querySelector('.levelBar').append(root.querySelector('.labelToggle'))
+ }
  icons()
  }
  form.onsubmit=e=>e.preventDefault()

@@ -186,3 +186,27 @@ test('3D trail tracks every stair in both directions and stays on the current fl
  assert.ok(routeStrips(flat,i,null,rise,steps).every(s=>s.a[1]===rise*i+1.6&&s.a[1]===s.b[1]))
  }
 })
+
+import {autoWalk} from './auto-walk.js'
+test('auto walk pauses mid-stair and resumes to rooms on either floor',()=>{
+ const {maps,ramps,player,room}=navigation(starterHouse())
+ for(const i of [0,1])for(const dest of maps[1-i].rooms){
+ const actor=player(i),pilot=autoWalk(actor)
+ const route=directions(maps,ramps,1-i,dest)
+ let x=250,z=495,paused=false
+ pilot.set(true)
+ for(let j=0;j<1000&&pilot.enabled;j++){
+ pilot.receive(route(actor.floor,x,z,actor.ramp))
+ if(actor.climbing&&!paused){
+ pilot.set(false);assert.equal(pilot.advance(x,z,3),null)
+ paused=true;pilot.set(true)
+ }
+ const pos=pilot.advance(x,z,4)
+ assert.ok(pos&&!pos.blocked)
+ x=pos.x;z=pos.z
+ if(!actor.climbing&&actor.floor===1-i&&room(actor.floor,x,z)===dest)break
+ }
+ assert.ok(paused)
+ assert.equal(room(actor.floor,x,z),dest)
+ }
+})

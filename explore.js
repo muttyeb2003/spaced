@@ -1,3 +1,4 @@
+import {autoWalk} from './auto-walk.js'
 import {floorGuide} from './floor-guide.js'
 import {minimap} from './minimap.js'
 import {doorSpec} from './doors.js'
@@ -37,7 +38,27 @@ export function walkRoom(root,room,list,notify,world=null){
  m.position.set(a,b,c);scene.add(m);walls.push(m)
  }
  let yaw=Math.atan2(x-W/2,z-D/2),pitch=-.25,eye=155,frame,last=performance.now(),look
+ const pilot=world&&autoWalk(world.actor)
+ let autoButton
+ function syncAuto(){
+ if(!pilot)return
+ const label=pilot.enabled?(pilot.ready?'Pause walk':'Tap a room'):'Auto-walk'
+ if(autoButton.textContent!==label){
+ autoButton.textContent=label
+ autoButton.setAttribute('aria-pressed',String(pilot.enabled))
+ }
+ }
+ function manual(){
+ if(pilot?.enabled){pilot.set(false);syncAuto()}
+ }
  if(world){
+ autoButton=document.createElement('button')
+ autoButton.type='button';autoButton.id='autoWalk'
+ stage.append(autoButton);syncAuto()
+ autoButton.onclick=()=>{
+ if(pointer!==null||keys.size)return
+ pilot.set(!pilot.enabled);syncAuto()
+ }
  yaw=world.start.yaw
  stage.classList.add('wholeWalk')
  stage.querySelector('small').textContent='Joystick to move · Drag to look'
@@ -46,6 +67,7 @@ export function walkRoom(root,room,list,notify,world=null){
  stand.textContent='Find stairs'
  stand.id='findStairs'
  stand.onclick=()=>{
+ manual()
  const spot=world.stairs()
  if(spot){tilt=0;autoTilt=false;({x,z,yaw,pitch}=spot)}
  else stage.querySelector('small').textContent='Finish climbing or check stair access'
@@ -55,7 +77,8 @@ export function walkRoom(root,room,list,notify,world=null){
  const trail=world&&floorGuide(scene,stage,world)
  let tilt=0,autoTilt=false,guiding=false
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
- const updateMap=world&&minimap(stage,world,route=>{
+ const updateMap=world&&minimap(stage,world,(route,reason)=>{
+ pilot.receive(route,reason);syncAuto()
  if(route&&!guiding)autoTilt=!look&&!world.actor.climbing
  guiding=!!route
  trail.update(route)
@@ -68,9 +91,9 @@ export function walkRoom(root,room,list,notify,world=null){
  canvas.onpointermove=e=>{if(look){yaw=look[2]-(e.clientX-look[0])*.006;pitch=Math.max(-1.3,Math.min(1.25,look[3]-(e.clientY-look[1])*.005))}}
  canvas.onlostpointercapture=()=>look=null
  if(!world)stage.querySelector('#stand').onclick=e=>{eye=eye===155?110:155;e.target.textContent=eye===155?'Seated view':'Standing view'}
- stage.onkeydown=e=>keys.add(e.key.toLowerCase());stage.onkeyup=e=>keys.delete(e.key.toLowerCase())
+ stage.onkeydown=e=>{if(['w','a','s','d'].includes(e.key.toLowerCase()))manual();keys.add(e.key.toLowerCase())};stage.onkeyup=e=>keys.delete(e.key.toLowerCase())
  for(const b of stage.querySelectorAll('[data-w]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.w)}
+ b.onpointerdown=e=>{manual();b.setPointerCapture(e.pointerId);keys.add(b.dataset.w)}
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.w)
  }
  const stick=stage.querySelector('#stick'),thumb=stage.querySelector('#thumb')
@@ -85,10 +108,10 @@ export function walkRoom(root,room,list,notify,world=null){
  thumb.style.transform='translate('+x/len*amount*radius+'px,'+y/len*amount*radius+'px)'
  }
  function centre(){pointer=null;forward=strafe=0;thumb.style.transform='none';stick.classList.remove('active')}
- stick.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;stick.setPointerCapture(pointer);stick.classList.add('active');drive(e)}
+ stick.onpointerdown=e=>{if(pointer!==null)return;manual();pointer=e.pointerId;stick.setPointerCapture(pointer);stick.classList.add('active');drive(e)}
  stick.onpointermove=drive
  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(pointer===e.pointerId)centre()}
- const stop=()=>{keys.clear();look=null;centre()}
+ const stop=()=>{manual();keys.clear();look=null;centre()}
  document.addEventListener('visibilitychange',stop)
  window.addEventListener('blur',stop)
  function draw(now){
@@ -97,8 +120,22 @@ export function walkRoom(root,room,list,notify,world=null){
  speed/=Math.max(1,Math.hypot(f,s))
  const a=x+speed*(-Math.sin(yaw)*f+Math.cos(yaw)*s),b=z+speed*(-Math.cos(yaw)*f-Math.sin(yaw)*s)
  if(world){
+ const walk=pilot.enabled&&!stage.querySelector('.destination[open]')&&pilot.advance(x,z,speed*1.45)
+ if(walk){
+ x=walk.x;z=walk.z
+ if(!look&&walk.yaw!=null){
+ const delta=walk.yaw-yaw
+ yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-speed*.085))
+ const aim=world.actor.climbing?(world.actor.ramp.i===world.actor.floor ? .20 : -.92):-.46
+ pitch+=(aim-pitch)*(1-Math.exp(-speed*.06))
+ autoTilt=false
+ }
+ if(walk.blocked)stage.querySelector('small').textContent='Path blocked. Use the joystick.'
+ syncAuto()
+ }else if(s||f){
  if(world.actor.move(a,z))x=a
  if(world.actor.move(x,b))z=b
+ }
  updateMap(world.actor.floor,x,z,yaw)
  // Ease the nearby floor into view. A manual look immediately takes priority.
  const target=guiding&&autoTilt?Math.min(0,-.66-pitch):0

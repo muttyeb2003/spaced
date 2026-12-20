@@ -94,3 +94,34 @@ queueMicrotask(()=>{
  }
  })
 })
+
+// Move one selection highlight between adjacent options, including controls
+// that rebuild their buttons when the underlying design changes.
+document.addEventListener('click',e=>{
+ if(reduce.matches)return
+ const b=e.target.closest('button')
+ const bar=b?.parentElement
+ if(!bar?.matches('.levelSwitch,.rtools>div:first-child,#variants,#bedStyles,.toolbar .switch,.houseTabs,#woods,#themes'))return
+ const active=()=>bar.querySelector('button:is(.chosen,.active,[aria-pressed=true],[aria-expanded=true])')
+ const prev=active()
+ if(!prev||prev===b)return
+ const from=prev.getBoundingClientRect()
+ requestAnimationFrame(()=>{
+ const next=active()
+ if(!bar.isConnected||!next||next===prev||!next.offsetWidth)return
+ const to=next.getBoundingClientRect()
+ if(Math.abs(from.left-to.left)<2||Math.abs(from.top-to.top)>15)return
+ bar.querySelector('.glider')?.remove()
+ const pill=document.createElement('i')
+ pill.className='glider'
+ pill.setAttribute('aria-hidden','true')
+ if(getComputedStyle(bar).position==='static')bar.style.position='relative'
+ const style=getComputedStyle(next)
+ const outline=bar.matches('#woods,#themes,.houseTabs')
+ Object.assign(pill.style,{left:next.offsetLeft+'px',top:next.offsetTop+'px',width:next.offsetWidth+'px',height:next.offsetHeight+'px',borderRadius:style.borderRadius,background:outline?'transparent':'var(--brand)',boxShadow:outline?'inset 0 0 0 2px var(--accent)':'none'})
+ bar.append(pill)
+ bar.classList.add('gliding')
+ const anim=pill.animate([{transform:'translateX('+(from.left-to.left)+'px) scaleX('+from.width/to.width+')'},{transform:'none'}],{duration:285,easing:'cubic-bezier(.18,.8,.25,1.07)'})
+ anim.onfinish=anim.oncancel=()=>{pill.remove();if(!bar.querySelector('.glider'))bar.classList.remove('gliding')}
+ })
+},true)

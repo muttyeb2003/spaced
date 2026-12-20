@@ -16,7 +16,7 @@ try{
  await p.reload()
  await p.tap('dialog [data-a=close]')
  assert.equal(await p.evaluate(()=>window.hadIntro),false)
- await p.tap('[data-room=library]');await p.tap('[data-pro=setup]');await p.tap('[data-pro=replay]')
+ await p.tap('[data-room=library]');await p.tap('[data-pro=setup]');await p.tap('.moreSettings summary');await p.tap('[data-pro=replay]')
  await p.waitForSelector('#opening')
  await p.tap('#opening')
  await p.emulateMedia({reducedMotion:'reduce'})

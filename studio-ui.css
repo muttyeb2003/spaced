@@ -425,3 +425,35 @@ html .wholeWalk .destination svg.destPlan{display:block;width:100%;height:auto;m
 .wholeWalk .walkBearing{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#155ddce8;border:2px solid white;width:42px;height:42px;padding:6px;border-radius:50%;box-shadow:0 3px 10px #15375444;pointer-events:none}
 html .wholeWalk .walkBearing svg{width:100%;height:100%;display:block}
 @media(max-height:560px){.wholeWalk .walkBearing{bottom:45%;left:32%}}
+
+html .wholeWalk #autoWalk{position:absolute;left:6%;bottom:calc(max(24px,env(safe-area-inset-bottom)) + clamp(106px,31vw,144px) + 12px);width:clamp(110px,31vw,144px);min-height:42px;border-radius:24px;background:#fffaf2;color:#153d34;box-shadow:0 3px 12px #16241d40;font-size:13px;touch-action:manipulation}
+html .wholeWalk #autoWalk[aria-pressed=true]{background:#155bd4;color:white}
+@media(max-height:430px){html .wholeWalk #autoWalk{bottom:142px;min-height:36px;width:108px}}
+html .house.landing.overview .levelBar:after{display:none}
+html .house.landing.overview .levelBar .labelToggle{display:flex;font-size:12px;padding:8px 12px;border:1px solid var(--stroke);background:var(--card);color:var(--ink)}
+.tourDock{display:grid;grid-template-columns:1.18fr 1fr;gap:8px}
+html .house .tourDock button{display:flex;gap:7px;align-items:center;min-height:53px;border-radius:16px;font-size:14px;background:var(--wash);color:var(--ink);width:auto}
+html .house .tourDock .walkAll{background:var(--brand);color:var(--mark)}
+@media(max-width:360px){html .house .tourDock button{padding:7px;font-size:12px}}
+.moreSettings{border-top:1px solid var(--stroke);padding:10px 0}
+.moreSettings summary{cursor:pointer;padding:10px 3px;font-weight:750}
+.moreSettings button{margin:4px 0;width:100%}
+.glider{position:absolute;z-index:0;pointer-events:none;display:block}
+.gliding{isolation:isolate}
+html body .gliding>button{position:relative;z-index:1}
+html body .gliding:not(#woods,#themes)>button{background:transparent!important}
+html body .gliding:is(#woods,#themes)>button{outline:none!important;box-shadow:none!important}
+@media(prefers-reduced-motion:no-preference){
+ html body :is(dialog,#room,#packing,#roomNav) button:not(.zoneLabel,.walkMap,#opening){transition:scale .21s cubic-bezier(.18,.9,.24,1.42),background-color .19s,color .19s,box-shadow .19s}
+ html body :is(dialog,#room,#packing,#roomNav) button:not(.zoneLabel,.walkMap,#opening):active{scale:.95;transition-duration:.08s}
+ .tourDock button,.moreSettings[open]>:not(summary),.hub:has(.modes)>*,.destRooms button{animation:lift .28s ease-out both}
+ .tourDock button:nth-child(2),.hub:has(.modes)>:nth-child(2),.destRooms button:nth-child(even){animation-delay:45ms}
+ .hub:has(.modes)>:nth-child(3){animation-delay:90ms}
+ #autoWalk[aria-pressed=true]{animation:sampleIn .25s ease-out}
+}
+html .hub label:has(#buzz){display:flex;flex-direction:row;align-items:center;justify-content:space-between;min-height:44px}
+html .hub input#buzz{order:1;appearance:none;position:relative;width:48px;height:28px;min-width:48px;min-height:28px;padding:0;border:0;border-radius:25px;background:#838b86;cursor:pointer}
+html .hub input#buzz:checked{background:#10715b}
+html .hub input#buzz:before{content:'';position:absolute;top:3px;left:3px;background:white;border-radius:50%;width:22px;height:22px;box-shadow:0 2px 5px #0003}
+html .hub input#buzz:checked:before{transform:translateX(20px)}
+@media(prefers-reduced-motion:no-preference){html .hub input#buzz:before{transition:transform .26s cubic-bezier(.2,.8,.25,1.16)}}

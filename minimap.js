@@ -39,8 +39,8 @@ export function minimap(stage,{maps,ramps,actor},showRoute){
  let target,guide,line,halo,dot
  const hint=stage.querySelector('small')
  const original=hint.textContent
- function clear(){
- showRoute(null)
+ function clear(reason){
+ showRoute(null,reason)
  target=guide=null
  for(const el of [line,halo,dot])el?.remove()
  cancel.hidden=true
@@ -48,7 +48,7 @@ export function minimap(stage,{maps,ramps,actor},showRoute){
  }
  cancel.onclick=clear
  function select(i,r){
- clear()
+ clear('select')
  toggle(false)
  target={i,r}
  guide=directions(maps,ramps,i,r)
