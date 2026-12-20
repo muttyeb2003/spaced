@@ -23,7 +23,7 @@ function sample(){
 export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}){
  const B=(action,i,label='',cls='',title=label||action)=>'<button type="button" data-room="'+action+'" class="'+cls+'" aria-label="'+esc(title)+'">'+(i?icon(i):'')+label+'</button>'
  document.body.insertAdjacentHTML('afterbegin',`
- <header id="roomNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('settings','settings','','','Settings')}</nav></header>
+ <header id="roomNav"><nav>${B('returnHouse','arrow-left','Back','houseBack','Back to house')}<strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('settings','settings','','','Settings')}</nav></header>
  <main id="room">
  <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','<span>Save</span>','dark','Save')}</div></section>
  <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><span id="planDimensions"></span><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
@@ -328,6 +328,7 @@ function adjust(action){
  case 'photo':case 'blueprint':photo(a==='blueprint',{modal,dialog,edit,size,B});break
  case 'settings':hub.settings();break
  case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
+ case 'returnHouse':home.enter(room,!home.isEditing());render();break
  case 'housePlan':home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break
  case 'prices':budget(room,{modal,esc,change});break

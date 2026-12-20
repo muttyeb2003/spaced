@@ -74,7 +74,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  initialize(current,start)
  openDesign=structuredClone(current)
  if(!syncRoom(current))return notify('Room overlaps its neighbour. Adjust its size before returning.')
- landing=start
+ landing=start||target!=null
  overview=start&&floors.length>1
  target=null
  persist();show()
@@ -129,8 +129,8 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  </section></div></div>`)
  dialog.scrollTop=0
  const root=dialog.querySelector('.house'),svg=$('#building'),form=dialog.querySelector('form')
- if(landing){
  const row=form.querySelector('.row')
+ if(landing){
  row.querySelector('h2').innerHTML=mark+'Spaced'
  row.querySelector('h2').tabIndex=-1
  row.querySelector('h2').focus({preventScroll:true})
@@ -153,6 +153,17 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  root.append(dock)
  root.querySelector('.levelBar').append(root.querySelector('.labelToggle'))
  }
+ icons()
+ }
+ if(!overview&&floors.length>1){
+ const back=document.createElement('button')
+ back.type='button'
+ back.className='houseBack'
+ back.setAttribute('aria-label','Back to all floors')
+ back.innerHTML=icon('arrow-left')+'Back'
+ back.onclick=()=>{landing=true;switchFloor(-1)}
+ if(landing)row.querySelector('h2').replaceWith(back)
+ else row.prepend(back)
  icons()
  }
  form.onsubmit=e=>e.preventDefault()

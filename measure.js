@@ -78,16 +78,35 @@ export function setupMeasure(dialog){
  overlay.innerHTML=`<div class="arHead"><strong>Measure · Experimental</strong><button id="leave">Exit</button></div>
  <canvas id="measureLines" aria-hidden="true"></canvas><span id="aim"></span><div class="arPanel">
  <div id="axes">${names.map((n,i)=>'<button data-axis="'+i+'">'+n+'</button>').join('')}</div>
- <p role="status"></p>
+ <div id="pointTask" aria-live="polite"></div><p id="scanStatus" role="status"></p>
  <label hidden>Review estimate (${unit})<input type="number" min="1" max="1500" step="1"></label>
  <div class="row"><button id="again">Retake</button><button id="mark" class="primary" disabled>Set start</button></div>
  <small>Check with a tape before relying on measurements.</small></div>`
  document.body.append(overlay)
  const get=s=>overlay.querySelector(s)
  const guided=scanning&&!auto
- const head=get('.arHead strong')
+ const head=get('.arHead strong'),task=get('#pointTask')
+ const locations=bed?[
+ 'Start at the front left foot of the bed, on the floor.',
+ 'Mark the front right foot on the floor.',
+ 'Mark the back right corner at the base of the headboard.',
+ 'Mark the back left corner at the base of the headboard.',
+ 'Mark the top edge of the headboard.']
+ :room?[
+ 'Stand inside facing the far wall. Start at the floor corner nearest you on the left.',
+ 'Mark the nearest right floor corner.',
+ 'Mark the far right floor corner.',
+ 'Mark the far left floor corner.',
+ 'Mark where the wall meets the ceiling.']
+ :[
+ 'Face the front. Start at the bottom left corner.',
+ 'Mark the bottom right corner on the front edge.',
+ 'Mark the bottom right corner at the back.',
+ 'Mark the bottom left corner at the back.',
+ inside?'Mark the highest usable inside edge.':'Mark the highest point on top.']
  const guidePoints=[[12,64],[73,64],[97,35],[36,35],[36,9]]
  function instruct(title,body,index=-1,from=-1){
+ task.textContent=index>=0?locations[index]:''
  const [x,y]=guidePoints[index]||[]
  const [sx,sy]=guidePoints[from]||[]
  const diagram=index<0?'':'<svg viewBox="0 0 110 78" aria-hidden="true"><path d="M12 64H73L97 35H36ZM36 35V9H97V35" fill="none" stroke="#94aba6" stroke-width="2.5"/>'+
@@ -97,7 +116,7 @@ export function setupMeasure(dialog){
  }
  function cornerPrompt(){
  const i=points.length
- instruct(steps[i],prompts[i],i,i-1)
+ instruct(steps[i],room?locations[i]:prompts[i],i,i-1)
  }
  function axisPrompt(){
  const [start,end]=single[axis]
@@ -125,7 +144,8 @@ export function setupMeasure(dialog){
  const done=new Set()
  function pathSummary(){
  const n=points.length
- instruct(!n?'1 · Choose a starting point':n===1?'2 · Mark the other end':'Continue or finish',!n?'Aim the center dot at one end of an edge. Tap + to mark it.':n===1?'Follow the dotted line to the opposite end. Tap + again.':'Tap + at the next corner, or tap Done to keep the total.')
+ instruct(!n?'1 · Choose a starting point':n===1?'2 · Mark the other end':'Continue or finish',!n?'For width, face the front. For any other distance, start at either end.':n===1?'Follow the dotted line to the other end of the edge.':'Tap + at the next corner, or tap Done to keep the total.')
+ task.textContent=!n?'Start at the bottom left corner of the front edge. Tap +.':n===1?'Move to the bottom right corner of the same edge. Tap +.':'Tap + at the next corner or Done to finish.'
  get('#leave').textContent=n>1?'Done':'Exit'
  get('#lastEdge').textContent=n>1?'Last edge '+lengthText(distance(points[n-2],points[n-1])):''
  const total=points.reduce((s,p,i)=>i?s+distance(points[i-1],p):0,0)
@@ -135,7 +155,7 @@ export function setupMeasure(dialog){
  if(quick)get('#pathUndo').onclick=()=>{points.pop();pathSummary()}
  function reset(i){
  mark.classList.remove('marked')
- if(guided){get('#undoMark').disabled=true;get('#typeHeight').hidden=true;live.textContent=''}
+ if(guided){get('#undoMark').hidden=true;get('#undoMark').disabled=true;get('#typeHeight').hidden=true;live.textContent=''}
  points=[];axis=i;first=point=null;review=false;aim.hidden=false;mark.disabled=true
  mark.textContent=scanning?'Mark point':'Set start';get('.arPanel>label').hidden=true
  if(quick){mark.textContent='+';pathSummary()}
@@ -148,6 +168,7 @@ export function setupMeasure(dialog){
  b.textContent=names[j]+(done.has(j)?' ✓':'')
  })
  if(auto){
+ task.textContent='Start on clear floor near the front left corner.'
  get('#progress').textContent='Aim down at the floor to start'
  sweeping=false;mark.textContent='Start at floor'
  }
@@ -189,6 +210,7 @@ export function setupMeasure(dialog){
  mark.classList.remove('marked')
  mark.textContent=points.length===4?'Mark height':'Mark point'
  get('#progress').textContent='Point '+(points.length+1)+' of 5'
+ get('#undoMark').hidden=!points.length
  get('#undoMark').disabled=!points.length
  get('#typeHeight').hidden=points.length!==4
  get('.dims').hidden=true;get('#swapAxes').hidden=true
@@ -245,7 +267,7 @@ export function setupMeasure(dialog){
  if(auto){
  if(!sweeping){
  if(!point||performance.now()-stamp>300)return
- points=[point];sweeping=true;mark.disabled=true;mark.textContent='Review floor'
+ task.textContent='Move slowly along the floor edges to each corner.';points=[point];sweeping=true;mark.disabled=true;mark.textContent='Review floor'
  get('#progress').textContent='1 samples · Sweep the perimeter'
  return
  }
@@ -311,11 +333,11 @@ export function setupMeasure(dialog){
  const last=points.at(-1),cm=point&&last?distance(last,point):0
  const blocked=!point||!!last&&cm<1
  if(mark.disabled!==blocked)mark.disabled=blocked
- const text=!point?'Move slowly to find a surface.':!last?'Aim at the start and tap +.':cm<1?'Move to the next point.':lengthText(cm)+' · Tap + to add this segment.'
+ const text=!point?'Move slowly to find a surface.':!last?'Center the dot on your starting point.':cm<1?'Move the dot along the edge.':'Next edge · '+lengthText(cm)
  if(label.textContent!==text)label.textContent=text
  }else if(guided&&!review){
  const issue=point?cornerIssue(points,point):points.length?'Move slowly to regain tracking. Earlier points kept.':'Move slowly to find the floor.'
- let text=issue||'Line up the center dot and tap '+(points.length===4?'Mark height.':'Mark point.')
+ let text=issue||'Center the dot on the yellow corner.'
  if(issue&&point){
  if(points.length===4)text='Aim higher or tap Type height.'
  else if(distance(points.at(-1),point)<.03)text='Move the center dot to the highlighted corner.'

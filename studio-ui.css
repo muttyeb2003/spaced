@@ -694,3 +694,64 @@ html dialog .tapeResult{padding:12px;background:#ffdf82;color:#102923;border-rad
 }
 html dialog button.swapSize{color:var(--brand);border:1px solid var(--stroke);background:var(--card);min-height:42px;font-size:13px}
 #ar #aim[hidden]{display:none}
+/* Camera instructions stay next to the action, including during tracking loss. */
+#ar .arPanel #pointTask,#ar .arPanel #scanStatus{
+ display:block;text-align:left;opacity:1;visibility:visible;
+ white-space:normal;overflow-wrap:anywhere;letter-spacing:normal;
+ -webkit-text-fill-color:currentColor!important
+}
+#ar .arPanel #pointTask{
+ font:800 16px/1.35 M,system-ui;color:#10271f!important;
+ background:#fff5d6;border-radius:12px;margin:7px 0;padding:10px 12px
+}
+#ar .arPanel #pointTask:empty,#ar .scanTools:not(:has(button:not([hidden]))):has(output:empty){display:none}
+#ar .arPanel #scanStatus{
+ color:#fff!important;background:#122621;font:600 14px/1.4 M,system-ui;
+ margin:6px 0;min-height:0
+}
+#ar .arPanel button:disabled{opacity:1!important;color:#e1e9e6!important;background:#344944!important}
+#ar .arPanel button[hidden]{display:none!important}
+#ar .arPanel #pathTotal,#ar .arPanel #liveLength,#ar .arPanel #progress{color:#ffe08b!important;-webkit-text-fill-color:#ffe08b}
+#ar .arPanel #progress{font-size:15px}
+#ar .arPanel #lastEdge{color:white;-webkit-text-fill-color:white}
+#ar{padding: max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+#ar .arPanel{scrollbar-width:thin}
+@media(max-height:700px) and (orientation:portrait){
+ #ar .arPanel small{display:none}
+ #ar .arPanel #pointTask{font-size:14px;padding:7px 9px;margin:4px 0}
+ #ar .arPanel #scanStatus{font-size:13px;margin:3px 0}
+ #ar .arPanel .row{margin:5px 0 0}
+ #ar .arPanel{padding:10px;max-height:49dvh}
+ #ar .arHead strong{font-size:13px}
+}
+html body #roomNav nav .houseBack,html body dialog form>.row .houseBack{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ background:var(--brand);color:var(--mark);font:800 14px M,system-ui;
+ white-space:nowrap;border:0;border-radius:13px;min-height:44px;min-width:76px;
+ padding:8px 11px!important;flex:none
+}
+.houseBack svg{width:19px;height:19px;flex:none}
+dialog:has(.landing) .houseBack{margin-right:auto}
+#roomNav nav .houseBack+strong{display:none}
+@media(max-width:360px){
+ html body dialog:has(.landing) form>.row:has(.houseBack) button:not(.houseBack){padding-inline:5px}
+ html body #roomNav nav .houseBack,html body dialog form>.row .houseBack{min-width:68px;padding-inline:7px!important}
+}
+/* Isolate camera controls from theme transitions and the page palette. */
+html body #ar :is(.arHead,.arPanel) :is(button,small,label,p,span,b,strong,output){
+ transition:none!important;-webkit-text-fill-color:currentColor!important
+}
+html body #ar :is(.arHead,.arPanel) button{
+ color:#102923!important;background:#f7faf8!important;opacity:1!important
+}
+html body #ar .arPanel :is(#mark:not(:disabled),#axes .active){background:#93f5cf!important;color:#09271f!important}
+html body #ar .arPanel button:disabled{background:#354c48!important;color:#e4efec!important;opacity:1!important}
+html body #ar .arPanel #mark.marked:after{color:white!important;-webkit-text-fill-color:white!important}
+html body #ar .arPanel :is(small,label){color:#f5faf9!important;opacity:1!important}
+html body #ar .arPanel #lastEdge{color:#fff!important}
+html body #ar .arPanel input{background:#fffdf6!important;color:#101e1a!important;-webkit-text-fill-color:#101e1a!important}
+html body #ar .arHead strong span{color:white!important}
+html body #ar .arHead strong b{color:#98f5d3!important}
+html body #ar .arPanel #pathTotal{color:#ffe08b!important}
+html body #ar.quickTape .arPanel #pathUndo,html body #ar.quickTape .arPanel #again{border-radius:14px;min-height:44px}
+html body #roomNav{position:sticky;top:0;z-index:6}

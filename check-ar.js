@@ -88,6 +88,21 @@ try{
  await p.click('.swapSize')
  await p.click('#scanSize')
  const aim=async(x,y,z)=>p.evaluate(async xyz=>{window.xyz=xyz;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},{x,y,z})
+ await p.evaluate(()=>window.lost=true)
+ await p.waitForSelector('#mark:disabled')
+ assert.match(await p.innerText('#pointTask'),/front left foot/)
+ for(const theme of ['','grey','dusk']){
+ await p.evaluate(mode=>document.documentElement.className=mode,theme)
+ await p.waitForTimeout(250)
+ const colors=await p.evaluate(()=>['#pointTask','#scanStatus'].map(s=>{
+ const style=getComputedStyle(document.querySelector(s));return [style.color,style.backgroundColor,style.webkitTextFillColor]
+ }))
+ const controls=await p.evaluate(()=>['#leave','#again','#mark','.arPanel small'].map(s=>getComputedStyle(document.querySelector(s)).webkitTextFillColor))
+ assert.deepEqual(controls,['rgb(16, 41, 35)','rgb(16, 41, 35)','rgb(228, 239, 236)','rgb(245, 250, 249)'])
+ assert.deepEqual(colors,[['rgb(16, 39, 31)','rgb(255, 245, 214)','rgb(16, 39, 31)'],['rgb(255, 255, 255)','rgb(18, 38, 33)','rgb(255, 255, 255)']])
+ }
+ await p.screenshot({path:'../start-bed.png'})
+ await p.evaluate(()=>{document.documentElement.className='';window.lost=false})
  await aim(0,0,0);await p.click('#mark')
  await p.waitForSelector('#mark.marked')
  await aim(1.6,0,0)
@@ -133,6 +148,8 @@ try{
  await p.click('[data-a=close]')
  await p.click('[data-room=quickScan]')
  await p.click('#quickMeasure')
+ assert.match(await p.innerText('#pointTask'),/bottom left corner/)
+ await p.screenshot({path:'../start-quick.png'})
  await aim(0,0,0);await p.click('#mark')
  await aim(.508,0,0)
  await p.waitForFunction(()=>document.querySelector('#ar p').textContent.includes('20 in'))
