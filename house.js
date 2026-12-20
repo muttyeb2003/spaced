@@ -1,3 +1,4 @@
+import {quickTour} from './studio-tools.js'
 import {walkHouse} from './house-walk.js'
 import {starterHouse} from './starter.js'
 import {mark} from './motion.js'
@@ -141,6 +142,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  close.before(b)
  }
  if(overview){
+ quickTour(row,close,icon,icons)
  const dock=document.createElement('div')
  dock.className='tourDock'
  const walk=root.querySelector('.walkAll')

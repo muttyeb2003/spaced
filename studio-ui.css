@@ -467,3 +467,73 @@ html .wholeWalk #passageDoor{position:absolute;left:4%;top:calc(max(12px,env(saf
 html .wholeWalk #passageDoor{flex-direction:column;gap:1px;max-width:42vw;padding:8px 15px;border-radius:16px}
 html .wholeWalk #passageDoor small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1.2;color:#50655e}
 @media(prefers-reduced-motion:no-preference){#passageDoor:not([hidden]){animation:lift .18s ease-out}}
+/* Quick tour */
+html body dialog.quickTour{width:min(94vw,420px);padding:20px;background:var(--card);color:var(--ink);border-radius:26px;margin:auto;max-height:90dvh}
+.quickTour .row{justify-content:space-between}
+.quickTour h2{font:normal 24px/1.12 var(--serif);margin:0}
+html .quickTour button{min-height:44px;min-width:44px}
+html .quickTour .row button,.pageDots button{background:transparent;color:var(--ink);border:0}
+.goalPages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-inline:contain;margin-top:18px;border-radius:20px}
+.goalPages article{flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;background:var(--jade);padding:22px}
+.goalPages article:nth-child(2){background:var(--peach)}
+.goalPages article:last-child{background:var(--sky)}
+.goalPages article svg{width:48px;height:48px;stroke-width:1.35}
+.goalPages h3{font:normal 26px var(--serif);margin:16px 0 6px}
+html .goalPages p{color:inherit;line-height:1.55;margin:0}
+.pageDots,.ruler .readout{display:flex;justify-content:center;align-items:center}
+.pageDots button:before{content:"";height:8px;width:8px;background:var(--stroke);border-radius:8px}
+.pageDots button[aria-pressed=true]:before{width:24px;background:var(--accent)}
+html .quickTour .primary{width:100%;min-height:52px;background:var(--brand);color:var(--mark)}
+.ruler{background:var(--wash);padding:0 10px;border-radius:16px;min-width:0}
+.ruler summary{cursor:pointer;padding:13px 4px;font-weight:700;font-size:14px}
+.ruler .axes{display:flex;gap:2px}
+html dialog .ruler button{min-height:44px;min-width:44px;background:var(--card);color:var(--ink);border-radius:12px;border:0}
+html dialog .axes button{flex:1;padding:4px;font-size:13px}
+html dialog .axes button[aria-pressed=true]{background:var(--brand);color:var(--mark)}
+.ruler .readout{gap:12px;padding:10px 0;font-size:20px;font-variant-numeric:tabular-nums}
+.readout strong{min-width:6em;text-align:center}
+.readout span{display:inline-block;white-space:pre}
+.scaleTrack{height:54px;overflow:auto hidden;scrollbar-width:none;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent);position:relative}
+.scaleTrack:before{content:"";display:block;position:sticky;left:calc(50% - 1px);width:3px;height:44px;margin-bottom:-44px;background:var(--accent);border-radius:2px}
+.scaleTrack div{width:calc(100% + 17988px);height:40px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 12px) 0 bottom/100% 14px no-repeat,repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 60px) 48px bottom/100% 30px no-repeat;background-origin:content-box;padding:0 50%;box-sizing:border-box;background-clip:content-box}
+.planSketch{position:absolute;width:230px;height:230px;border:1px solid #ffd4a555;background:linear-gradient(90deg,transparent 32%,#ffd4a544 32% 32.5%,transparent 32.5%),linear-gradient(transparent 66%,#ffd4a544 66% 66.5%,transparent 66.5%);opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .planSketch{animation:draftPlan 1.15s both}
+ @keyframes draftPlan{0%{transform:rotate(-24deg) scale(.55)}40%{opacity:1}100%{transform:rotate(0) scale(1.5);opacity:0}}
+ .pageDots button:before{transition:width .24s,background .24s}
+ .ruler[open]>div{animation:lift .28s both}
+ #findPieces{transition:box-shadow .2s,background .2s}
+ #findPieces:focus{box-shadow:0 0 0 4px var(--jade)}
+}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html .hub .layouts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.layouts>div{position:relative;display:flex}
+html dialog .hub .layouts .toolTile{width:100%;min-height:112px!important;justify-content:end;padding:12px 5px;overflow-wrap:anywhere}
+html dialog .hub .layouts .favorite{position:absolute;inset:0 0 auto auto;width:44px;height:44px;min-height:44px;padding:10px;background:transparent;border:none;color:var(--muted);box-shadow:none}
+.favorite svg{stroke:currentColor;stroke-width:1.7;fill:none;width:21px}
+.favorite[aria-pressed=true] svg{color:var(--accent);fill:currentColor}
+html .hub .layouts>div:has([aria-pressed=true]) .toolTile{border-color:var(--accent)}
+.undoRoom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--jade);border-radius:14px;overflow-wrap:anywhere}
+html dialog .resetSearch{display:block;margin:10px auto;background:var(--wash);color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+ .favorite[aria-pressed=true] svg{animation:heartBeat .42s both}
+ @keyframes heartBeat{0%{transform:scale(.65)}42%{transform:scale(1.38) rotate(-9deg)}75%{transform:scale(.92)}}
+ .undoRoom{animation:lift .23s both}
+}
+@media(max-width:480px){
+ html #roomNav nav{gap:4px}
+ html #roomNav nav button{padding-inline:4px;min-width:0;overflow-wrap:anywhere;white-space:normal}
+ html #roomNav nav strong{font-size:18px;gap:3px}
+ html #roomNav nav strong b{width:24px}
+ html #room #workbench{grid-template-columns:repeat(5,minmax(0,1fr))}
+ html #room #workbench button{min-width:0;overflow-wrap:anywhere;white-space:normal}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ruler .readout strong{transition:rotate .15s ease-out}
+ .favorite[aria-pressed=true] svg path{animation:fillHeart .38s ease-out both}
+ @keyframes fillHeart{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .layouts>div{transition:translate .2s ease-out}
+ .layouts>div:hover{translate:0 -3px}
+}

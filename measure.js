@@ -92,7 +92,7 @@ export function setupMeasure(dialog){
  const inputs=[...overlay.querySelectorAll('.dims input')]
  if(review){
  if(!inputs.every(f=>f.reportValidity()))return
- fields.forEach((f,i)=>{if(!auto||i<2)f.value=inputs[i].value})
+ fields.forEach((f,i)=>{if(!auto||i<2){f.value=inputs[i].value;f.dispatchEvent(new Event('change'))}})
  note.textContent=auto?'Visible floor estimate only. Check both axes, swap width and depth if needed, and enter height.':'Three AR estimates applied. Verify against a tape.'
  return leave()
  }
@@ -125,7 +125,7 @@ export function setupMeasure(dialog){
  }
  if(review){
  if(!input.reportValidity()||!input.value)return
- fields[axis].value=input.value;done.add(axis)
+ fields[axis].value=input.value;fields[axis].dispatchEvent(new Event('change'));done.add(axis)
  note.textContent='AR estimate applied. Verify with a tape and edit as needed.'
  if(done.size===3)return leave()
  return reset(names.findIndex((_,i)=>!done.has(i)))

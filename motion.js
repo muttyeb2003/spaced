@@ -5,7 +5,7 @@ window.opening=()=>{
  const intro=document.createElement('button')
  intro.id='opening'
  intro.ariaLabel='Skip opening'
- intro.innerHTML=mark+'<strong>Spaced</strong><small>ROOM STUDIO</small>'
+ intro.innerHTML='<i class="planSketch"></i>'+mark+'<strong>Spaced</strong><small>ROOM STUDIO</small>'
  ;(document.querySelector('dialog[open]:has(.landing)')||document.body).append(intro)
  intro.onclick=()=>intro.remove()
  setTimeout(()=>intro.remove(),1320)
@@ -101,7 +101,7 @@ document.addEventListener('click',e=>{
  if(reduce.matches)return
  const b=e.target.closest('button')
  const bar=b?.parentElement
- if(!bar?.matches('.levelSwitch,.rtools>div:first-child,#variants,#bedStyles,.toolbar .switch,.houseTabs,#woods,#themes'))return
+ if(!bar?.matches('.axes,.levelSwitch,.rtools>div:first-child,#variants,#bedStyles,.toolbar .switch,.houseTabs,#woods,#themes'))return
  const active=()=>bar.querySelector('button:is(.chosen,.active,[aria-pressed=true],[aria-expanded=true])')
  const prev=active()
  if(!prev||prev===b)return

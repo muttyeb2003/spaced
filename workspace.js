@@ -59,7 +59,19 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  }
  function settings(){
  show('Settings','<fieldset class="modes"><legend>Appearance</legend><div class="modeRail"><i aria-hidden="true"></i>'+['Light','Grey','Dark'].map((label,i)=>'<label><input type="radio" name="interface" id="'+['lightUi','greyUi','nightUi'][i]+'" value="'+label.toLowerCase()+'" '+(prefs.mode===label.toLowerCase()?'checked':'')+'><span><i data-lucide="'+['sun','circle','moon'][i]+'"></i></span>'+label+'</label>').join('')+'</div></fieldset><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback</label><details class="moreSettings"><summary>Help &amp; extras</summary><p>Set room size, then add furniture. Tap a piece to edit it. Check 3D and Walk before moving real furniture. Verify measurements and access in person.</p>'+B('tips','circle-help','Room help','light')+btn('replay','Replay opening')+btn('projects','Projects')+'</details>')
- for(const input of dialog.querySelectorAll('[name=interface]'))input.onchange=()=>{prefs.mode=input.value;theme();put('prefs2',prefs)}
+ for(const input of dialog.querySelectorAll('[name=interface]'))input.onchange=()=>{
+ prefs.mode=input.value
+ put('prefs2',prefs)
+ if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){theme();return}
+ const thumb=dialog.querySelector('.modeRail>i')
+ thumb.animate([{scale:'1'},{scale:'1.22 .86'},{scale:'.94 1.05'},{scale:'1'}],350)
+ const rect=input.parentElement.getBoundingClientRect()
+ const x=rect.left+rect.width/2,y=rect.top+rect.height/2
+ const transition=document.startViewTransition(theme)
+ transition.ready.then(()=>document.documentElement.animate({
+ clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+Math.hypot(innerWidth,innerHeight)+'px at '+x+'px '+y+'px)']
+ },{duration:400,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})
+ }
  const rail=dialog.querySelector('.modeRail'),thumb=rail.firstElementChild
  let drag=null
  rail.onpointerdown=e=>{
@@ -82,6 +94,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  }
  dialog.querySelector('#buzz').onchange=e=>{prefs.buzz=e.target.checked;put('prefs2',prefs)}
  }
+ let removed=null
  function dashboard(library=false){
  const r=get(),saved=getSaved(),draft=local('spacedDraft',null)
  show('Projects',`<div class="projectHero"><div><small>IN THE EDITOR</small><h3>${esc(r.name)}</h3><span>${(r.size[0]*r.size[1]/10000).toFixed(1)} m² · ${r.items.length} pieces</span></div>${btn('resume','Continue')}</div>
@@ -89,6 +102,8 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  <div id="projectTools"><div class="toolsGrid">${menu('ideas','layers','Templates')}${menu('share','share-2','Share')}${menu('compare','grid-2x2','Compare')}${menu('moving','boxes','Moving')}${menu('shop','package','Shopping')}${menu('setup','settings','Settings')}${B('photo','camera','Photo scan','toolTile')}${B('blueprint','grid-2x2','Blueprint','toolTile')}${B('sync','refresh-cw','Live sync','toolTile')}</div>
  ${btn('challenge','Design challenges & badges')}</div>
  <section id="myRooms" hidden>
+ ${removed?'<div class="undoRoom" role="status"><span>Removed '+esc(removed.room.name)+'</span>'+btn('restoreRoom','Undo')+'</div>':''}
+ ${!saved.length?'<small>Save a room in the studio to find it here.</small>':''}
  ${draft?btn('recover','Recover last edit · '+esc(draft.name)):''}
  <div class="pair">${B('empty','plus','New room','dark')}${btn('copy','Save a copy')}</div>
  ${saved.map((q,i)=>'<div class="projectItem">'+B('loadRoom'+i,'house',esc(q.name),'light',q.name)+btn('del'+i,'Remove','text')+'</div>').join('')}
@@ -210,9 +225,21 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  }
 
  function ideas(){
- show('Start from a layout','<p>Choose a furnished example. Use Undo to return to the previous design.</p><div class="toolsGrid">'+kinds.map((k,i)=>menu('idea'+i,['monitor','grid-2x2','bed-double','leaf','lamp','box','sofa','house'][i],k)).join('')+'</div>')
+ const stored=local('favoriteLayouts',[])
+ const favorites=new Set(Array.isArray(stored)?stored:[])
+ const glyphs=['monitor','grid-2x2','bed-double','leaf','lamp','box','sofa','house']
+ const cards=kinds.map((k,i)=>({k,i})).sort((a,b)=>Number(favorites.has(b.k))-Number(favorites.has(a.k)))
+ show('Start from a layout','<p>Choose a furnished example. Tap a heart to put it first next time.</p><div class="toolsGrid layouts">'+cards.map(({k,i})=>
+ '<div>'+menu('idea'+i,glyphs[i],k)+'<button type="button" class="favorite" aria-label="Favorite '+k+'" aria-pressed="'+favorites.has(k)+'" data-kind="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"/></svg></button></div>').join('')+'</div><small>Use Undo to return to the previous design.</small>')
+ for(const heart of dialog.querySelectorAll('.favorite'))heart.onclick=()=>{
+ const key=kinds[heart.dataset.kind],next=new Set(favorites)
+ if(next.has(key))next.delete(key);else next.add(key)
+ if(!put('favoriteLayouts',[...next]))return
+ if(next.has(key))favorites.add(key);else favorites.delete(key)
+ heart.setAttribute('aria-pressed',favorites.has(key))
  }
- dialog.addEventListener('click',async e=>{
+ }
+  dialog.addEventListener('click',async e=>{
  const a=e.target.closest('[data-pro]')?.dataset.pro
  if(!a)return
  const n=Number(a.match(/\d+$/)?.[0])
@@ -223,7 +250,23 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  if(a.startsWith('del')){
  const next=getSaved().slice()
  if(!confirm('Remove '+next[n].name+' from saved rooms?'))return
- next.splice(n,1);setSaved(next);dashboard(true)
+ const [room]=next.splice(n,1)
+ if(!setSaved(next))return
+ removed={room,n}
+ const row=e.target.closest('.projectItem')
+ if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const list=row.parentElement
+ list.inert=true
+ await row.animate([{height:row.offsetHeight+'px'},{height:'0px',opacity:0,translate:'-25% 0'}],220).finished.catch(()=>{})
+ if(!row.isConnected||!dialog.open)return
+ }
+ dashboard(true)
+ }
+ if(a==='restoreRoom'&&removed){
+ const next=getSaved().slice()
+ if(next.some(r=>r.name===removed.room.name)){notify('A room already has this name');return}
+ next.splice(removed.n,0,removed.room)
+ if(setSaved(next)){removed=null;dashboard(true);notify('Room restored')}
  }
  if(a.startsWith('qr')||a.startsWith('drop')){
  const boxes=local('moveBoxes2',[]),box=boxes[n]
