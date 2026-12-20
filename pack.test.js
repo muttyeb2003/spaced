@@ -104,3 +104,24 @@ test('sampled turning circle excludes furniture footprints',()=>{
  assert.equal(turningSpace(r,[]).r,150)
  assert.equal(turningSpace(r,[{x:0,z:0,w:200,d:300}]).r,100)
 })
+
+import {starterHouse} from './starter.js'
+test('furnished starter floors have aligned stairs, clear furniture and washroom routes',async()=>{
+ const layout=await import('./layout.js'),routes=await import('./routes.js')
+ const floors=starterHouse()
+ assert.equal(floors.length,2)
+ const stairPositions=floors.map(f=>{
+ assert.ok(routes.route(f).points)
+ assert.equal(new Set(f.rooms.map(r=>r.uid)).size,f.rooms.length)
+ for(const r of f.rooms){
+ assert.ok(r.items.length)
+ assert.equal(r.items.length,r.manual.length)
+ assert.ok(r.manual.every(b=>layout.clear(r,b,r.manual)),r.name)
+ assert.ok(!f.rooms.some(q=>r!==q&&layout.overlaps(routes.footprint(q),routes.footprint(r))))
+ }
+ const stairs=f.rooms.find(r=>r.use==='Stairwell')
+ const step=stairs.manual.find(b=>b.kind==='stairs')
+ return [stairs.x+step.x,stairs.z+step.z,step.w,step.d]
+ })
+ assert.deepEqual(stairPositions[0],stairPositions[1])
+})

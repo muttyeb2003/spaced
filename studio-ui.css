@@ -375,3 +375,8 @@ dialog:has(.landing) form>.row button[data-a=close]{background:var(--brand);colo
 .house.overview .levelBar:after{content:'Choose a floor';color:var(--ink);font-size:13px;font-weight:700}
 @media(max-width:355px){dialog:has(.landing) h2{font-size:17px;gap:3px}dialog:has(.landing) form>.row{gap:0}}
 dialog:has(.landing) h2[tabindex="-1"]{outline:none}
+.house .mapStage .labelToggle{position:absolute;top:10px;right:10px;padding:6px 11px;min-height:34px;font-size:12px;border-radius:17px;background:var(--card);color:var(--ink);border:1px solid var(--stroke)}
+#levelScene[hidden]+.labelToggle,#levelScene.flying+.labelToggle{display:none}
+#levelScene.noLabels .zoneLabel{opacity:0;pointer-events:none;visibility:hidden!important}
+.house #levelScene .zoneLabel{transition:opacity .16s ease-out}
+html body .house #levelScene button.zoneLabel:active{scale:1!important;filter:brightness(1.25)}

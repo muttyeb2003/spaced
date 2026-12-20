@@ -19,7 +19,7 @@ export function showLevel(host,home,enter,levels=null){
  scene.add(key,new T.HemisphereLight('#fffefa','#dbc9b2',1.82))
  const parts=[],tags=[],centers=[]
  let minX=Infinity,minZ=Infinity,maxX=0,maxZ=0
- const rise=levels?Math.max(370,...levels.flatMap(f=>f.rooms.map(r=>r.size[1]*.65+180))):0
+ const rise=levels?Math.max(370,...levels.map(f=>Math.max(...f.rooms.map(r=>r.z+r.size[1]))*.91+245)):0
  const totalRise=levels?(levels.length-1)*rise:0
  function buildFloor(home,n){
  const rooms=home.rooms,base=rise*n,first=parts.length
@@ -100,10 +100,13 @@ export function showLevel(host,home,enter,levels=null){
  tags.forEach((tag,i)=>{
  const p=centers[i].clone().project(cam)
  const x=(p.x+1)*width/2,y=(1-p.y)*height/2
- tag.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)'
  const half=tag._half??(tag._half=tag.offsetWidth/2)
- tag.style.visibility=occupied.some(([a,b,c])=>Math.abs(x-a)<half+c+3&&Math.abs(y-b)<32)?'hidden':'visible'
- if(tag.style.visibility==='visible')occupied.push([x,y,half])
+ const row=[0,16,-16,33,-33,49,-49].map(d=>y+d).find(v=>
+ v>15&&v<height-15&&!occupied.some(([a,b,c])=>Math.abs(x-a)<half+c+3&&Math.abs(v-b)<33))
+ tag.style.visibility=row==null?'hidden':'visible'
+ if(row==null)return
+ tag.style.transform='translate(-50%,-50%) translate('+x+'px,'+row+'px)'
+ occupied.push([x,row,half])
  })
  }
  function resize(){
@@ -111,7 +114,7 @@ export function showLevel(host,home,enter,levels=null){
  if(!w||!h||disposed)return
  renderer.setSize(w,h,false)
  tags.forEach(t=>t._half=null)
- const extent=levels?(W*.32+D*.95)*.47+180+totalRise*.9:W*.31+D*.94+80
+ const extent=levels?(W*.32+D*.95)*.58+220+totalRise*.85:W*.31+D*.94+80
  const unit=Math.max((W*.95+D*.32+22)/w,extent/h)*1.12
  Object.assign(cam,{left:-w*unit/2,right:w*unit/2,top:h*unit/2,bottom:-h*unit/2})
  cam.updateProjectionMatrix();draw()
@@ -119,7 +122,7 @@ export function showLevel(host,home,enter,levels=null){
  function reset(){
  if(flying)return
  controls.target.copy(mid)
- cam.position.copy(mid).add(new T.Vector3(1400,levels?2250:7400,4100))
+ cam.position.copy(mid).add(new T.Vector3(1400,levels?3000:7400,4100))
  cam.zoom=1;controls.update();resize()
  }
  const observer=new ResizeObserver(resize)
