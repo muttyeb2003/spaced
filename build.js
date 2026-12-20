@@ -16,3 +16,4 @@ await build({entryPoints:['recognize.js'],bundle:true,minify:true,format:'esm',o
 fs.mkdirSync('dist',{recursive:true})
 for (const path of [...assets,'sw.js','LICENSES.txt']) fs.copyFileSync(path,'dist/'+path)
 fs.cpSync('detector','dist/detector',{recursive:true})
+fs.copyFileSync('spaced-demo.mp4','dist/spaced-demo.mp4')
