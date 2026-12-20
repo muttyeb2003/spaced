@@ -380,3 +380,8 @@ dialog:has(.landing) h2[tabindex="-1"]{outline:none}
 #levelScene.noLabels .zoneLabel{opacity:0;pointer-events:none;visibility:hidden!important}
 .house #levelScene .zoneLabel{transition:opacity .16s ease-out}
 html body .house #levelScene button.zoneLabel:active{scale:1!important;filter:brightness(1.25)}
+.house .mapStage .walkAll{position:absolute;top:10px;left:10px;background:var(--brand);color:var(--mark);min-height:36px;padding:7px 14px;border-radius:22px;font-size:13px}
+#levelScene[hidden]~.walkAll,#levelScene[hidden]~.labelToggle,#levelScene.flying~.walkAll,#levelScene.flying~.labelToggle{display:none}
+.wholeWalk strong{font-size:13px;text-align:left;line-height:1.25}
+.wholeWalk section button{font-size:13px;white-space:nowrap;padding:9px}
+html body dialog.explore.wholeWalk[open]{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;animation:none} .wholeWalk canvas{display:block} .wholeWalk section:first-of-type{top:max(12px,env(safe-area-inset-top))}

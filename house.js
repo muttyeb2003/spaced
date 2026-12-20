@@ -1,3 +1,4 @@
+import {walkHouse} from './house-walk.js'
 import {starterHouse} from './starter.js'
 import {mark} from './motion.js'
 import {showLevel} from './level-view.js'
@@ -96,7 +97,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  const input=(name,val,title,min=0,max=3000)=>'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
  wall=Math.min(wall,Math.max(0,doors.length-1))
  const tools=[['rooms','Rooms','house'],['doors','Doors','door-closed'],['access','Access','waypoints'],['levels','Floors','layers'],['files','Plans','grid-2x2']]
- modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to enter · Drag to orbit</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
+ modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to enter · Drag to orbit</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
  <button type="button" class="routeStatus" data-fold="access"><span>Bathroom access</span><b>${line?(path.length/100).toFixed(2)+' m · '+home.width+' cm':esc(path.message)}</b></button>
  <div class="houseTabs">${tools.map(([k,label,i])=>'<button type="button" aria-expanded="false" aria-controls="fold-'+k+'" data-fold="'+k+'">'+icon(i)+label+'</button>').join('')}</div>
  <div class="houseBody">
@@ -108,7 +109,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  <details><summary>Bed &amp; route settings</summary><small>Protection blocks furniture edits that remove a route. Walls and doors can still affect access.</small><label>Starting room<select id="fromRoom">${home.rooms.map((s,i)=>placed(s).some(v=>v.kind==='bed')?'<option value="'+s.uid+'" '+(s.uid===home.start?'selected':'')+'>'+esc(s.name)+'</option>':'').join('')}</select></label>
  <label>Bedside<select id="side">${['Either side','Left or top','Right or bottom'].map((s,i)=>'<option value="'+['either','low','high'][i]+'" '+(home.side===['either','low','high'][i]?'selected':'')+'>'+s+'</option>').join('')}</select></label></details>
  ${button('improve','Try a shorter route','primary')}${notice?'<small>'+esc(notice)+'</small>':''}</section>
- <section hidden id="fold-levels"><a href="${demo?'./':'?house=demo'}">${demo?'Return to my house':'Explore furnished two-storey demo'}</a>${button('levelAdd','Add floor','primary')}<label>Name<input id="levelLabel" maxlength="32" value="${esc(home.label||('Floor '+(level+1)))}"></label>${button('renameFloor','Rename')}${button('levelDelete','Delete this floor')}<p>Each level has an independent map and route check. Stairs are furniture markers. Routes stay on one level.</p></section>
+ <section hidden id="fold-levels"><a href="${demo?'./':'?house=demo'}">${demo?'Return to my house':'Explore furnished two-storey demo'}</a>${button('levelAdd','Add floor','primary')}<label>Name<input id="levelLabel" maxlength="32" value="${esc(home.label||('Floor '+(level+1)))}"></label>${button('renameFloor','Rename')}${button('levelDelete','Delete this floor')}<p>Each level has an independent map and route check. Align matching stairs on two adjacent levels to walk between them. Routes stay on one level.</p></section>
  <section hidden id="fold-rooms"><div class="houseRooms">${home.rooms.map((q,i)=>button('room'+i,esc(q.name),index===i?'dark':'light')).join('')}</div>
  ${button('furnish','Furnish '+esc(r.name),'primary')}
  <details><summary>Copy furniture</summary>${button('bring','Copy furniture from '+esc(openDesign.name))}<small>Copying replaces the selected room’s furniture. Use Undo to restore it.</small></details>
@@ -291,6 +292,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  if(a.startsWith('room')){index=+a.slice(4);show();return}
  if(a.startsWith('width'))return commit(()=>home.width=+a.slice(5))
  switch(a){
+ case 'walkAll':walkHouse(floors,overview?0:level,notify);break
  case 'labels':{
  const hidden=host.classList.toggle('noLabels')
  const toggle=root.querySelector('.labelToggle')

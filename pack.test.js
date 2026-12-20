@@ -125,3 +125,22 @@ test('furnished starter floors have aligned stairs, clear furniture and washroom
  })
  assert.deepEqual(stairPositions[0],stairPositions[1])
 })
+
+import {navigation} from './house-walk.js'
+test('walk through hall door, climb, cross landing into bedroom, and return downstairs',()=>{
+ const nav=navigation(starterHouse()),actor=nav.player(0)
+ let x=830,z=490
+ function go(a,b){
+ while(x!==a||z!==b){
+ x+=Math.sign(a-x);z+=Math.sign(b-z)
+ assert.ok(actor.move(x,z),[x,z].join(','))
+ }
+ }
+ assert.equal(actor.move(700,570),false)
+ go(830,890);go(938,890);go(938,730)
+ assert.ok(actor.y>100&&actor.y<200)
+ go(938,587);go(830,587);go(830,500);go(750,500);go(750,400)
+ assert.equal(nav.room(actor.floor,x,z).name,'Bedroom 2')
+ go(750,500);go(830,500);go(830,587);go(938,587);go(938,890)
+ assert.equal(actor.y,0)
+})

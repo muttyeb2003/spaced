@@ -1,0 +1,147 @@
+import * as T from 'three'
+import {walls,placed} from './routes.js'
+import {buildInterior} from './studio.js'
+import {walkRoom} from './explore.js'
+
+const rise=285
+const inside=(b,x,z,p=0)=>x>b.x-p&&x<b.x+b.w+p&&z>b.z-p&&z<b.z+b.d+p
+export function navigation(floors){
+ const maps=floors.map(f=>{
+ const items=f.rooms.flatMap(r=>placed(r).map(b=>({...b,x:r.x+b.x,z:r.z+b.z})))
+ return {...walls(f),items,rooms:f.rooms}
+ })
+ const ramps=[]
+ maps.forEach((m,i)=>{
+ for(const b of m.items){
+ if(b.kind!=='stairs'||!maps[i+1])continue
+ const top=maps[i+1].items.find(t=>t.kind==='stairs'&&t.x===b.x&&t.z===b.z&&t.w===b.w&&t.d===b.d&&t.r===b.r)
+ if(!top||ramps.some(r=>r.top===b))continue
+ const axis=b.r%2?'x':'z',len=axis==='x'?b.w:b.d
+ const dir=[-1,-1,1,1][b.r]
+ const start=b[axis]+(dir<0?len:0)
+ const ramp={b,top,i,axis,len,start,dir,progress:(x,z)=>((axis==='x'?x:z)-start)*dir/len}
+ ramps.push(ramp)
+ }
+ })
+ for(const m of maps)m.blocks=[...m.segments,...m.items.filter(b=>!ramps.some(r=>r.b===b||r.top===b))]
+ function room(i,x,z){return maps[i].rooms.find(r=>x>=r.x&&z>=r.z&&x<=r.x+r.size[0]&&z<=r.z+r.size[1])}
+ function fits(i,x,z){return !!room(i,x,z)&&!maps[i].blocks.some(b=>inside(b,x,z,14))}
+ function player(i){
+ let ramp=null,y=i*rise
+ function move(x,z){
+ if(ramp){
+ const t=ramp.progress(x,z)
+ if(t>0&&t<1){
+ const b=ramp.b
+ if(ramp.axis==='z'?x<b.x+12||x>b.x+b.w-12:z<b.z+12||z>b.z+b.d-12)return false
+ y=(ramp.i+t)*rise;return true
+ }
+ const next=ramp.i+Number(t>=1)
+ if(!fits(next,x,z))return false
+ i=next;ramp=null;y=i*rise;return true
+ }
+ if(!fits(i,x,z))return false
+ const r=ramps.find(r=>(r.i===i||r.i+1===i)&&inside(r.b,x,z))
+ if(r){
+ const t=r.progress(x,z)
+ if(Math.abs(t-(i-r.i))*r.len>8)return false
+ ramp=r;y=(r.i+t)*rise
+ }
+ return true
+ }
+ return {move,get y(){return y},get floor(){return i},get climbing(){return !!ramp}}
+ }
+ return {maps,ramps,room,fits,player}
+}
+
+export function walkHouse(floors,level,notify){
+ const {maps,ramps,player,room,fits}=navigation(floors)
+ const actor=player(level)
+ const parts=[]
+ function box(x,y,z,w,h,d,color){
+ if(w>0&&h>0&&d>0)parts.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),new T.Color(color)])
+ }
+ function slab(r,y,holes,color){
+ let rects=[{x:r.x,z:r.z,w:r.size[0],d:r.size[1]}]
+ for(const b of holes){
+ rects=rects.flatMap(a=>{
+ const x=Math.max(a.x,b.x),z=Math.max(a.z,b.z),u=Math.min(a.x+a.w,b.x+b.w),v=Math.min(a.z+a.d,b.z+b.d)
+ if(x>=u||z>=v)return [a]
+ return [{...a,w:x-a.x},{...a,x:u,w:a.x+a.w-u},{x,z:a.z,w:u-x,d:z-a.z},{x,z:v,w:u-x,d:a.z+a.d-v}]
+ })
+ }
+ for(const a of rects)box(a.x+a.w/2,y,a.z+a.d/2,a.w,6,a.d,color)
+ }
+ maps.forEach((m,i)=>{
+ const base=i*rise
+ const down=ramps.filter(r=>r.i+1===i).map(r=>r.b),up=ramps.filter(r=>r.i===i).map(r=>r.b)
+ for(const r of m.rooms){
+ const group=new T.Group()
+ group.position.set(r.x,base,r.z)
+ if(!m.rooms.some(q=>q.z+q.size[1]===r.z&&q.x<r.x+r.size[0]&&q.x+q.size[0]>r.x)&&(r.win??33)>0){
+ const w=Math.min(r.size[0]*.7,r.size[0]*(r.win??33)/100)
+ const cx=r.x+Math.max(w/2+8,Math.min(r.size[0]-w/2-8,r.size[0]*(r.center??60)/100))
+ box(cx,base+155,r.z+4,w+12,129,4,'#fff6e7')
+ box(cx,base+155,r.z+7,w,117,3,'#91cfea')
+ box(cx,base+155,r.z+10,4,118,3,'#fff6e7')
+ box(cx,base+155,r.z+10,w,4,3,'#fff6e7')
+ }
+ const list=placed(r).filter(b=>b.kind!=='stairs'||![...up,...down].some(t=>t.x===r.x+b.x&&t.z===r.z+b.z))
+ buildInterior(r,list,group,{overview:true}).moves.forEach(fn=>fn(1))
+ group.updateMatrixWorld(true)
+ const cut=down.some(b=>inside(b,r.x+r.size[0]/2,r.z+r.size[1]/2)||room(i,b.x+1,b.z+1)===r)
+ group.traverse(o=>{
+ if(!o.isMesh)return
+ const {width,height,depth}=o.geometry.parameters
+ if(!cut||o.parent!==group||o.position.y>0)parts.push([o.matrixWorld.clone().scale(new T.Vector3(width,height,depth)),o.material.color])
+ o.geometry.dispose();o.material.dispose()
+ })
+ if(cut)slab(r,base-3,down,'#e6be91')
+ slab(r,base+273,up,'#fff9ee')
+ }
+ for(const s of m.segments){
+ const x=s.x+s.w/2,z=s.z+s.d/2
+ box(x,base+135,z,s.w+5,270,s.d+5,'#e3e2d5')
+ box(x,base+5,z,s.w+7,10,s.d+7,'#906749')
+ }
+ for(const g of m.doors.filter(g=>g.width)){
+ const mid=(g.lo+g.hi)/2
+ box(g.axis?mid:g.at,base+245,g.axis?g.at:mid,g.axis?g.width:6,50,g.axis?6:g.width,'#e3e2d5')
+ for(const a of [g.lo,g.hi])box(g.axis?a:g.at,base+110,g.axis?g.at:a,g.axis?6:10,220,g.axis?10:6,'#976442')
+ box(g.axis?mid:g.at,base+218,g.axis?g.at:mid,g.axis?g.width:10,6,g.axis?10:g.width,'#976442')
+ }
+ })
+ for(const {i,b,axis,start,dir,len} of ramps){
+ for(let j=0;j<16;j++){
+ const h=(j+1)*rise/16,t=start+dir*(j+.5)*len/16
+ box(axis==='x'?t:b.x+b.w/2,i*rise+h/2,axis==='z'?t:b.z+b.d/2,axis==='x'?len/16:b.w,h,axis==='z'?len/16:b.d,j%2?'#ca915e':'#dea675')
+ }
+ }
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),parts.length)
+ parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+ const spawn=(r)=>{
+ const x=r.x+r.size[0]/2,z=r.z+r.size[1]/2
+ for(let radius=0;radius<Math.max(...r.size);radius+=10)for(let a=-radius;a<=radius;a+=10)for(const [dx,dz] of [[a,radius],[a,-radius],[radius,a],[-radius,a]]){
+ if(room(level,x+dx,z+dz)===r&&fits(level,x+dx,z+dz)&&!ramps.some(t=>inside(t.b,x+dx,z+dz)))return {x:x+dx,z:z+dz,yaw:0}
+ }
+ }
+ let start
+ for(const r of maps[level].rooms.slice().sort((a,b)=>Number(b.use==='Hall')-Number(a.use==='Hall'))){start=spawn(r);if(start)break}
+ if(start){
+ const hall=room(level,start.x,start.z)
+ const entry=maps[level].doors.find(g=>g.width&&g.axis&&g.at===hall.z&&g.lo>=hall.x&&g.hi<=hall.x+hall.size[0])
+ if(entry&&fits(level,(entry.lo+entry.hi)/2,start.z))start.x=(entry.lo+entry.hi)/2
+ }
+ const dispose=()=>{mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}
+ if(!start){dispose();return notify('No clear space to walk here')}
+ function stairs(){
+ const r=ramps.find(t=>t.i===actor.floor||t.i+1===actor.floor)
+ if(!r||actor.climbing)return
+ const {b,axis,dir,len}=r,up=r.i===actor.floor
+ const t=r.start+(up?-5:len+5)*dir
+ const x=axis==='x'?t:b.x+b.w/2,z=axis==='z'?t:b.z+b.d/2
+ if(!fits(actor.floor,x,z))return
+ return {x,z,yaw:Math.atan2(axis==='x'?-dir:0,axis==='z'?-dir:0)+(up?0:Math.PI),pitch:up?.32:-.78}
+ }
+ walkRoom(mesh,{size:[1,1,270]},[],notify,{start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
+}

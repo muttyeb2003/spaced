@@ -1,17 +1,18 @@
 import {doorSpec} from './doors.js'
 import * as T from 'three'
-export function walkRoom(root,room,list,notify){
+export function walkRoom(root,room,list,notify,world=null){
  const [W,D,H]=room.size
- const door=doorSpec(room)
+ const door=world?{w:0}:doorSpec(room)
  function fits(x,z){
  if(room.open&&!door.slide&&door.w&&Math.abs(x-door.x-(door.reverse?door.w:0))<20&&z>D-door.w-16)return false
  return x>=16&&z>=16&&x<=W-16&&z<=D-16&&!list.some(b=>x>b.x-16&&x<b.x+b.w+16&&z>b.z-16&&z<b.z+b.d+16)
  }
  let x=door.w?door.x+door.w/2:W/2,z=D-35
- if(!fits(x,z)){
+ if(world)({x,z}=world.start)
+ else if(!fits(x,z)){
  outer:for(let a=20;a<=W-16;a+=10)for(let b=D-20;b>=16;b-=10)if(fits(a,b)){x=a;z=b;break outer}
  }
- if(!fits(x,z))return notify('No clear place to start. Try moving furniture.')
+ if(!world&&!fits(x,z))return notify('No clear place to start. Try moving furniture.')
  const stage=document.createElement('dialog')
  stage.className='explore'
  stage.innerHTML='<section><div><strong>Room walk</strong><button id="stand">Seated view</button><button id="endWalk">Exit</button></div><small>Left thumb to move · Drag the room to look</small></section><div id="stick" role="group" aria-label="Movement joystick"><div id="thumb"></div></div><section id="pad"><button data-w="a">Left</button><button data-w="w">Forward</button><button data-w="s">Back</button><button data-w="d">Right</button></section>'
@@ -20,7 +21,7 @@ export function walkRoom(root,room,list,notify){
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
  const canvas=renderer.domElement;stage.prepend(canvas);stage.showModal()
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(72,1,1,5000)
- const clone=root.clone();clone.position.set(0,0,0);clone.children.forEach(c=>c.visible=true)
+ const clone=world?root:root.clone();clone.position.set(0,0,0);clone.children.forEach(c=>c.visible=true)
  scene.background=new T.Color(room.night?'#344160':'#e3eae6')
  scene.add(clone,new T.HemisphereLight(room.night?0x929ce9:0xffffff,0xc1b7ac,room.night?1:1.95))
  const light=new T.DirectionalLight(room.night?0xffb472:0xffefdb,room.night?1.5:1.8)
@@ -28,19 +29,35 @@ export function walkRoom(root,room,list,notify){
  const mat=new T.MeshStandardMaterial({color:room.night?0x838398:0xedece6})
  const walls=[]
  const end=door.x+door.w
- for(const [w,h,d,a,b,c] of [[door.x,H,2,door.x/2,H/2,D+1],[W-end,H,2,(W+end)/2,H/2,D+1],[door.w,H-door.h,2,door.x+door.w/2,(H+door.h)/2,D+1],[2,H,D,W+1,H/2,D/2],[W,2,D,W/2,H+1,D/2]]){
+ for(const [w,h,d,a,b,c] of world?[]:[[door.x,H,2,door.x/2,H/2,D+1],[W-end,H,2,(W+end)/2,H/2,D+1],[door.w,H-door.h,2,door.x+door.w/2,(H+door.h)/2,D+1],[2,H,D,W+1,H/2,D/2],[W,2,D,W/2,H+1,D/2]]){
  if(!w||!h)continue
  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
  m.position.set(a,b,c);scene.add(m);walls.push(m)
  }
  let yaw=Math.atan2(x-W/2,z-D/2),pitch=-.25,eye=155,frame,last=performance.now(),look
+ if(world){
+ yaw=world.start.yaw
+ stage.classList.add('wholeWalk')
+ stage.querySelector('small').textContent='Joystick to move · Drag to look'
+ const stand=stage.querySelector('#stand')
+ if(world.stairs){
+ stand.textContent='Find stairs'
+ stand.id='findStairs'
+ stand.onclick=()=>{
+ const spot=world.stairs()
+ if(spot)({x,z,yaw,pitch}=spot)
+ else stage.querySelector('small').textContent='Finish climbing or check stair access'
+ }
+ }else stand.remove()
+ }
+ const title=stage.querySelector('strong')
  const keys=new Set()
  const resize=()=>{cam.aspect=stage.clientWidth/stage.clientHeight;cam.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)}
  const observer=new ResizeObserver(resize);observer.observe(stage);resize()
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);look=[e.clientX,e.clientY,yaw,pitch]}
  canvas.onpointermove=e=>{if(look){yaw=look[2]-(e.clientX-look[0])*.006;pitch=Math.max(-1.3,Math.min(1.25,look[3]-(e.clientY-look[1])*.005))}}
  canvas.onlostpointercapture=()=>look=null
- stage.querySelector('#stand').onclick=e=>{eye=eye===155?110:155;e.target.textContent=eye===155?'Seated view':'Standing view'}
+ if(!world)stage.querySelector('#stand').onclick=e=>{eye=eye===155?110:155;e.target.textContent=eye===155?'Seated view':'Standing view'}
  stage.onkeydown=e=>keys.add(e.key.toLowerCase());stage.onkeyup=e=>keys.delete(e.key.toLowerCase())
  for(const b of stage.querySelectorAll('[data-w]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.w)}
@@ -69,14 +86,21 @@ export function walkRoom(root,room,list,notify){
  const f=forward+Number(keys.has('w'))-Number(keys.has('s')),s=strafe+Number(keys.has('d'))-Number(keys.has('a'))
  speed/=Math.max(1,Math.hypot(f,s))
  const a=x+speed*(-Math.sin(yaw)*f+Math.cos(yaw)*s),b=z+speed*(-Math.cos(yaw)*f-Math.sin(yaw)*s)
+ if(world){
+ if(world.actor.move(a,z))x=a
+ if(world.actor.move(x,b))z=b
+ const text=world.label(x,z)
+ if(title.textContent!==text)title.textContent=text
+ }else{
  if(fits(a,z))x=a
  if(fits(x,b))z=b
- cam.position.set(x,Math.min(eye,H*.9),z);cam.rotation.set(pitch,yaw,0,'YXZ')
+ }
+ cam.position.set(x,(world?.actor.y||0)+Math.min(eye,H*.9),z);cam.rotation.set(pitch,yaw,0,'YXZ')
  renderer.render(scene,cam);frame=requestAnimationFrame(draw)
  }
  draw(last)
  stage.querySelector('#endWalk').onclick=()=>stage.close()
- stage.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('blur',stop);walls.forEach(m=>m.geometry.dispose());mat.dispose();renderer.dispose();renderer.forceContextLoss();stage.remove()}
+ stage.onclose=()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stop);window.removeEventListener('blur',stop);walls.forEach(m=>m.geometry.dispose());mat.dispose();world?.dispose();renderer.dispose();renderer.forceContextLoss();stage.remove()}
 }
 export async function previewAR(model,notify){
  if(!model)return notify('Select a placed item')
