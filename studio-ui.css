@@ -402,3 +402,23 @@ html .wholeWalk .walkMap.compact span:before{content:'Map +';display:block}
 @media(max-height:410px) and (min-width:510px){
  html .wholeWalk section button.walkMap{position:fixed;top:auto;bottom:12px;right:calc(50% - 52px)}
 }
+html .wholeWalk section .mapTools{position:absolute;top:calc(100% + 10px);right:0;display:grid;gap:5px;justify-items:end}
+html .wholeWalk section .mapTools>button:not(.walkMap){min-height:34px;border-radius:18px;font-size:12px;padding:6px 13px;box-shadow:0 2px 9px #18281933}
+html .wholeWalk section .mapTools>button:last-child{background:#fff9ef;color:#92391c}
+.wholeWalk .walkRoute{pointer-events:none}
+html .wholeWalk dialog.destination[open]{width:min(90vw,380px);max-height:80dvh;padding:18px;margin:auto;inset:0;border-radius:22px;background:#fffaf1;color:#143c34;overflow:auto}
+.destination>div:first-child{display:flex;align-items:center;justify-content:space-between}
+.wholeWalk .destination strong{font-size:21px}
+.wholeWalk .destination button{flex:none;min-height:42px;padding:9px 13px}
+.destination select{width:100%;margin:14px 0;background:white;color:#143c34}
+.destRooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wholeWalk .destRooms button{background:#e0efe9;color:#143c34;overflow-wrap:anywhere}
+@media(max-height:560px) and (min-width:510px){
+ html .wholeWalk section .mapTools{position:fixed;top:auto;bottom:12px;right:calc(50% - 52px)}
+}
+@media(max-height:560px) and (max-width:509px){
+ html .wholeWalk section .mapTools{top:100%;gap:2px}
+ html .wholeWalk section .mapTools button.walkMap{width:88px}
+}
+html .wholeWalk section .mapTools button.walkMap{position:relative;inset:auto;scale:1!important}
+html .wholeWalk .destination svg.destPlan{display:block;width:100%;height:auto;max-width:none;max-height:32dvh;margin:0 auto 14px;cursor:pointer;touch-action:manipulation}

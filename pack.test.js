@@ -144,3 +144,28 @@ test('walk through hall door, climb, cross landing into bedroom, and return down
  go(750,500);go(830,500);go(830,587);go(938,587);go(938,890)
  assert.equal(actor.y,0)
 })
+
+import {directions} from './directions.js'
+test('directions follow walkable segments across stairs and reject a sealed room',()=>{
+ const floors=starterHouse()
+ const {maps,ramps,player,room}=navigation(floors)
+ const goal=maps[1].rooms[1]
+ const guide=directions(maps,ramps,1,goal)
+ const walker=player(0)
+ let x=250,z=495
+ for(const floor of [0,1]){
+ const route=guide(floor,x,z)
+ assert.equal(route.to,1)
+ for(const [a,b] of route.points){
+ while(x!==a||z!==b){
+ x+=Math.sign(a-x);z+=Math.sign(b-z)
+ assert.ok(walker.move(x,z))
+ }
+ }
+ }
+ assert.equal(walker.floor,1)
+ assert.equal(room(1,x,z),goal)
+ floors[1].doors['12-16']={width:0,offset:50}
+ const blocked=navigation(floors)
+ assert.equal(directions(blocked.maps,blocked.ramps,1,goal)(0,250,495),null)
+})

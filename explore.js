@@ -51,7 +51,7 @@ export function walkRoom(root,room,list,notify,world=null){
  }
  }else stand.remove()
  }
- const updateMap=world&&minimap(stage,world.maps)
+ const updateMap=world&&minimap(stage,world)
  const title=stage.querySelector('strong')
  const keys=new Set()
  const resize=()=>{cam.aspect=stage.clientWidth/stage.clientHeight;cam.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)}

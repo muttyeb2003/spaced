@@ -49,7 +49,7 @@ export function navigation(floors){
  }
  return true
  }
- return {move,get y(){return y},get floor(){return i},get climbing(){return !!ramp}}
+ return {move,get y(){return y},get floor(){return i},get ramp(){return ramp},get climbing(){return !!ramp}}
  }
  return {maps,ramps,room,fits,player}
 }
@@ -143,5 +143,5 @@ export function walkHouse(floors,level,notify){
  if(!fits(actor.floor,x,z))return
  return {x,z,yaw:Math.atan2(axis==='x'?-dir:0,axis==='z'?-dir:0)+(up?0:Math.PI),pitch:up?.32:-.78}
  }
- walkRoom(mesh,{size:[1,1,270]},[],notify,{maps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
+ walkRoom(mesh,{size:[1,1,270]},[],notify,{maps,ramps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
 }
