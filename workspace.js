@@ -1,3 +1,4 @@
+import {savedRow,shakeOption} from './interactions.js'
 import {kinds,templateRoom} from './templates.js'
 import {catalog,bounds,placements,entrance,overlaps} from './layout.js'
 import {planSVG} from './plan-view.js'
@@ -58,7 +59,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  return '<div class="tinyPlan">'+planSVG(r,l,null,esc)+'</div><strong>'+esc(r.name)+'</strong><small>'+l.length+' / '+r.items.length+' placed · '+currency(cost(r))+' priced</small>'
  }
  function settings(){
- show('Settings','<fieldset class="modes"><legend>Appearance</legend><div class="modeRail"><i aria-hidden="true"></i>'+['Light','Grey','Dark'].map((label,i)=>'<label><input type="radio" name="interface" id="'+['lightUi','greyUi','nightUi'][i]+'" value="'+label.toLowerCase()+'" '+(prefs.mode===label.toLowerCase()?'checked':'')+'><span><i data-lucide="'+['sun','circle','moon'][i]+'"></i></span>'+label+'</label>').join('')+'</div></fieldset><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback</label><details class="moreSettings"><summary>Help &amp; extras</summary><p>Set room size, then add furniture. Tap a piece to edit it. Check 3D and Walk before moving real furniture. Verify measurements and access in person.</p>'+B('tips','circle-help','Room help','light')+btn('replay','Replay opening')+btn('projects','Projects')+'</details>')
+ show('Settings','<fieldset class="modes"><legend>Appearance</legend><div class="modeRail"><i aria-hidden="true"></i>'+['Light','Grey','Dark'].map((label,i)=>'<label><input type="radio" name="interface" id="'+['lightUi','greyUi','nightUi'][i]+'" value="'+label.toLowerCase()+'" '+(prefs.mode===label.toLowerCase()?'checked':'')+'><span><i data-lucide="'+['sun','circle','moon'][i]+'"></i></span>'+label+'</label>').join('')+'</div></fieldset><label><input id="buzz" type="checkbox" '+(prefs.buzz?'checked':'')+'> Touch feedback</label><details class="moreSettings"><summary>Help &amp; extras</summary><label><input type="checkbox" id="shakeUndo"> Shake to undo in this tab</label><p>Set room size, then add furniture. Tap a piece to edit it. Check 3D and Walk before moving real furniture. Verify measurements and access in person.</p>'+B('tips','circle-help','Room help','light')+btn('replay','Replay opening')+btn('projects','Projects')+'</details>')
  for(const input of dialog.querySelectorAll('[name=interface]'))input.onchange=()=>{
  prefs.mode=input.value
  put('prefs2',prefs)
@@ -92,7 +93,28 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  rail.onpointercancel();target.click()
  }else drag=null
  }
+ shakeOption(dialog.querySelector('#shakeUndo'),notify)
  dialog.querySelector('#buzz').onchange=e=>{prefs.buzz=e.target.checked;put('prefs2',prefs)}
+ }
+ async function removeRoom(n,row){
+ const next=getSaved().slice()
+ const [room]=next.splice(n,1)
+ if(!setSaved(next))return
+ removed={room,n}
+
+ if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const list=row.parentElement
+ list.inert=true
+ await row.animate([{height:row.offsetHeight+'px'},{height:'0px',opacity:0,translate:'-25% 0'}],220).finished.catch(()=>{})
+ if(!row.isConnected||!dialog.open)return
+ }
+ dashboard(true)
+ }
+ function copyRoom(source){
+ const q=structuredClone(source),s=getSaved()
+ let i=1
+ do{q.name=source.name.slice(0,23)+' copy '+i++}while(s.some(t=>t.name===q.name))
+ if(setSaved([q,...s]))dashboard(true)
  }
  let removed=null
  function dashboard(library=false){
@@ -106,9 +128,14 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  ${!saved.length?'<small>Save a room in the studio to find it here.</small>':''}
  ${draft?btn('recover','Recover last edit · '+esc(draft.name)):''}
  <div class="pair">${B('empty','plus','New room','dark')}${btn('copy','Save a copy')}</div>
- ${saved.map((q,i)=>'<div class="projectItem">'+B('loadRoom'+i,'house',esc(q.name),'light',q.name)+btn('del'+i,'Remove','text')+'</div>').join('')}
+ ${saved.length?'<small>Swipe left or tap the dots for more actions.</small>':''}
+ ${saved.map((q,i)=>'<div class="projectItem"><div class="savedTrack"><div>'+B('loadRoom'+i,'house',esc(q.name),'light',q.name)+btn('del'+i,'Remove','text')+'<button type="button" class="revealActions" aria-expanded="false" aria-label="More room actions">...</button></div><div class="savedActions"><button type="button" class="returnRow" aria-label="Back to room">&larr;</button><button type="button" class="duplicateRow">Copy</button><button type="button" class="downloadRow">Export</button><button type="button" class="holdRemove">Hold to remove</button></div></div></div>').join('')}
  ${B('sample','bed-double','Example bedroom','light')}
  ${title('Import a room')}<input aria-label="Import a Spaced room" id="importRoom" type="file" accept=".json,application/json"><small>Rooms stay in this browser. Export a backup from Share before clearing browser data.</small></section>`)
+ dialog.querySelectorAll('.projectItem').forEach((row,i)=>{
+ const q=saved[i]
+ savedRow(row,()=>removeRoom(i,row),()=>saveFile('Spaced-room.json',JSON.stringify(q),'application/json'),()=>copyRoom(q))
+ })
  const toggle=dialog.querySelector('.libraryToggle')
  const view=expanded=>{
  toggle.setAttribute('aria-expanded',String(expanded))
@@ -221,7 +248,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const badges=local('badges2',[])
  for(const [title,ok] of goals)if(ok&&!badges.includes(title))badges.push(title)
  put('badges2',badges)
- show('Design challenges','<strong>'+badges.length+' / '+goals.length+' badges earned on this device</strong>'+goals.map(([t,ok,s])=>'<div class="'+(badges.includes(t)?'good':'parcel')+'"><strong>'+esc(t)+(badges.includes(t)?' · Earned':'')+'</strong><small>'+s+'</small></div>').join('')+btn('projects','Projects'))
+ show('Design challenges','<div class="badgeSummary"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-100*badges.length/goals.length)+'"/></svg><strong>'+badges.length+' / '+goals.length+' badges earned on this device</strong></div>'+goals.map(([t,ok,s])=>'<div class="'+(badges.includes(t)?'good':'parcel')+'"><strong>'+esc(t)+(badges.includes(t)?' · Earned':'')+'</strong><small>'+s+'</small></div>').join('')+btn('projects','Projects'))
  }
 
  function ideas(){
@@ -248,19 +275,9 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  dialog.close();load(r);return
  }
  if(a.startsWith('del')){
- const next=getSaved().slice()
- if(!confirm('Remove '+next[n].name+' from saved rooms?'))return
- const [room]=next.splice(n,1)
- if(!setSaved(next))return
- removed={room,n}
  const row=e.target.closest('.projectItem')
- if(row&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- const list=row.parentElement
- list.inert=true
- await row.animate([{height:row.offsetHeight+'px'},{height:'0px',opacity:0,translate:'-25% 0'}],220).finished.catch(()=>{})
- if(!row.isConnected||!dialog.open)return
- }
- dashboard(true)
+ if(confirm('Remove '+getSaved()[n].name+' from saved rooms?'))await removeRoom(n,row)
+ return
  }
  if(a==='restoreRoom'&&removed){
  const next=getSaved().slice()
@@ -277,11 +294,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  switch(a){
  case 'recover':try{const d=readDesign(local('spacedDraft',null));dialog.close();load(d)}catch{notify('No valid recovery copy')}break
  case 'resume':dialog.close();break
- case 'copy':{
- const q=structuredClone(get()),s=getSaved()
- q.name=q.name.slice(0,24)+' copy '+(s.length+1)
- while(s.some(t=>t.name===q.name))q.name+='x'
- setSaved([q,...s]);dashboard(true);break}
+ case 'copy':copyRoom(get());break
  case 'ideas':ideas();break
  case 'compare':compare();break
  case 'share':share();break

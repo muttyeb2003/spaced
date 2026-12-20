@@ -1,3 +1,4 @@
+import {stackNotice,enhanceSheet} from './interactions.js'
 import {setupRuler} from './studio-tools.js'
 import {mark,roll,celebrate} from './motion.js'
 import {vehicleForm} from './vehicles.js'
@@ -43,7 +44,7 @@ function mapView([w,d],boxes){
 function notify(s){
  const toast=$('#toast')
  if(dialog.open)dialog.append(toast)
- toast.textContent=s;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,2800)
+ stackNotice(toast,s)
 }
 function thumb(t){
 return `<svg class="thumb" viewBox="0 0 52 52" style="background:${t.color}18;color:${t.color}"><g transform="translate(26 26) rotate(-10)" fill="currentColor"><rect x="-6" y="-17" width="12" height="8" rx="3" fill="none" stroke="#354451" stroke-width="2.5"/><rect x="-13" y="-13" width="26" height="29" rx="5"/><path d="M-6 -8v19 M0 -8v19 M6 -8v19" stroke="#0002" stroke-width="2.5" stroke-linecap="round"/><path d="M-8 16v2M8 16v2" stroke="#354451" stroke-width="3"/></g></svg>`
@@ -83,7 +84,7 @@ function modal(title,content,submit,ok='Done'){
  if(dialog.querySelector('#toast'))document.body.append($('#toast'))
  dialog.innerHTML='<form><div class="row"><h2>'+title+'</h2>'+btn('close','x')+'</div>'+content+(submit?'<button class="primary">'+ok+'</button>':'')+'</form>'
  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit?.(new FormData(e.target))!==false)dialog.close()}
- setupRuler(dialog);setupMeasure(dialog);icons();dialog.scrollTop=0;if(!dialog.open)dialog.showModal()
+ enhanceSheet(dialog,dialog.querySelector('form'));setupRuler(dialog);setupMeasure(dialog);icons();dialog.scrollTop=0;if(!dialog.open)dialog.showModal()
 }
 function nameField(n){return '<label>Name<input name="name" required maxlength="36" pattern=".*\\S.*" value="'+esc(n)+'"></label>'}
 function dims(d){return '<div class="dims">'+['Width','Depth','Height'].map((n,i)=>'<label>'+n+' (cm)<input name="d" required type="number" min="1" max="1500" value="'+d[i]+'"></label>').join('')+'</div>'+'<p>Enter whole centimetres. Round items up and usable space down.</p>'+btn('measure','scan-line','Measure in AR','light')+'<small>Experimental · Mark corners or measure one edge. Images stay on this device.</small>'}
@@ -122,8 +123,18 @@ function space(){
  vehicleForm(dialog,plan,esc)
  $('[name=type]').onchange=e=>dialog.querySelectorAll('[name=d]').forEach((f,i)=>f.value=presets[+e.target.value][i])
 }
-function stop(){clearInterval(playing);playing=null}
+const optimize=$('[data-a=optimize]')
+function stop(){
+ clearInterval(playing);playing=null
+ optimize.classList.remove('replaying')
+ optimize.removeAttribute('aria-busy')
+ optimize.style.removeProperty('--packed')
+}
 function showStep(n){
+ if(optimize.classList.contains('replaying')){
+ optimize.style.setProperty('--packed',100*n/packed.length+'%')
+ optimize.dataset.count=n+' / '+packed.length
+ }
  step=n;let b=packed[n-1]
  v?.set(plan.space,packed.slice(0,n),b.id,false,true)
  $('#steps').hidden=false;$('#hint').hidden=true
@@ -157,7 +168,7 @@ document.addEventListener('click',e=>{
  case 'Top':case '3D':top=a==='Top';v?.view(top);sync();break
  case 'Zoom in':case 'Zoom out':v?.zoom(a==='Zoom in'?1.2:1/1.2);break
  case 'Expand':$('#visual').classList.toggle('full');break
- case 'optimize':delete plan.layout;update(true);if(!packed.length)return notify('No items placed');showStep(1);playing=setInterval(()=>{if(step>=packed.length){update();notify(packed.length===plan.items.length?'Packing complete':'Replay finished · Some items unplaced')}else showStep(step+1)},680);break
+ case 'optimize':delete plan.layout;update(true);if(!packed.length)return notify('No items placed');optimize.classList.add('replaying');optimize.setAttribute('aria-busy','true');showStep(1);playing=setInterval(()=>{if(step>=packed.length){update();notify(packed.length===plan.items.length?'Packing complete':'Replay finished · Some items unplaced')}else showStep(step+1)},680);break
  case 'guide':stop();showStep(1);break
  case 'previous':case 'next':stop();showStep(Math.max(1,Math.min(packed.length,step+(a==='next'?1:-1))));break
  case 'exit':update();break

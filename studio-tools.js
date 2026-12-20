@@ -4,7 +4,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const goals=[
  ['move-3d','Explore the house','Drag to look around. Tap a room on the minimap and choose Auto walk to follow the blue arrows.','Walk house','.walkAll'],
  ['armchair','Furnish a room','Pick a piece, check its dimensions and add it to your current room. Tap it in 3D to make changes.','Choose furniture','[data-room=catalog]'],
- ['car-front','Pack a car','Choose your boot size, then add your bags. Check the opening and wheel arches before you load.','Open packing','[data-room=pack]']
+ ['car-front','Pack a car','Choose your boot size, then add your bags. Check the opening and wheel arches before you load.','Open packing','[data-room=pack]'],
+ ['house','Design a new room','Name your room and adjust the measurements. Start with an empty floor and add your first piece of furniture.','Set room size','#panel [data-room=empty]']
 ]
 export function quickTour(row,close,icon,icons){
  const help=document.createElement('button')
@@ -32,7 +33,15 @@ export function quickTour(row,close,icon,icons){
    if(!reduced.matches)action.animate([{opacity:.6,translate:'0 4px'},{opacity:1,translate:'none'}],180)
   }
   dots.forEach((b,i)=>b.onclick=()=>pages.scrollTo({left:i*pages.clientWidth,behavior:reduced.matches?'instant':'smooth'}))
-  pages.onscroll=()=>select(Math.round(pages.scrollLeft/pages.clientWidth))
+  pages.onscroll=()=>{
+   const page=pages.scrollLeft/pages.clientWidth
+   select(Math.round(page))
+   if(!reduced.matches)Array.from(pages.children).forEach((card,i)=>{
+    const delta=Math.max(-1,Math.min(1,page-i))
+    card.style.setProperty('--lean',delta*12+'deg')
+    card.style.setProperty('--depth',1-Math.abs(delta)*.08)
+   })
+  }
   sheet.querySelector('.row button').onclick=()=>sheet.close()
   sheet.onclose=()=>sheet.remove()
   action.onclick=()=>{

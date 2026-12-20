@@ -1,3 +1,4 @@
+import {checkmark,floatingTools} from './interactions.js'
 import {mark,roll,celebrate} from './motion.js'
 import {connect} from './connect.js'
 import {photo} from './photo.js'
@@ -23,7 +24,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  document.body.insertAdjacentHTML('afterbegin',`
  <header id="roomNav"><nav><strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('settings','settings','','','Settings')}</nav></header>
  <main id="room">
- <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','Save','dark')}</div></section>
+ <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','<span>Save</span>','dark','Save')}</div></section>
  <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><span id="planDimensions"></span><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
  <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walkthrough')}${B('lighting','sun','Lighting')}${B('prices','wallet','Budget')}${B('arView','scan','AR view')}</div>
  <div class="rgrid">
@@ -212,18 +213,36 @@ function adjust(action){
  modal('Position '+esc(t.name),'<p>Set the distance from each wall to the nearest edge of this piece.</p><label>Left wall (cm)<input name="x" type="number" required min="0" max="'+(w-b.w)+'" value="'+b.x+'"></label><label>Top wall (cm)<input name="z" type="number" required min="0" max="'+(d-b.d)+'" value="'+b.z+'"></label>',f=>place({...b,x:+f.get('x'),z:+f.get('z')}),'Move here')
 }
  function size(newRoom=false){
- const r=newRoom?{...sample(),name:'',items:[]}:room
+ const r=newRoom?{...sample(),name:'My room',items:[]}:room
+ if(newRoom){
+ let i=2
+ while(saved.some(q=>q.name===r.name)||room.name===r.name)r.name='My room '+i++
+ }
  modal(newRoom?'New room':'Room dimensions',nameField(r.name)+'<input type="hidden" name="type" value="room">'+dims(r.size)+
  '<label>Entry clearance (cm) · 0 for none<input name="door" type="number" min="0" max="1500" required value="'+r.door+'"></label><label><input type="checkbox" name="right" '+(r.right?'checked':'')+'> Entry on the right of the front wall</label><p>Use inside dimensions. Adjust the back window under Finishes. Changing dimensions rearranges furniture.</p>',f=>{
  const size=f.getAll('d').map(Number),door=+f.get('door')
  if(r.finish===3&&door&&(door*2>size[0]||r.offset+door>size[0]||(r.hinge?size[0]-r.offset-door:r.offset)<door||f.has('right')!==!!r.right)){notify('Adjust the sliding door first');return false}
  if(door>Math.min(size[0],size[1])){notify('Reduce entry clearance to fit the room');return false}
+ if(newRoom){home.syncRoom(room);home.detach();selected=null}
  change(()=>room={...r,size,door,name:f.get('name').trim(),right:f.has('right'),offset:f.has('right')!==!!r.right?undefined:r.offset},true)
+ if(newRoom){scrollTo(0,0);notify('Room created. Tap Furniture to add your first piece.')}
  },newRoom?'Create room':'Update room')
+ if(newRoom){
+ const preview=document.createElement('output')
+ preview.className='roomPreview'
+ dialog.querySelector('.dims').before(preview)
+ const refresh=()=>{
+ const [w,d]=[...dialog.querySelectorAll('[name=d]')].map(f=>f.validity.valid?Number(f.value):0)
+ preview.textContent=w&&d?w+' × '+d+' cm · '+(w*d/10000).toFixed(2)+' m²':'Enter a valid width and depth'
+ }
+ dialog.querySelector('.dims').addEventListener('input',refresh)
+ dialog.querySelector('.dims').addEventListener('change',refresh,true)
+ refresh()
+ }
  }
  function choose(scan=false){
  const groups=[['Bedroom','bed bunk crib nightstand wardrobe drawers'],['Living','sofa chair table pet plant lamp'],['Office','desk gaming shelf'],['Kitchen','counter fridge'],['Bathroom','toilet sink shower'],['Structure','column stairs custom']]
- modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<input id="findPieces" type="search" placeholder="Search all furniture" aria-label="Search furniture"><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small>')
+ modal(scan?'Measure in AR':'Add furniture',B('photo','camera','Find furniture in a photo','primary')+B('blueprint','grid-2x2','Read a blueprint','light')+(scan?'<p>Choose what to measure. Mark corners on a supported phone or type dimensions in cm.</p>'+B('size','house','Room dimensions','light'):'')+'<div class="catalogSearch"><input id="findPieces"  type="search" placeholder="Search all furniture" aria-label="Search furniture"><button type="button" class="clearPieces" aria-label="Clear furniture search">&times;</button></div><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small>')
  const buttons=[...dialog.querySelectorAll('.pieceGroups button')]
  let group=0
  const listPieces=()=>{
@@ -241,6 +260,10 @@ function adjust(action){
  reset.type='button';reset.className='resetSearch';reset.textContent='Clear search'
  $('#noMatch').append(reset)
  reset.onclick=()=>{search.value='';listPieces();search.focus()}
+ dialog.querySelector('.clearPieces').onclick=()=>{
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)search.animate([{opacity:.3,translate:'-5px 0'},{opacity:1,translate:'none'}],200)
+ reset.click()
+ }
  search.oninput=listPieces
  listPieces()
  }
@@ -263,7 +286,7 @@ function adjust(action){
  function saveRoom(){
  try{
  const copy=[structuredClone(room),...saved.filter(r=>r.name!==room.name)]
- localStorage.spacedRooms=JSON.stringify(copy);saved=copy;celebrate(R('saveRoom'));notify('Room saved in this browser')
+ localStorage.spacedRooms=JSON.stringify(copy);saved=copy;checkmark(R('saveRoom'));celebrate(R('saveRoom'));notify('Room saved in this browser')
  }catch{notify('Browser storage unavailable')}
  }
  // Some touch browsers suppress the synthetic click following a floor drag.
@@ -386,6 +409,7 @@ function adjust(action){
  inspector.forEach(b=>setInspector(b,!mobile.matches))
  mobile.matches?$('#mapActions').after($('#studioTabs')):$('#workbench').before($('#studioTabs'))
  }
+ floatingTools($('#room'),icon,icons)
  tabs();mobile.addEventListener('change',tabs)
  window.addEventListener('pagehide',()=>home.syncRoom(room))
  document.addEventListener('visibilitychange',()=>{if(document.hidden)home.syncRoom(room)})

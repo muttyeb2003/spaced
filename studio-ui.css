@@ -537,3 +537,75 @@ html dialog .resetSearch{display:block;margin:10px auto;background:var(--wash);c
  .layouts>div{transition:translate .2s ease-out}
  .layouts>div:hover{translate:0 -3px}
 }
+/* Studio gestures and feedback */
+html dialog .projectItem{display:block;min-width:0;overflow:hidden}
+.savedTrack{display:flex;width:100%;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
+.savedTrack>div{display:flex;flex:0 0 100%;min-width:0;align-items:stretch;gap:4px;scroll-snap-align:start}
+.savedTrack button{min-width:0;padding:6px;overflow-wrap:anywhere}
+.savedTrack [data-room]{flex:1}
+html .savedTrack :is(.revealActions,.returnRow){width:44px;min-height:44px;background:var(--wash);color:var(--ink)}
+html .savedActions button{flex:1;background:var(--jade);color:var(--ink);font-size:13px}
+html .savedActions .returnRow{flex:0 0 40px;font-size:20px}
+html .savedActions .holdRemove{flex:1.6;background:var(--peach);color:var(--ink);user-select:none;-webkit-touch-callout:none;position:relative;isolation:isolate;overflow:hidden}
+.holdRemove:before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.32;z-index:-1;scale:0 1;transform-origin:left;transition:scale .15s}
+.holdRemove.holding:before{scale:1 1;transition:scale .85s linear}
+.holdRemove.holding{outline:2px solid var(--accent);outline-offset:-2px}
+.catalogSearch{display:flex;position:relative;align-items:center;min-width:0}
+html dialog #findPieces{width:84%;min-height:46px;padding-right:46px;border-radius:24px}
+html dialog #findPieces:focus,html dialog #findPieces:not(:placeholder-shown){width:100%}
+#findPieces::-webkit-search-cancel-button{display:none}
+html dialog .clearPieces{position:absolute;right:2px;font-size:22px;min-height:42px;width:44px;color:var(--ink);background:transparent;border:0}
+#findPieces:placeholder-shown+.clearPieces{display:none}
+html dialog:not(:has(.house)) form>.row:first-child{position:sticky;top:-1px;z-index:4;background:var(--card);padding:4px 0}
+dialog form>.row:first-child h2{touch-action:pan-y;user-select:none}
+html #toast:not([hidden]){background:none;border:0;box-shadow:none;display:grid;gap:5px;padding:0;pointer-events:none}
+#toast>div{border-radius:16px;background:var(--brand);color:var(--mark);padding:12px 16px;box-shadow:0 5px 20px #10201820;overflow-wrap:anywhere}
+#toast>div:not(:last-child){scale:.97;opacity:.9}
+.checkedSave svg{visibility:hidden}
+.checkedSave:after{content:"";position:absolute;left:32%;top:22%;width:25%;height:42%;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
+html body #packing button.replaying{position:relative;isolation:isolate;overflow:hidden;background:var(--brand);color:var(--mark);font-size:0;gap:0}
+.replaying svg{display:none}
+.replaying:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--packed);background:currentColor;opacity:.24;z-index:-1}
+.replaying:after{content:"Packing  " attr(data-count);font-size:15px;font-variant-numeric:tabular-nums}
+.badgeSummary{display:flex;align-items:center;gap:14px;padding:10px;background:var(--wash);border-radius:18px}
+.badgeSummary svg{width:56px;flex:none;transform:rotate(-90deg);stroke:var(--stroke);stroke-width:4;fill:none}
+.badgeSummary circle+circle{stroke:var(--accent);stroke-linecap:round}
+#matches[aria-busy]:before{content:"";display:block;height:60px;border-radius:14px;background:linear-gradient(105deg,var(--wash) 30%,var(--card) 48%,var(--wash) 66%);background-size:250% 100%}
+@media(prefers-reduced-motion:no-preference){
+ html dialog #findPieces{transition:width .3s cubic-bezier(.18,.8,.28,1),box-shadow .2s}
+ .checkedSave:after{animation:tickOn .28s both}
+ @keyframes tickOn{from{clip-path:inset(100% 0 0);opacity:0}}
+ .replaying:before{transition:width .45s ease-out}
+ .badgeSummary circle+circle{animation:ringOn .65s ease-out}
+ @keyframes ringOn{from{stroke-dashoffset:100}}
+ #matches[aria-busy]:before{animation:scanBusy 1.2s infinite linear}
+ @keyframes scanBusy{to{background-position:-170% 0}}
+ #matches>button,.clearPieces,#toast>div,.catalog button{animation:lift .22s both}
+ .catalog button:nth-child(n+4){animation-delay:35ms}
+ .catalog button:nth-child(n+7){animation-delay:65ms}
+ .goalPages{perspective:650px}
+ .goalPages article{transform:rotateY(var(--lean,0deg)) scale(var(--depth,1))}
+}
+@media(prefers-reduced-motion:reduce){.holdRemove.holding:before{transition:scale 0s .85s}}
+@media(max-width:860px){#rtitle [data-room=saveRoom] span{display:none}}
+html #room .floatingTools{position:fixed;z-index:5;right:16px;margin:0;padding:0;border:0;background:none}
+.floatingTools summary{display:grid;place-items:center;list-style:none;background:var(--brand);color:var(--mark);width:52px;height:52px;border-radius:50%;box-shadow:0 6px 18px #061b1930;cursor:pointer}
+.floatingTools summary::-webkit-details-marker{display:none}
+.floatingTools summary svg{width:25px;height:25px}
+.floatingTools[open] summary svg{rotate:45deg}
+.floatingTools>div{position:absolute;right:0;bottom:62px;background:var(--card);padding:7px;box-shadow:0 8px 26px #09191730;border-radius:20px;border:1px solid var(--stroke);width:174px;max-height:50dvh;overflow:auto;transform-origin:bottom right}
+html #room .floatingTools button{min-height:46px;width:100%;background:none;color:var(--ink);display:flex;justify-content:space-between;border:none;box-shadow:none}
+.floatingTools button:last-child svg{rotate:90deg}
+.roomPreview{background:var(--jade);padding:12px;border-radius:14px;font-variant-numeric:tabular-nums;text-align:center;color:var(--ink);font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .floatingTools summary svg{transition:rotate .25s cubic-bezier(.2,.9,.3,1.28)}
+ .floatingTools[open]>div{animation:growTools .26s cubic-bezier(.2,.9,.3,1.1)}
+ @keyframes growTools{from{opacity:0;transform:scale(.6) translateY(24px);border-radius:60px}}
+ .floatingTools[open] button{animation:lift .24s both}
+ .floatingTools[open] button:nth-child(2){animation-delay:30ms}
+ .floatingTools[open] button:first-child{animation-delay:60ms}
+}
+@media(max-width:860px){
+ #room:has(.inspectorToggle[aria-expanded=true]){padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+ .floatingTools summary{-webkit-tap-highlight-color:transparent}
+}

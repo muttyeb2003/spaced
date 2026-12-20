@@ -7,6 +7,15 @@ window.opening=()=>{
  intro.ariaLabel='Skip opening'
  intro.innerHTML='<i class="planSketch"></i>'+mark+'<strong>Spaced</strong><small>ROOM STUDIO</small>'
  ;(document.querySelector('dialog[open]:has(.landing)')||document.body).append(intro)
+ const label=intro.querySelector('small')
+ label.setAttribute('aria-hidden','true')
+ const final=label.textContent
+ let tick=0
+ const reveal=setInterval(()=>{
+  if(!intro.isConnected||tick>=final.length){clearInterval(reveal);return}
+  tick++
+  label.textContent=final.slice(0,tick)+final.slice(tick).replace(/[A-Z]/g,()=>String(Math.floor(Math.random()*10)))
+ },60)
  intro.onclick=()=>intro.remove()
  setTimeout(()=>intro.remove(),1320)
 }
@@ -101,7 +110,7 @@ document.addEventListener('click',e=>{
  if(reduce.matches)return
  const b=e.target.closest('button')
  const bar=b?.parentElement
- if(!bar?.matches('.axes,.levelSwitch,.rtools>div:first-child,#variants,#bedStyles,.toolbar .switch,.houseTabs,#woods,#themes'))return
+ if(!bar?.matches('.pieceGroups,.axes,.levelSwitch,.rtools>div:first-child,#variants,#bedStyles,.toolbar .switch,.houseTabs,#woods,#themes'))return
  const active=()=>bar.querySelector('button:is(.chosen,.active,[aria-pressed=true],[aria-expanded=true])')
  const prev=active()
  if(!prev||prev===b)return
@@ -110,7 +119,7 @@ document.addEventListener('click',e=>{
  const next=active()
  if(!bar.isConnected||!next||next===prev||!next.offsetWidth)return
  const to=next.getBoundingClientRect()
- if(Math.abs(from.left-to.left)<2||Math.abs(from.top-to.top)>15)return
+ if(Math.hypot(from.left-to.left,from.top-to.top)<2||Math.abs(from.top-to.top)>15&&!bar.matches('.pieceGroups'))return
  bar.querySelector('.glider')?.remove()
  const pill=document.createElement('i')
  pill.className='glider'
@@ -121,7 +130,7 @@ document.addEventListener('click',e=>{
  Object.assign(pill.style,{left:next.offsetLeft+'px',top:next.offsetTop+'px',width:next.offsetWidth+'px',height:next.offsetHeight+'px',borderRadius:style.borderRadius,background:outline?'transparent':'var(--brand)',boxShadow:outline?'inset 0 0 0 2px var(--accent)':'none'})
  bar.append(pill)
  bar.classList.add('gliding')
- const anim=pill.animate([{transform:'translateX('+(from.left-to.left)+'px) scaleX('+from.width/to.width+')'},{transform:'none'}],{duration:285,easing:'cubic-bezier(.18,.8,.25,1.07)'})
+ const anim=pill.animate([{transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scaleX('+from.width/to.width+')'},{transform:'none'}],{duration:285,easing:'cubic-bezier(.18,.8,.25,1.07)'})
  anim.onfinish=anim.oncancel=()=>{pill.remove();if(!bar.querySelector('.glider'))bar.classList.remove('gliding')}
  })
 },true)

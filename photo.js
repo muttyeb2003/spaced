@@ -22,7 +22,7 @@ export function photo(plan,{modal,dialog,edit,size,B}){
  dialog.querySelector('#sourceImage').onchange=async e=>{
  const token=++seq,file=e.target.files[0]
  if(!file)return
- results.replaceChildren();status.textContent='Reading image…'
+ canvas.hidden=true;results.setAttribute('aria-busy','true');results.replaceChildren();status.textContent='Reading image…'
  try{
  const img=await createImageBitmap(file)
  if(token!==seq||!canvas.isConnected){img.close();return}
@@ -48,6 +48,7 @@ export function photo(plan,{modal,dialog,edit,size,B}){
  }
  status.textContent='Loading detector…'
  const {recognize}=await import(new URL('./detector/vision.js',location.href).href)
+ if(token!==seq||!canvas.isConnected)return
  status.textContent='Looking for furniture…'
  const found=(await recognize(canvas)).filter(t=>map[t.class])
  if(token!==seq||!canvas.isConnected)return
@@ -58,5 +59,6 @@ export function photo(plan,{modal,dialog,edit,size,B}){
  const b=document.createElement('button');b.type='button';b.className='light';b.textContent=(i+1)+' · '+catalog[kind][0]+' · '+Math.round(score*100)+'%';b.onclick=()=>edit(null,kind);results.append(b)
  })
  }catch(err){if(token===seq)status.textContent=plan?'Try a smaller JPG or PNG image.':'Could not analyze this image. Check your connection, try a smaller JPG or use the catalog.'}
+ finally{if(token===seq)results.removeAttribute('aria-busy')}
  }
 }
