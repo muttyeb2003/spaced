@@ -330,3 +330,39 @@ test('animated parts stay inside the footprint and reserved space at every rotat
  root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
  }
 })
+
+import {passage} from './passage.js'
+test('sliding doors wait for clear travel, reverse smoothly and support either wall axis',()=>{
+ for(const axis of [0,1]){
+ const d=passage({at:150,lo:40,hi:140,width:100,axis},0)
+ const xy=(a,b)=>axis?[a,b]:[b,a]
+ assert.ok(d.blocks(...xy(80,150)))
+ assert.equal(d.approach(...xy(200,140),...xy(200,160),0,false),false)
+ assert.equal(d.open,false)
+ assert.ok(d.approach(...xy(80,125),...xy(80,190),0,false))
+ d.tick(290);assert.equal(d.value,.5)
+ d.set(false,290,false);assert.equal(d.value,.5)
+ d.tick(450);assert.ok(d.value<.5&&d.value>0)
+ d.set(true,450,true);d.tick(450)
+ assert.ok(!d.blocks(...xy(80,150)))
+ assert.ok(d.occupied(...xy(80,150)))
+ d.set(false,500,true);d.tick(500)
+ assert.ok(d.approach(...xy(80,175),...xy(80,90),501,false))
+ }
+})
+test('auto walk opens a closed door before crossing it from either side',()=>{
+ for(const [start,end] of [[50,250],[250,50]]){
+ const door=passage({at:150,lo:40,hi:140,width:100,axis:1},0)
+ const actor={floor:0,move(x,z){assert.ok(!door.blocks(x,z));return true}}
+ const pilot=autoWalk(actor)
+ pilot.set(true);pilot.receive({points:[[80,start],[80,end]]})
+ let z=start,waited=false
+ for(let now=0;now<3000&&pilot.enabled;now+=16){
+ door.tick(now)
+ const walk=pilot.advance(80,z,3,(x,z,a,b)=>door.approach(x,z,a,b,now,false))
+ if(walk.waiting)waited=true
+ z=walk.z
+ }
+ assert.equal(z,end);assert.ok(waited);assert.equal(door.value,1)
+ }
+})

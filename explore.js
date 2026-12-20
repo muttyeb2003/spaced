@@ -94,6 +94,45 @@ export function walkRoom(root,room,list,notify,world=null){
  message.textContent=text;message.hidden=false
  clearTimeout(fade);fade=setTimeout(()=>message.hidden=true,1700)
  }
+ const doorButton=document.createElement('button')
+ doorButton.id='passageDoor';doorButton.hidden=true
+ const doorName=document.createElement('small'),doorAction=document.createElement('span')
+ doorButton.append(doorName,doorAction)
+ let nearby=null,doorTime=0
+ function toggleDoor(d){
+ manual()
+ if(d.open&&d.occupied(x,z)){feedback('Step clear of the doorway');return}
+ d.set(!d.open,performance.now(),reduce.matches)
+ }
+ if(world){
+ stage.append(doorButton)
+ doorButton.onclick=()=>{if(nearby)toggleDoor(nearby)}
+ }
+ function waitForDoor(a,b,tx,tz){
+ if(world.actor.climbing)return false
+ return world.doors.some(d=>d.level===world.actor.floor&&d.approach(a,b,tx,tz,doorTime,reduce.matches))
+ }
+ function clearStep(a,b){
+ return !world.doors.some(d=>d.level===world.actor.floor&&d.blocks(a,b))&&world.actor.move(a,b)
+ }
+ function showDoor(){
+ nearby=null
+ let best=135
+ for(const d of world.doors){
+ if(d.level!==world.actor.floor||!d.facing(x,z,yaw))continue
+ const distance=d.distance(x,z)
+ if(distance<best){nearby=d;best=distance}
+ }
+ doorButton.hidden=!nearby||pilot.enabled||world.actor.climbing
+ if(!nearby)return
+ const label=nearby.open?'Close door':'Open door'
+ const g=nearby.g,rooms=world.maps[nearby.level].rooms
+ const a=rooms[g.a]
+ const name=(x>=a.x&&x<=a.x+a.size[0]&&z>=a.z&&z<=a.z+a.size[1]?rooms[g.b]:a).name
+ if(doorName.textContent!==name)doorName.textContent=name
+ if(doorAction.textContent!==label)doorAction.textContent=label
+ doorButton.dataset.state=nearby.value===Number(nearby.open)?(nearby.open?'open':'closed'):'moving'
+ }
  const motion=furnitureMotion(g=>world?.refresh(g),(g,open)=>{
  const zone=g.userData.zone
  const blocks=world?world.maps[g.userData.level].blocks:extra
@@ -123,6 +162,9 @@ export function walkRoom(root,room,list,notify,world=null){
  const hit=ray.intersectObject(clone,true)[0]
  if(!hit)return
  const object=world?world.pick[hit.instanceId]:hit.object
+ if(object?.door&&object.door.level===world.actor.floor&&!world.actor.climbing){
+ toggleDoor(object.door);return
+ }
  const g=pickPart(object)
  if(!g||world&&(world.actor.climbing||g.userData.level!==world.actor.floor))return
  manual()
@@ -162,7 +204,9 @@ export function walkRoom(root,room,list,notify,world=null){
  speed/=Math.max(1,Math.hypot(f,s))
  const a=x+speed*(-Math.sin(yaw)*f+Math.cos(yaw)*s),b=z+speed*(-Math.cos(yaw)*f-Math.sin(yaw)*s)
  if(world){
- const walk=pilot.enabled&&!stage.querySelector('.destination[open]')&&pilot.advance(x,z,speed*1.45)
+ doorTime=now
+ world.tickDoors(now)
+ const walk=pilot.enabled&&!stage.querySelector('.destination[open]')&&pilot.advance(x,z,speed*1.45,waitForDoor)
  if(walk){
  x=walk.x;z=walk.z
  if(!look&&walk.yaw!=null){
@@ -175,9 +219,10 @@ export function walkRoom(root,room,list,notify,world=null){
  if(walk.blocked)stage.querySelector('small').textContent='Path blocked. Use the joystick.'
  syncAuto()
  }else if(s||f){
- if(world.actor.move(a,z))x=a
- if(world.actor.move(x,b))z=b
+ if(clearStep(a,z))x=a
+ if(clearStep(x,b))z=b
  }
+ showDoor()
  updateMap(world.actor.floor,x,z,yaw)
  // Ease the nearby floor into view. A manual look immediately takes priority.
  const target=guiding&&autoTilt?Math.min(0,-.66-pitch):0

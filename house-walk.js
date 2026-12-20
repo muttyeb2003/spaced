@@ -1,3 +1,4 @@
+import {passage,buildPanels} from './passage.js'
 import {pickPart} from './furniture-motion.js'
 import * as T from 'three'
 import {walls,placed} from './routes.js'
@@ -58,6 +59,7 @@ export function navigation(floors){
 export function walkHouse(floors,level,notify){
  const {maps,ramps,player,room,fits}=navigation(floors)
  const actor=player(level)
+ const doors=[]
  const parts=[],pick=[],moving=new Map()
  function box(x,y,z,w,h,d,color){
  if(w>0&&h>0&&d>0)parts.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),new T.Color(color)])
@@ -116,9 +118,16 @@ export function walkHouse(floors,level,notify){
  box(x,base+5,z,s.w+7,10,s.d+7,'#906749')
  }
  for(const g of m.doors.filter(g=>g.width)){
+ if(g.width<g.max){
+ const door=passage(g,i)
+ doors.push(door)
+ buildPanels(door,base,parts,pick,box)
+ }
+ const jamb=parts.length
  const mid=(g.lo+g.hi)/2
  box(g.axis?mid:g.at,base+245,g.axis?g.at:mid,g.axis?g.width:6,50,g.axis?6:g.width,'#e3e2d5')
  for(const a of [g.lo,g.hi])box(g.axis?a:g.at,base+110,g.axis?g.at:a,g.axis?6:10,220,g.axis?10:6,'#976442')
+ if(g.width<g.max)for(const index of [jamb+1,jamb+2])pick[index]={door:doors.at(-1)}
  box(g.axis?mid:g.at,base+218,g.axis?g.at:mid,g.axis?g.width:10,6,g.axis?10:g.width,'#976442')
  }
  })
@@ -138,10 +147,13 @@ export function walkHouse(floors,level,notify){
  }
  mesh.instanceMatrix.needsUpdate=true
  }
+ function tickDoors(now){
+ for(const door of doors)if(door.tick(now))door.paint(mesh)
+ }
  const spawn=(r)=>{
  const x=r.x+r.size[0]/2,z=r.z+r.size[1]/2
  for(let radius=0;radius<Math.max(...r.size);radius+=10)for(let a=-radius;a<=radius;a+=10)for(const [dx,dz] of [[a,radius],[a,-radius],[radius,a],[-radius,a]]){
- if(room(level,x+dx,z+dz)===r&&fits(level,x+dx,z+dz)&&!ramps.some(t=>inside(t.b,x+dx,z+dz)))return {x:x+dx,z:z+dz,yaw:0}
+ if(room(level,x+dx,z+dz)===r&&fits(level,x+dx,z+dz)&&!doors.some(d=>d.level===level&&d.occupied(x+dx,z+dz))&&!ramps.some(t=>inside(t.b,x+dx,z+dz)))return {x:x+dx,z:z+dz,yaw:0}
  }
  }
  let start
@@ -162,5 +174,5 @@ export function walkHouse(floors,level,notify){
  if(!fits(actor.floor,x,z))return
  return {x,z,yaw:Math.atan2(axis==='x'?-dir:0,axis==='z'?-dir:0)+(up?0:Math.PI),pitch:up?.32:-.78}
  }
- walkRoom(mesh,{size:[1,1,270]},[],notify,{pick,refresh,maps,ramps,rise,steps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
+ walkRoom(mesh,{size:[1,1,270]},[],notify,{doors,tickDoors,pick,refresh,maps,ramps,rise,steps,start,actor,dispose,stairs:ramps.length?stairs:null,label:(x,z)=>actor.climbing?'Stairs':(floors[actor.floor].label||'Floor '+(actor.floor+1))+' · '+(room(actor.floor,x,z)?.name||'')})
 }

@@ -9,7 +9,7 @@ export function autoWalk(actor){
  if(reason==='select')reset()
  else if(!route)set(false)
  }
- function advance(x,z,budget){
+ function advance(x,z,budget,waitForDoor){
  if(!enabled||!route)return null
  if(!points||level!==actor.floor){
  points=route.points;level=actor.floor;index=1
@@ -18,6 +18,7 @@ export function autoWalk(actor){
  while(index<points.length&&budget>.0001){
  const [tx,tz]=points[index],dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz)
  if(d<.001){index++;continue}
+ if(waitForDoor?.(x,z,tx,tz))return {x,z,yaw:Math.atan2(-dx,-dz),waiting:true}
  const step=Math.min(d,3,budget)
  const a=x+dx*step/d,b=z+dz*step/d
  if(!actor.move(a,b)){set(false);return {x,z,blocked:true}}
