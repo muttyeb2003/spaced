@@ -99,7 +99,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  const input=(name,val,title,min=0,max=3000)=>title.includes('(cm)')?lengthField(name,val,title,min,max):'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
  wall=Math.min(wall,Math.max(0,doors.length-1))
  const tools=[['rooms','Rooms','house'],['doors','Doors','door-closed'],['access','Access','waypoints'],['levels','Floors','layers'],['files','Plans','grid-2x2']]
- modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to enter · Drag to orbit</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
+ modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to open it</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
  <button type="button" class="routeStatus" data-fold="access"><span>Bathroom access</span><b>${line?lengthText(path.length)+' · '+lengthText(home.width):esc(path.message)}</b></button>
  <div class="houseTabs">${tools.map(([k,label,i])=>'<button type="button" aria-expanded="false" aria-controls="fold-'+k+'" data-fold="'+k+'">'+icon(i)+label+'</button>').join('')}</div>
  <div class="houseBody">
@@ -187,7 +187,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  if(want&&!viewer){
  try{
  host.hidden=false
- note.textContent=overview?'Tap a floor to explore · Drag to orbit':'Tap a room to edit · Drag to orbit'
+ note.textContent=overview?'Tap a floor to look inside':'Tap a room to open it'
  viewer=showLevel(host,home,i=>overview?switchFloor(i):visit(i,true),overview?floors:null)
  }catch(err){
  if(overview){overview=false;show();return}

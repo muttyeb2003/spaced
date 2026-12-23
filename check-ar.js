@@ -35,7 +35,7 @@ try{
  WebGL2RenderingContext.prototype.makeXRCompatible=async()=>{}
  window.deny=true
  })
- await p.click('#container')
+ await p.click('#container');await p.click('[data-car=other]')
  const measure=()=>p.click('[data-a=measure]')
  await measure()
  await p.getByText(/permission declined/).waitFor()

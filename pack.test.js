@@ -89,8 +89,8 @@ test('noon and midnight window lighting differ',()=>{
  assert.ok(!sunlight({hour:12,facing:0}).lit)
 })
 test('car records keep floor and opening separate',()=>{
- assert.equal(cars.length,11)
- for(const c of cars){assert.ok(c.fold>c.d&&c.w>0&&c.h>0&&c.opening>0&&c.url.startsWith('https://ridc.org.uk/'))}
+ for(const c of cars.filter(c=>c.w)){assert.ok(c.fold>c.d&&c.w>0&&c.h>0&&c.opening>0&&c.url.startsWith('https://ridc.org.uk/'))}
+ assert.equal(new Set(cars.map(c=>c.id)).size,cars.length)
 })
 test('door offset and slide clearance constrain manual and automatic placement',()=>{
  const room={size:[400,300,250],door:90,offset:110,items:[{id:1,kind:'bed',size:[140,190,100]}]}
@@ -366,5 +366,49 @@ test('auto walk opens a closed door before crossing it from either side',()=>{
  z=walk.z
  }
  assert.equal(z,end);assert.ok(waited);assert.equal(door.value,1)
+ }
+})
+
+import {solve} from './pack.js'
+import {findCars,carName,bootOf,throughOpening} from './vehicles.js'
+import {bestLayout,whyNot,widestFit} from './layout.js'
+import {readSheet,span,A4} from './sheet.js'
+const four=[['Large suitcase',[70,45,32]],['Carry-on',[55,30,25]],['Travel bag',[40,40,36]],['Small box',[38,32,25]]].map(([name,d],id)=>({id,name,d}))
+test('a load that fits is never called a no: Civic hatchback, seats up',()=>{
+ const {list,sure}=solve(four,[86,92,50],0,3000)
+ assert.equal(list.length,4);assert.ok(sure);assert.ok(layoutValid(list,[86,92,50]))
+})
+test('Swift needs its seats folded for the sample bags',()=>{
+ const up=solve(four,[100,67,40],0,5000)
+ assert.equal(up.list.length,3);assert.ok(up.sure)
+ assert.equal(solve(four,[100,126,40]).list.length,4)
+})
+test('car search copes with how people type',()=>{
+ const first=q=>carName(findCars(q).list[0])+findCars(q).list[0].from
+ assert.equal(first('honda civic oriel 1.8 liter 2020'),'Honda Civic sedan2016')
+ assert.equal(first('vezel'),'Honda HR-V / Vezel2014')
+ assert.equal(first('wagonr'),'Suzuki Wagon R2014')
+ assert.equal(findCars('honda accord').exact,false)
+ assert.equal(findCars('xyz').list.length,0)
+ assert.equal(bootOf(findCars('civic 2020').list[0]).guessed,true)
+ assert.ok(!throughOpening([90,60,60],findCars('civic 2020').list[0]))
+})
+test('a room says no with a reason and a size that works',()=>{
+ const wardrobe={id:2,kind:'wardrobe',name:'Wardrobe',size:[150,60,210],doors:3}
+ const room={size:[335,335,270],mode:0,door:85,right:false,items:[{id:1,kind:'bed',name:'Bed',size:[193,208,110]},wardrobe]}
+ assert.equal(bestLayout(room).list.length,1)
+ const why=whyNot(room,wardrobe)
+ assert.equal(why.why,'opening');assert.equal(why.need,90);assert.ok(why.have<90)
+ assert.equal(widestFit(room,wardrobe),140)
+ for(const change of [{size:[140,60,210]},{doors:0}])assert.equal(bestLayout({...room,items:[room.items[0],{...wardrobe,...change}]}).list.length,2)
+})
+test('one layout style failing is not a no',()=>{
+ for(const mode of [0,1,2])assert.equal(bestLayout({size:[305,366,270],mode,door:85,right:false,items:[{id:1,kind:'bed',name:'Bed',size:[183,198,110]},{id:2,kind:'wardrobe',name:'Wardrobe',size:[180,60,210]}]}).list.length,2)
+})
+test('an A4 sheet turns photo points into centimetres, either way round',()=>{
+ const f=2400,yaw=.3,see=([x,y])=>{const X=x*Math.cos(yaw),Z=260+x*Math.sin(yaw);return [f*X/Z,f*(y+8)/Z]}
+ for(const [w,h] of [A4,[A4[1],A4[0]]]){
+ const cam=readSheet([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(see),2500,.2)
+ assert.ok(Math.abs(span(cam,see([-75,40]),see([75,40]))-150)<.5)
  }
 })

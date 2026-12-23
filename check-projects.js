@@ -43,7 +43,7 @@ await r('quickPiece');await p.fill('#findPieces','crib');await p.fill('#findPiec
 await r('library');await b('setup');await p.check('#nightUi');await p.tap('.moreSettings summary');await b('projects');await b('challenge')
 await close()
 await p.screenshot({path:'../dark.png'})
-await r('pack');await p.tap('#container');await p.selectOption('[name=type]','4');await p.tap('dialog .primary')
+await r('pack');await p.tap('#container');await p.tap('[data-car=other]');await p.selectOption('[name=type]','4');await p.tap('dialog .primary')
 assert.match(await p.innerText('#container'),/Roof box/)
 assert.deepEqual(errors,[]);console.log('Projects, styles, QR, transfer, compare, floors, walls, turning space, prices and search passed')
 }finally{await browser.close()}

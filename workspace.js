@@ -20,7 +20,7 @@ export function readDesign(r){
  if(r.sun&&[r.sun.hour,r.sun.month,r.sun.facing,r.sun.latitude].every(Number.isFinite))q.sun={hour:r.sun.hour,month:r.sun.month,facing:r.sun.facing,latitude:r.sun.latitude}
  r.items.forEach(t=>{
  if(typeof t.kind!=='string'||!Object.hasOwn(catalog,t.kind)||!validSize(t.size)||!Number.isSafeInteger(t.id)||t.id<0||q.items.some(o=>o.id===t.id))throw Error()
- q.items.push({id:t.id,name:name(t.name),kind:t.kind,size:t.size,style:integer(t.style,0,3)?t.style:0,color:color(t.color),cost:integer(t.cost,0,999999999)?t.cost:null})
+ q.items.push({id:t.id,name:name(t.name),kind:t.kind,size:t.size,style:integer(t.style,0,3)?t.style:0,color:color(t.color),cost:integer(t.cost,0,999999999)?t.cost:null,...integer(t.doors,0,4)&&{doors:t.doors}})
  })
  if(Array.isArray(r.manual)){
  q.manual=[]

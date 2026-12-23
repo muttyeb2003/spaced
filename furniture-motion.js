@@ -7,7 +7,7 @@ export function mechanism(g,item,pos,box,wood,accent,deep){
  const kind=item.kind
  g.userData.mechanism=kind
  g.userData.label=item.name
- g.userData.zone=workingZone(pos)
+ g.userData.zone=workingZone({...pos,doors:item.doors})
  const part=(parent,color,x,y,z,a,b,c)=>box(parent,color,x*w,y*h,z*d,a*w,b*h,c*d,1)
  function joint(travel,turn=0){
  const child=new T.Group()
@@ -29,12 +29,28 @@ export function mechanism(g,item,pos,box,wood,accent,deep){
  part(g,top,0,.977,0,1,.046,1)
  if(kind==='wardrobe'){
  for(const y of [.24,.76])part(g,wood,0,y,0,.93,.024,.88)
+ const count=item.doors??2,row=y=>{
+ for(const s of [-1,1])for(let i=0;i<3;i++)part(g,[deep,'#fff5db',accent][i],s*.217,y+i*.046,0,.33,.044,.52)
+ }
+ row(.27)
+ if(!count){
+ // Two panels that pass in front of each other.
  for(const s of [-1,1]){
+ const door=joint(0)
+ door.userData.slide=-s*.45*w
+ part(door,accent,s*.234,.5,s<0?.44:.49,.474,.896,.035)
+ part(door,'#30403c',s*.42,.52,s<0?.465:.515,.014,.2,.016)
+ }
+ return
+ }
+ const leaf=.934/count
+ for(let i=0;i<count;i++){
+ // Doors open in pairs. An odd one at the end hangs from the right.
+ const s=i%2||i===count-1&&count%2?1:-1
  const door=joint(0,s*Math.PI/2)
- door.position.set(s*.467*w,0,.457*d)
- part(door,accent,-s*.232,.5,0,.459,.896,.04)
- part(door,'#30403c',-s*.413,.52,.033,.019,.14,.026)
- for(let i=0;i<3;i++)part(g,[deep,'#fff5db',accent][i],s*.217,.27+i*.046,0,.33,.044,.52)
+ door.position.set((-.467+(s<0?i:i+1)*leaf)*w,0,.457*d)
+ part(door,accent,-s*leaf/2,.5,0,leaf-.008,.896,.04)
+ part(door,'#30403c',-s*(leaf-.054),.52,.033,.019,.14,.026)
  }
  return
  }
@@ -57,6 +73,7 @@ export function pickPart(object){
 export function pose(part,value){
  part.rotation.y=part.userData.turn*value
  if(part.userData.travel)part.position.z=part.userData.travel*value
+ if(part.userData.slide)part.position.x=part.userData.slide*value
 }
 export function furnitureMotion(redraw,occupy=()=>true){
  const states=new Map(),active=new Set()

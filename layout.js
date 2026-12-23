@@ -10,6 +10,9 @@ export function bounds(item,x,z,r){
  const [w,d]=item.size
  return {id:item.id,x,z,r,w:r%2?d:w,d:r%2?w:d}
 }
+// Hinged doors on a wardrobe. 0 means sliding doors. Older rooms have no value.
+export const doorsOf=(b,room)=>b.doors??room?.items?.find(t=>t.id===b.id)?.doors??2
+export const usualDoors=width=>width<=130?2:width<=190?3:4
 export function entrance(room){
  const [w,d]=room.size,a=room.door
  const depth=room.finish===3?Math.min(10,a):a
@@ -41,7 +44,11 @@ export function workingZone(b,room){
  }
  const width=b.r%2?b.d:b.w,depth=b.r%2?b.w:b.d
  let distance,label
- if(kind==='wardrobe'){distance=Math.max(90,Math.ceil(width/2)+25);label='Door swing'}
+ if(kind==='wardrobe'){
+ const doors=doorsOf(b,room)
+ distance=doors?Math.max(90,Math.ceil(width/doors)+25):60
+ label=doors?'Door swing':'Standing room'
+ }
  else if(kind==='chair'){distance=Math.max(65,depth+10);label='Chair pull-out'}
  else if(['nightstand','counter','drawers'].includes(kind)){distance=Math.max(60,depth+15);label='Drawer clearance'}
  else return null
@@ -133,11 +140,112 @@ export function arrange(room,mode){
  }
  return best
 }
+const clock=()=>globalThis.performance?.now()??Date.now()
+const solved=new Map()
+// The three layout styles are quick guesses. Before telling anyone that a piece
+// doesn't fit, try the other styles, then every order and every spot against
+// the walls, the door and the other pieces. The answer is remembered, because
+// one screen asks for the same room several times.
+export function bestLayout(room,ms=420){
+ const first=arrange(room,room.mode||0),all=room.items.length
+ if(first.length===all)return {list:first,sure:true}
+ const key=JSON.stringify([room.size,room.mode,room.door,room.offset,room.right,room.finish,room.pref,room.center,room.items.map(t=>[t.id,t.kind,t.size,t.doors,/drawer|dresser|wardrobe|closet|chair/i.test(t.name||'')&&t.name])])
+ const known=solved.get(key)
+ if(known&&(known.sure||known.ms>=ms))return known
+ let best=first,style
+ const better=list=>{if(list.length>best.length)best=list;return best.length===all}
+ let sure=false
+ if(!([0,1,2].some(mode=>mode!==room.mode&&better(arrange(room,mode))&&(style=mode,true)))){
+ const until=clock()+ms,area=t=>t.size[0]*t.size[1]
+ sure=true
+ let tested=0
+ const fill=(left,list)=>{
+ if(better(list.slice())||!sure||list.length+left.length<=best.length)return
+ const twins=new Set()
+ for(const item of left){
+ const twin=item.kind+item.size+item.doors
+ if(twins.has(twin))continue
+ twins.add(twin)
+ for(const {b} of options(room,list,item,room.mode||0)){
+ if(!(++tested&15)&&clock()>until)sure=false
+ if(!sure)return
+ list.push(b);fill(left.filter(t=>t!==item),list);list.pop()
+ if(best.length===all)return
+ }
+ }
+ }
+ fill(room.items.slice().sort((a,b)=>area(b)-area(a)),[])
+ if(best.length===all)sure=true
+ }else sure=true
+ const answer={list:best,sure,ms,...style!=null&&{style}}
+ if(solved.size>40)solved.delete(solved.keys().next().value)
+ solved.set(key,answer)
+ return answer
+}
+export const complete=(room,ms)=>bestLayout(room,ms).list.length===room.items.length
+// Depth of clear floor in front of a piece, up to the first wall or obstacle.
+function openDepth(room,b,list){
+ const blocks=[...list,...list.map(t=>workingZone(t,room)).filter(Boolean)]
+ if(room.door)blocks.push(doorZone(room))
+ const [W,D]=room.size
+ let depth=[D-b.z-b.d,W-b.x-b.w,b.z,b.x][b.r]
+ for(const t of blocks){
+ const across=b.r%2?b.z<t.z+t.d&&t.z<b.z+b.d:b.x<t.x+t.w&&t.x<b.x+b.w
+ if(!across)continue
+ const gap=[t.z-b.z-b.d,t.x-b.x-b.w,b.z-t.z-t.d,b.x-t.x-t.w][b.r]
+ if(gap>-1)depth=Math.min(depth,Math.max(0,gap))
+ }
+ return depth
+}
+// Where the piece would stand if nothing on it had to open. Used to show the
+// problem: the piece in its best spot, and how far its doors get.
+export function nearMiss(room,item){
+ const plain={...room,items:room.items.map(t=>t.id===item.id?{...t,kind:'custom',name:''}:t)}
+ const rest={...room,items:room.items.filter(t=>t.id!==item.id)}
+ let best=null
+ const layouts=[bestLayout(rest).list]
+ const [big]=rest.items
+ if(rest.items.length===1)for(const {b} of options(rest,[],big,0))layouts.push([b])
+ for(const list of layouts){
+ if(list.length<rest.items.length)continue
+ for(const {b} of options(plain,list,plain.items.find(t=>t.id===item.id),0)){
+ const depth=openDepth(room,b,list)
+ if(!best||depth>best.depth)best={list,b:{...b,kind:item.kind,...item.doors!=null&&{doors:item.doors}},depth}
+ }
+ }
+ return best
+}
+// One plain sentence on why a piece has no place.
+export function whyNot(room,item){
+ const [W,D,H]=room.size,[w,d,h]=item.size
+ if(h>H)return {why:'height',over:h-H}
+ if((w>W||d>D)&&(d>W||w>D))return {why:'long'}
+ const zone=workingZone({...bounds(item,0,0,0),kind:item.kind,doors:item.doors},room)
+ const swap=change=>({...room,items:room.items.map(t=>t.id===item.id?{...t,...change}:t)})
+ if(zone&&complete(swap({kind:'custom',name:''}),160)){
+ const near=nearMiss(room,item)
+ return {why:'opening',need:zone.distance,label:zone.label,near,have:near?Math.floor(near.depth):0}
+ }
+ if(room.door&&complete({...room,door:0},160))return {why:'door'}
+ return {why:'floor'}
+}
+// The widest version of the same piece that does fit, in 5 cm steps.
+export function widestFit(room,item){
+ const [w,d,h]=item.size,least=Math.max(40,Math.ceil(w*.4/5)*5)
+ const works=x=>complete({...room,items:room.items.map(t=>t.id===item.id?{...t,size:[x,d,h],...t.kind==='wardrobe'&&t.doors!==0&&t.doors!=null&&{doors:Math.min(t.doors,usualDoors(x))}}:t)},120)
+ let lo=least,hi=Math.floor((w-1)/5)*5
+ if(hi<least||!works(lo))return null
+ while(lo<hi){
+ const mid=Math.ceil((lo+hi)/10)*5
+ if(works(mid))lo=mid;else hi=mid-5
+ }
+ return lo
+}
 // Repair pre-buffer layouts without changing unrelated positions or deleting
 // furniture. An item with no legal position remains in the unplaced list.
 export function placements(room){
  const list=room.manual
- if(!list)return arrange(room,room.mode)
+ if(!list)return bestLayout(room).list
  const zone=doorZone(room)
  const affected=list.filter(b=>!clear(room,b,list))
  if(!affected.length)return list

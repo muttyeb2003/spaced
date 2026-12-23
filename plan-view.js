@@ -20,7 +20,7 @@ function symbol(kind,c){
  default:return frame
  }
 }
-export function planSVG(room,list,selected,esc){
+export function planSVG(room,list,selected,esc,miss=null){
  const [W,D]=room.size,u=Math.max(W,D)/440,e=doorZone(room),ink='#244344',c=palettes[room.theme][1]
  const text=(x,y,s,f=15*u)=>`<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="${ink}">${s}</text>`
  const axis=(l)=>`<path d="M0 ${-16*u}h${l}M0 ${-22*u}v${12*u}M${l} ${-22*u}v${12*u}" stroke="#65817c" stroke-width="${1.3*u}"/><rect x="${l/2-43*u}" y="${-29*u}" width="${86*u}" height="${25*u}" rx="${8*u}" fill="#e7f0ed"/>${text(l/2,-16*u,lengthText(l))}`
@@ -38,6 +38,18 @@ export function planSVG(room,list,selected,esc){
  <g transform="translate(${b.w/2} ${b.d/2}) rotate(${-b.r*90}) scale(${w/100} ${d/100}) translate(-50 -50)" stroke="${ink}" stroke-width="${Math.min(3,125*u/Math.min(w,d))}">${symbol(t.kind,t.color||c)}</g>
  ${label}<rect class="focusRing" width="${b.w}" height="${b.d}" rx="${5*u}" fill="none" stroke="${b.id===selected?'#007f73':'none'}" stroke-width="${4*u}"/></g>`
  }).join('')
+ let trouble=''
+ if(miss){
+ const b=miss.b,item=room.items.find(t=>t.id===b.id)
+ if(miss.zone){
+ const free=Math.max(0,Math.min(miss.have,miss.zone.distance)),need=miss.zone.distance
+ const cut=(from,to)=>b.r===0?[b.x,b.z+b.d+from,b.w,to-from]:b.r===2?[b.x,b.z-to,b.w,to-from]:b.r===1?[b.x+b.w+from,b.z,to-from,b.d]:[b.x-to,b.z,to-from,b.d]
+ const area=([x,z,w,d],style)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" ${style}/>`
+ trouble+=area(cut(0,free),'fill="#ffb648" fill-opacity=".4"')+area(cut(free,need),'class="clash" fill="#e0391b" fill-opacity=".62"')
+ }
+ trouble+=`<rect x="${b.x}" y="${b.z}" width="${b.w}" height="${b.d}" rx="3" fill="#fbd3c5" stroke="#a83415" stroke-width="${3*u}" stroke-dasharray="${8*u} ${5*u}"/>${text(b.x+b.w/2,b.z+b.d/2,esc(item.name),Math.min(15*u,b.w/Math.max(3,item.name.length*.72+1)))}`
+ trouble=`<g pointer-events="none">${trouble}</g>`
+ }
  return `<svg xmlns="http://www.w3.org/2000/svg" font-family="M,Arial,sans-serif" viewBox="${-36*u} ${-36*u} ${W+46*u} ${D+46*u}">
  <defs><pattern id="squares" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#dce6e2" fill="none" stroke-width="${u}"/></pattern></defs>
  ${axis(W)}<g transform="translate(0 ${D}) rotate(-90)">${axis(D)}</g>
@@ -46,5 +58,5 @@ export function planSVG(room,list,selected,esc){
  ${room.rug?`<rect x="${W*.26}" y="${D*.32}" width="${W*.54}" height="${D*.46}" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
  ${room.door?`<rect data-clearance="" x="${e.x}" y="${e.z}" width="${e.w}" height="${e.d}" fill="#e99a3c" fill-opacity=".17" stroke="#bc6929" stroke-width="${1.3*u}" stroke-dasharray="5 4" pointer-events="none"/>`:''}
  ${doorPlan(room,u)}
- ${sunPatch(room)}${zones}${shapes}</svg>`
+ ${sunPatch(room)}${zones}${shapes}${trouble}</svg>`
 }

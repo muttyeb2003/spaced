@@ -1,0 +1,31 @@
+// Measures the sample picture (a 150 × 210 cm wardrobe) through the real screens.
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--enable-unsafe-swiftshader']})
+try{
+ const p=await browser.newPage({viewport:{width:1000,height:900}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(9000)
+ await p.goto(process.argv[2]||new URL('./index.html',import.meta.url).href)
+ await p.click('[data-go=room]');await p.click('#photoPiece');await p.click('[data-p=sample]')
+ await p.waitForSelector('.photoTool[data-stage=sheet][data-found=yes]')
+ await p.click('.photoButtons .main')
+ const put=async(i,fx,fy)=>{
+ const f=await p.locator('.photoFrame').boundingBox(),pin=p.locator('.pin').nth(i)
+ let q=await pin.boundingBox(),x=q.x+25,y=q.y+25
+ await p.mouse.move(x,y);await p.mouse.down()
+ for(let k=0;k<14;k++){q=await pin.boundingBox();x+=f.x+fx*f.width-q.x-25;y+=f.y+fy*f.height-q.y-25;await p.mouse.move(x,y);await p.waitForTimeout(15)}
+ await p.mouse.up()
+ }
+ const read=async()=>parseInt(await p.innerText('.reading strong'))
+ await put(0,.327,.597);await put(1,.699,.620)
+ const wide=await read()
+ await p.click('.photoButtons .main')
+ await put(0,.503,.156);await put(1,.502,.866)
+ const tall=await read()
+ console.log('Read',wide,'×',tall,'cm. True size 150 × 210 cm.')
+ assert.ok(Math.abs(wide-150)<=3&&Math.abs(tall-210)<=4)
+ await p.click('.photoButtons .main');await p.click('.photoButtons button:last-child')
+ assert.ok(Math.abs(await p.inputValue('[name=p0]')-150)<=4)
+ assert.deepEqual(errors,[]);console.log('Photo measuring passed')
+}finally{await browser.close()}

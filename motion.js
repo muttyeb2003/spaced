@@ -19,7 +19,6 @@ window.opening=()=>{
  intro.onclick=()=>intro.remove()
  setTimeout(()=>intro.remove(),1320)
 }
-try{if(!location.hash&&!sessionStorage.seenStudio){sessionStorage.seenStudio=1;queueMicrotask(window.opening)}}catch{}
 document.addEventListener('pointerdown',e=>{
  const b=e.target.closest('button')
  if(!b||reduce.matches||b.disabled||b.id==='opening')return

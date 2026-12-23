@@ -46,5 +46,5 @@ export function readForm(form){
  return data
 }
 export function lengthField(name,cm,title,min=0,max=1500){
- return '<label>'+title.replace('(cm)','('+unit+')')+'<input name="'+name+'" type="number" step="'+(unit==='cm'?'1':'any')+'" inputmode="decimal" min="'+displayNumber(min)+'" max="'+displayNumber(max)+'" required value="'+displayNumber(cm)+'"></label>'
+ return '<label>'+title.replace('(cm)','('+unit+')')+'<input name="'+name+'" type="number" step="'+(unit==='cm'?'1':'any')+'" inputmode="decimal" min="'+displayNumber(min)+'" max="'+displayNumber(max)+'" required value="'+(cm===''?'':displayNumber(cm))+'"></label>'
 }

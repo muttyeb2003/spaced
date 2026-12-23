@@ -10,19 +10,29 @@ export function scanSize(points){
  const result=[...footprint(points),(points[4].y-floorY(points))*100].map(n=>Math.round(n*1e4)/1e4)
  return result.every(n=>n>=1&&n<=1500)?result:null
 }
+// Many browsers have the AR objects but no AR, so ask before offering it.
+const arReady=async()=>{
+ try{
+ if(!window.isSecureContext||location.protocol==='file:'||!navigator.xr)return false
+ return !navigator.xr.isSessionSupported||await navigator.xr.isSessionSupported('immersive-ar')
+ }catch{return false}
+}
 export function setupMeasure(dialog){
+ const form=dialog.querySelector('form')
+ arReady().then(ok=>{
+ const box=ok&&dialog.querySelector('form')===form&&form.querySelector('.arChoices')
+ if(!box)return
+ box.hidden=false
+ if(!box.querySelector('#quickMeasure'))box.insertAdjacentHTML('afterbegin','<strong>Or use the live camera</strong>')
+ attach(dialog)
+ })
+}
+function attach(dialog){
  const quick=dialog.querySelector('#quickMeasure')
  const button=quick||dialog.querySelector('[data-a=measure]')
  if(!button)return
  const fields=[...dialog.querySelectorAll('[name=d]')]
  if(!quick){
- const bed=dialog.querySelector('#bedScan')
- const hints=bed?['Across foot','Foot to head','Floor to top']:['Left to right','Front to back','Bottom to top']
- fields.forEach((f,i)=>{
- const hint=document.createElement('small')
- hint.textContent=hints[i];hint.className='sizeHint'
- f.after(hint)
- })
  button.textContent='Measure one edge'
  const swap=document.createElement('button')
  swap.type='button';swap.className='swapSize';swap.textContent='Swap width and depth'
@@ -40,16 +50,9 @@ export function setupMeasure(dialog){
  scan.type='button';scan.className='dark';scan.id='scanSize';scan.textContent='Scan 4 corners + height'
  if(!quick)button.before(scan)
  const sweep=document.createElement('button')
- sweep.type='button';sweep.className='light';sweep.id='sweep';sweep.textContent='Auto scan floor · Experimental'
+ sweep.type='button';sweep.className='light';sweep.id='sweep';sweep.textContent='Sweep the floor'
  if(dialog.querySelector('[name=type]')?.value==='room')button.before(sweep)
  sweep.onclick=()=>start(true,true)
- const available=window.isSecureContext&&navigator.xr&&location.protocol!=='file:'
- if(!available){
- sweep.disabled=scan.disabled=button.disabled=true
- sweep.hidden=scan.hidden=button.hidden=true
- note.textContent=quick?'Quick measure needs a compatible AR browser. Choose a piece to enter its size.':'Camera measuring needs a compatible AR browser over HTTPS. Use the ruler or type dimensions above.'
- return
- }
  scan.onclick=()=>start(true)
  button.onclick=()=>start(false)
  async function start(scanning,auto=false){

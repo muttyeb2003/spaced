@@ -9,36 +9,42 @@ import {homeEditor} from './house.js'
 import {preferences,budget} from './lifestyle.js'
 import {doorEditor,doorTransform,finishes} from './doors.js'
 import {planSVG} from './plan-view.js'
-import {turningSpace,catalog,modes,placements,workingZone,conflict,clear,bounds,access} from './layout.js'
+import {turningSpace,catalog,modes,placements,workingZone,conflict,clear,bounds,access,bestLayout,complete,whyNot,widestFit,usualDoors} from './layout.js'
+import {showVerdict} from './verdict.js'
+import {startPage} from './start.js'
+import {photoMeasure} from './photo-measure.js'
+import {setDimension,setUnit,unit,displayNumber} from './units.js'
 import {studio,palettes} from './studio.js'
 const styles=['Oak','Cloud','Slatted','Canopy']
 function item(kind,id){
  const [name,...size]=catalog[kind]
- return {kind,id,name,size:size.slice(0,3),style:0}
+ return {kind,id,name,size:size.slice(0,3),style:0,...kind==='wardrobe'&&{doors:usualDoors(size[0])}}
 }
+const say=n=>lengthText(n)
 function sample(){
  return {name:'My bedroom',size:[430,370,270],theme:0,mode:0,door:85,right:false,
  items:['bed','desk','chair','nightstand','plant'].map(item)}
 }
-export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}){
+export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,pickCar}){
  const B=(action,i,label='',cls='',title=label||action)=>'<button type="button" data-room="'+action+'" class="'+cls+'" aria-label="'+esc(title)+'">'+(i?icon(i):'')+label+'</button>'
  document.body.insertAdjacentHTML('afterbegin',`
- <header id="roomNav"><nav>${B('returnHouse','arrow-left','Back','houseBack','Back to house')}<strong><b>${mark}</b>Spaced</strong><div></div>${B('pack','boxes','Packing')}${B('library','folder-open','Projects')}${B('settings','settings','','','Settings')}</nav></header>
+ <header id="roomNav"><nav>${B('returnHouse','arrow-left','Back','houseBack','Back to house')}<button type="button" class="logo" data-start aria-label="Spaced, start page"><b>${mark}</b>Spaced</button><div></div>${B('pack','car-front','Packing')}${B('library','folder-open','Projects')}${B('settings','settings','','','Settings')}</nav></header>
  <main id="room">
- <button hidden id="sessionStatus" class="primary"></button><div id="eyebrow"></div><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','<span>Save</span>','dark','Save')}</div></section>
+ <button hidden id="sessionStatus" class="primary"></button><section id="rtitle"><div><h1></h1>${B('size','pencil','','','Edit room')}</div><div>${B('back','rotate-ccw','','','Undo change')}${B('saveRoom','save','<span>Save</span>','dark','Save')}</div></section>
  <section id="areaReadout"><div><strong id="roomArea"></strong> m²</div><span id="planDimensions"></span><small id="freeArea"></small></section><div id="studioTabs">${B('ideas','layers','Templates')}${B('surfaces','palette','Finishes')}${B('compare','grid-2x2','Compare')}${B('shareRoom','share-2','Share')}</div>
- <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walkthrough')}${B('lighting','sun','Lighting')}${B('prices','wallet','Budget')}${B('arView','scan','AR view')}</div>
+ <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Lighting')}${B('prices','wallet','Budget')}${B('arView','scan','AR view')}</div>
  <div class="rgrid">
  <article id="board">
+ <div id="roomVerdict" class="verdict" role="status"></div>
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
  <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Room lighting · day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
- <section id="samples"><div><small>Flooring</small><strong id="floorName"></strong></div><div id="woods"></div></section><div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","scan-line","Scan & measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
+ <section id="samples"><strong id="floorName"></strong><div id="woods"></div></section><div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","camera","Measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
  <aside id="panel"><article>
  <div class="row"><h3>Room size</h3>${B('size','pencil','Edit','text')}</div>
  <div id="meters"></div>
- <div class="row" id="radd">${B('catalog','plus','Furniture','dark')}${B('scan','scan-line','Measure','primary')}</div>
+ <div class="row" id="radd">${B('catalog','plus','Furniture','dark')}${B('scan','camera','Measure','primary')}</div>
  </article>
  <article id="finish"><button type="button" class="inspectorToggle" aria-expanded="false" aria-controls="styleOptions">${icon('palette')}Room style<span id="paletteName"></span>${icon('chevron-down')}</button><div id="styleOptions" hidden><div id="themes"></div><div id="bedStyles"></div>${B('rug','grid-2x2','Add a rug','text')}</div></article>
  <article><button type="button" class="inspectorToggle" aria-expanded="false" aria-controls="pieceOptions">${icon('armchair')}<span id="nitems"></span>${icon('chevron-down')}</button><div id="pieceOptions" hidden><div class="row">${B('empty','plus','New room','text')}</div><div id="rlist"></div></div></article>
@@ -49,13 +55,27 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  const home=homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom:(q,fly=false)=>{flat=!fly||!engine;history=[];selected=null;room=q;if(fly)engine?.reset();render(fly);scrollTo(0,0)}})
  const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s;return true}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
  const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
- function switchMode(pack){
+ const page=startPage({icon,actions:{
+ room:()=>quickFit(),car:()=>pickCar(),
+ house:()=>{open();home.enter(room,true)},
+ projects:()=>{open();hub.dashboard()},settings:()=>hub.settings()
+ }})
+ // Three places: the start page, the room and the car.
+ const where=()=>location.hash==='#packing'?'packing':location.hash?'rooms':'start'
+ function go(view){
+ const hash=view==='start'?'':'#'+view
+ if(where()!==view||view==='start'&&location.hash)try{window.history.pushState(null,'',hash||location.pathname+location.search)}catch{location.hash=hash}
+ switchMode(view)
+ }
+ const open=()=>go('rooms')
+ function switchMode(view){
  stop()
- $('#packing').hidden=$('#packingNav').hidden=!pack
- $('#room').hidden=$('#roomNav').hidden=pack
- document.body.classList.toggle('roomMode',!pack)
- if(pack)$('#visual').classList.remove('full')
- if(!pack&&!started){
+ page.hidden=view!=='start'
+ $('#packing').hidden=$('#packingNav').hidden=view!=='packing'
+ $('#room').hidden=$('#roomNav').hidden=view!=='rooms'
+ document.body.classList.toggle('roomMode',view==='rooms')
+ if(view==='packing')$('#visual').classList.remove('full')
+ if(view==='rooms'&&!started){
  started=true
  try{engine=studio($('#model'),id=>edit(id))}catch{flat=true;R('orbit').disabled=true}
  render()
@@ -77,13 +97,21 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  R('toggleDoor').disabled=!room.door
  R('toggleDoor').textContent=room.open?'Close door':'Open door'
  R('toggleDoor').ariaLabel=R('toggleDoor').textContent
- R('doors').innerHTML=icon('door-closed')+(room.door?(finishes[room.finish||0]+' · '+lengthText(room.door)):'Add door')
+ R('doors').innerHTML=icon('door-closed')+(room.door?(finishes[room.finish||0]+', '+lengthText(room.door)):'Add door')
  }
  document.addEventListener('unitschange',()=>{if(started)render()})
  function render(entering=false){
  cancelAnimationFrame(doorFrame);doorProgress=+!!room.open;doorLabels()
 
- list=placements(room)
+ list=placements(room);miss=null
+ // Asked about one piece? Then that's the one to leave out, not the bed.
+ if(room.ask!=null&&list.length<room.items.length&&list.some(b=>b.id===room.ask)){
+ const rest={...room,items:room.items.filter(t=>t.id!==room.ask)}
+ if(complete(rest,200))list=bestLayout(rest).list
+ }
+ const lost=room.items.filter(t=>!list.some(b=>b.id===t.id))
+ const why=lost.length===1&&!room.manual?reasons.get(reasonKey(lost[0])):null
+ if(why?.near){list=why.near.list;miss={b:why.near.b,have:why.have,zone:workingZone(why.near.b,room)}}
  if(room.manual&&room.manual!==list){
  room.manual=list
  notify('Adjusted the layout for opening and pull-out space. Check the placed items.')
@@ -93,8 +121,8 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#planDimensions').textContent=dimensions(room.size.slice(0,2))
  $('#floorName').textContent=floors[room.floor||0]
  $('#woods').innerHTML=floors.map((label,i)=>'<button type="button" data-room="wood'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+((room.floor||0)===i)+'"><span></span></button>').join('')
- $('#eyebrow').textContent='Room studio   /   '+(room.size[0]*room.size[1]/10000).toFixed(1)+' m²   /   '+room.items.length+' pieces'
- R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back to house':'House')
+ R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back':'House')
+ R('returnHouse').hidden=!home.isEditing()
  R('walk').disabled=!engine
  R('arView').disabled=!engine
  R('back').disabled=!history.length
@@ -102,21 +130,19 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#paletteName').textContent=palettes[room.theme][0]
  $('#themes').innerHTML=palettes.map(([name,a,b,c],i)=>'<button type="button" aria-label="'+name+'" title="'+name+'" data-room="theme'+i+'" aria-pressed="'+(room.theme===i)+'" style="background:linear-gradient(115deg,'+a+' 44%,'+b+' 44% 73%,'+c+' 73%)">'+(room.theme===i?icon('check'):'')+'</button>').join('')
  const bed=room.items.find(t=>t.kind==='bed')
- $('#bedStyles').innerHTML=bed?'<small>Bed frame · '+esc(bed.name)+'</small><div>'+styles.map((s,i)=>B('style'+i,'',s,bed.style===i?'chosen':'')).join('')+'</div>':''
- $('#nitems').textContent='Furniture · '+room.items.length
- $('#rlist').innerHTML=room.items.map(t=>B('edit'+t.id,catalog[t.kind][4],'<span>'+esc(t.name)+'<small>'+dimensions(t.size)+'</small></span>'+(list.some(b=>b.id===t.id)?icon('pencil'):'<em class="warn">Unplaced</em>'),'ritem',t.name)).join('')||'<p>Add a bed, table or chair to try a layout.</p>'
- $('#variants').innerHTML=modes.map((name,i)=>B('layout'+i,['maximize-2','sun','bed-double'][i],name,!room.manual&&room.mode===i?'chosen':'')).join('')
+ $('#bedStyles').innerHTML=bed?'<strong>Bed frame</strong><div>'+styles.map((s,i)=>B('style'+i,'',s,bed.style===i?'chosen':'')).join('')+'</div>':''
+ $('#nitems').textContent='Furniture ('+room.items.length+')'
+ $('#rlist').innerHTML=room.items.map(t=>B('edit'+t.id,catalog[t.kind][4],'<span>'+esc(t.name)+'<small>'+dimensions(t.size)+'</small></span>'+(list.some(b=>b.id===t.id)?icon('pencil'):'<em class="warn">No space</em>'),'ritem',t.name)).join('')||'<p>Add a bed, table or chair to try a layout.</p>'
+ const style=room.manual?null:bestLayout(room).style
+ $('#variants').innerHTML=modes.map((name,i)=>B('layout'+i,['maximize-2','sun','bed-double'][i],name,!room.manual&&(style??room.mode)===i?'chosen':'')).join('')
  const [w,d]=room.size,free=(w*d-list.reduce((s,b)=>s+b.w*b.d,0))/10000
  roll($('#roomArea'),areaText(w*d/10000).split(' ')[0])
  $('#roomArea').nextSibling.textContent=imperial()?' ft²':' m²'
  $('#freeArea').textContent=areaText(free)+' free'
  const issues=access(room,list).map(b=>room.items.find(t=>t.id===b.id).name)
  const path=home.evaluate(room)
- const missing=room.items.filter(t=>!list.some(b=>b.id===t.id))
- $('#report').innerHTML='<div><strong>'+list.length+'/'+room.items.length+'</strong> placed &nbsp; · &nbsp; <strong>'+free.toFixed(1)+' m²</strong> free'+(room.manual?' · Manual':'')+'</div>'+
- (missing.length?'<small class="warn">No position found for '+missing.map(t=>esc(t.name)).join(', ')+'. Check dimensions or try a different layout.</small>':'')+
- (issues.length?'<small>Less than '+lengthText(50)+' of clearance near '+issues.map(esc).join(', ')+'.</small>':'')
- if(path)$('#report').insertAdjacentHTML('afterbegin','<small class="'+(path.points?'pathGood':'warn')+'">'+(path.points?'Bathroom route · '+lengthText(path.length)+' · '+lengthText(path.width)+' wide'+(path.locked?' · Protected':''):path.message)+'</small>')
+ $('#report').innerHTML=room.manual?'<div>Manual layout. Tap a layout above to start again.</div>':''
+ if(path)$('#report').insertAdjacentHTML('afterbegin','<small class="'+(path.points?'pathGood':'warn')+'">'+(path.points?'Clear way to the bathroom: '+lengthText(path.length)+' long, '+lengthText(path.width)+' wide':path.message)+'</small>')
  $('#doorsBar').hidden=!!path&&flat
  $('#model').hidden=flat;$('#blue').hidden=!flat
  R('orbit').classList.toggle('chosen',!flat);R('floor').classList.toggle('chosen',flat)
@@ -129,15 +155,59 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop}
  $('#viewport').classList.toggle('mapOn',flat)
  R('snap').classList.toggle('chosen',snap)
  R('snap').textContent=snap?'Snap '+lengthText(5):'Free '+lengthText(1)
- $('#rhint').textContent=flat?'Drag to move · Tap to turn · Stripe marks front':'Drag to orbit · Tap furniture to use or edit'
+ $('#rhint').textContent=flat?'Drag to move':'Drag to turn it. Tap furniture to open or edit it.'
   if(!flat)circle=false
  R('circle').classList.toggle('chosen',circle)
- if(flat)floor(path);else engine.show(room,list,entering===true)
+ if(flat)floor(path);else engine.show(room,list,entering===true,miss,proud)
+ proud=null
  icons()
+ answer(lost,why,issues,free)
  }
+ // Working out why something doesn't fit takes a moment, so it runs after the
+ // page has drawn, and the reason is kept for this room.
+ const reasons=new Map()
+ const reasonKey=t=>JSON.stringify([room.size,room.door,room.offset,room.right,room.finish,t.id,room.items.map(q=>[q.id,q.kind,q.size,q.doors])])
+ let thinking=0,miss=null,proud=null
+ function answer(lost,why,issues,free){
+ const el=$('#roomVerdict')
+ clearTimeout(thinking)
+ if(!room.items.length)return showVerdict(el,{state:'idle',title:'What goes in this room?',text:'Add a piece and we’ll see if it fits.',actions:[['Add furniture',()=>choose()]]})
+ if(!lost.length){
+ const asked=room.items.find(t=>t.id===room.ask),floor=areaText(free)+' of floor left.'
+ return showVerdict(el,{state:'yes',title:asked?asked.name+' fits':room.items.length===1?room.items[0].name+' fits':'Everything fits',text:issues.length?'Less than '+say(50)+' to walk past the '+issues[0].toLowerCase()+'.':floor})
+ }
+ if(room.manual)return showVerdict(el,{state:'no',title:names(lost)+(lost.length>1?' have':' has')+' no place',text:'Move something, or let us arrange the room.',actions:[['Arrange it for me',()=>change(()=>{},true)]]})
+ if(lost.length>1)return showVerdict(el,{state:bestLayout(room).sure?'no':'maybe',title:lost.length+' pieces don’t fit',text:names(lost)+'.'})
+ const t=lost[0],key=reasonKey(t)
+ if(!why){
+ showVerdict(el,{state:'busy',title:'Looking for a spot'})
+ thinking=setTimeout(()=>{
+ const found=whyNot(room,t),swap=next=>({...room,items:room.items.map(q=>q.id===t.id?{...q,...next}:q)})
+ if(['opening','floor','door'].includes(found.why)){
+ if(['wardrobe','sofa','desk','table','shelf','drawers','counter','gaming','bed'].includes(t.kind))found.widest=widestFit(room,t)
+ if(t.kind==='wardrobe'&&t.doors!==0)found.slide=complete(swap({doors:0}),150)
+ if(!found.widest&&!found.slide)found.without=room.items.find(q=>q!==t&&complete({...room,items:room.items.filter(o=>o!==q)},90))?.id
+ }
+ if(reasons.size>30)reasons.delete(reasons.keys().next().value)
+ reasons.set(key,found)
+ if(reasonKey(t)===key)render()
+ },40)
+ return
+ }
+ const parts={'Door swing':['Its doors need ','in front, to swing open and leave you room to stand'],'Standing room':['You need ','in front of it to stand'],'Chair pull-out':['You need ','behind it to sit down'],'Drawer clearance':['Its drawers need ','in front to pull out']}[why.label]
+ const text=why.why==='height'?'It’s '+say(why.over)+' taller than the ceiling.':why.why==='long'?'It’s longer than the room, whichever way you turn it.':why.why==='opening'?parts[0]+say(why.need)+' '+parts[1]+'. The best spot has '+say(why.have)+'.':why.why==='door'?'The only spot blocks the room door.':'There’s no clear spot big enough with everything else in.'
+ const actions=[]
+ const edit=(label,next)=>actions.push([label,()=>{proud=t.id;change(()=>Object.assign(room.items.find(q=>q.id===t.id),next),true)}])
+ if(why.widest)edit('Try '+say(why.widest)+' wide',{size:[why.widest,...t.size.slice(1)],...t.doors&&{doors:Math.min(t.doors,usualDoors(why.widest))}})
+ if(why.slide)edit('Try sliding doors',{doors:0})
+ const spare=room.items.find(q=>q.id===why.without)
+ if(spare)actions.push(['Take out the '+spare.name.toLowerCase(),()=>change(()=>room.items=room.items.filter(q=>q.id!==spare.id),true)])
+ showVerdict(el,{state:'no',title:t.name+' doesn’t fit',text,actions})
+ }
+ const names=list=>list.map(t=>t.name).join(', ')
 function floor(path=home.evaluate(room)){
  const [W,D]=room.size,svg=$('#blue')
- svg.innerHTML=planSVG(path?{...room,door:0}:room,list,selected,esc)
+ svg.innerHTML=planSVG(path?{...room,door:0}:room,list,selected,esc,miss)
  if(path)for(const [x,z,w,d] of path.openings){
  svg.firstChild.insertAdjacentHTML('beforeend',`<path d="M${x} ${z}l${w} ${d}" stroke="#fffef9" stroke-width="${Math.max(W,D)/42}" pointer-events="none"/>`)
  }
@@ -166,7 +236,7 @@ function floor(path=home.evaluate(room)){
  $('#mapActions').hidden=!piece;$('#quickAdd').hidden=!!piece
  $('#mapSelection').textContent=piece?piece.name+' · '+(zone?zone.label+' '+lengthText(zone.distance):dimensions([b.w,b.d])):'Select furniture'
  for(const a of ['rotateMap','position','editMap'])R(a).disabled=!piece
- hint.textContent=piece?'Left '+lengthText(b.x)+' · Top '+lengthText(b.z)+' · Right '+lengthText(W-b.x-b.w)+' · Bottom '+lengthText(D-b.z-b.d):lengthText(25)+' grid · Tap to select · Drag to move'
+ hint.textContent=piece?'Left '+lengthText(b.x)+' · Top '+lengthText(b.z)+' · Right '+lengthText(W-b.x-b.w)+' · Bottom '+lengthText(D-b.z-b.d):'Each square is '+lengthText(25)+'. Drag to move.'
  }
  info(list.find(b=>b.id===selected))
  svg.querySelectorAll('[data-move]').forEach(g=>{
@@ -221,14 +291,14 @@ function adjust(action){
  let i=2
  while(saved.some(q=>q.name===r.name)||room.name===r.name)r.name='My room '+i++
  }
- modal(newRoom?'New room':'Room dimensions',nameField(r.name)+'<input type="hidden" name="type" value="room">'+dims(r.size)+
- lengthField('door',r.door,'Entry clearance (cm) · 0 for none')+'<label><input type="checkbox" name="right" '+(r.right?'checked':'')+'> Entry on the right of the front wall</label><p>Use inside dimensions. Adjust the back window under Finishes. Changing dimensions rearranges furniture.</p>',f=>{
+ modal(newRoom?'New room':'Room size',nameField(r.name)+'<input type="hidden" name="type" value="room">'+dims(r.size,{photo:'the floor',axes:'0,1'})+
+ lengthField('door',r.door,'Door width (cm), 0 for none')+'<label class="check"><input type="checkbox" name="right" '+(r.right?'checked':'')+'>The door is on the right</label>',f=>{
  const size=f.getAll('d').map(Number),door=cmValue(f.get('door'))
- if(r.finish===3&&door&&(door*2>size[0]||r.offset+door>size[0]||(r.hinge?size[0]-r.offset-door:r.offset)<door||f.has('right')!==!!r.right)){notify('Adjust the sliding door first');return false}
- if(door>Math.min(size[0],size[1])){notify('Reduce entry clearance to fit the room');return false}
+ if(r.finish===3&&door&&(door*2>size[0]||r.offset+door>size[0]||(r.hinge?size[0]-r.offset-door:r.offset)<door||f.has('right')!==!!r.right)){notify('Change the sliding door first');return false}
+ if(door>Math.min(size[0],size[1])){notify('The door is wider than the wall');return false}
  if(newRoom){home.syncRoom(room);home.detach();selected=null}
  change(()=>room={...r,size,door,name:f.get('name').trim(),right:f.has('right'),offset:f.has('right')!==!!r.right?undefined:r.offset},true)
- if(newRoom){scrollTo(0,0);notify('Room created. Tap Furniture to add your first piece.')}
+ if(newRoom){scrollTo(0,0);notify('Room ready')}
  },newRoom?'Create room':'Update room')
  if(newRoom){
  const preview=document.createElement('output')
@@ -236,7 +306,7 @@ function adjust(action){
  dialog.querySelector('.dims').before(preview)
  const refresh=()=>{
  const [w,d]=[...dialog.querySelectorAll('[name=d]')].map(f=>f.validity.valid?cmValue(f.value,true):0)
- preview.textContent=w&&d?dimensions([w,d])+' · '+areaText(w*d/10000,2):'Enter a valid width and depth'
+ preview.textContent=w&&d?areaText(w*d/10000,1):'Type a width and depth'
  }
  dialog.querySelector('.dims').addEventListener('input',refresh)
  dialog.querySelector('.dims').addEventListener('change',refresh,true)
@@ -245,9 +315,17 @@ function adjust(action){
  }
  function choose(scan=false){
  const groups=[['Bedroom','bed bunk crib nightstand wardrobe drawers'],['Living','sofa chair table pet plant lamp'],['Office','desk gaming shelf'],['Kitchen','counter fridge'],['Bathroom','toilet sink shower'],['Structure','column stairs custom']]
- const sources=B('photo','camera','Find furniture in a photo','light')+B('blueprint','grid-2x2','Read a blueprint','light')
- const options=scan?'<button type="button" id="quickMeasure" class="primary">'+icon('scan-line')+'Quick measure</button><small>Tap + to mark points and measure a path.</small>'+B('size','house','Measure a room','light')+'<p>For furniture, choose a piece below. Then scan its corners or type its size.</p>':''
- modal(scan?'What are you measuring?':'Add furniture',options+'<div class="catalogSearch"><input id="findPieces"  type="search" placeholder="Search all furniture" aria-label="Search furniture"><button type="button" class="clearPieces" aria-label="Clear furniture search">&times;</button></div><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><small id="noMatch" hidden>No matches. Try another name or choose Custom under Structure.</small><details class="imageSources"><summary>Use a photo or blueprint</summary>'+sources+'</details>')
+ const sources=B('photo','search','Name the furniture in a photo','light')+B('blueprint','grid-2x2','Read a blueprint','light')
+ const options=scan?'<button type="button" id="photoFirst" class="primary">'+icon('camera')+'Measure with a photo</button><p>Any phone, one photo, one A4 sheet.</p><div class="arChoices" hidden><button type="button" id="quickMeasure" class="light">'+icon('scan-line')+'Live tape measure</button><small></small></div>'+B('size','house','Type the room size','light')+'<h3>Or pick a piece and type its size</h3>':''
+ modal(scan?'What are you measuring?':'Add furniture',options+'<div class="catalogSearch"><input id="findPieces" type="search" placeholder="Search furniture" aria-label="Search furniture"><button type="button" class="clearPieces" aria-label="Clear furniture search">&times;</button></div><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><p id="noMatch" hidden>Nothing by that name. Choose Custom under Structure.</p><details class="imageSources"><summary>Use a photo or blueprint</summary>'+sources+'</details>')
+ if(scan)$('#photoFirst').onclick=()=>photoMeasure({done(sizes){
+ modal('What did you measure?','<div class="catalog">'+['wardrobe','bed','sofa','desk','table','drawers','shelf','fridge','custom'].map(k=>'<button type="button" class="light" data-kind="'+k+'">'+icon(catalog[k][4])+catalog[k][0]+'</button>').join('')+'<button type="button" class="light" data-kind="room">'+icon('house')+'The room</button></div>')
+ dialog.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
+ b.dataset.kind==='room'?size():edit(null,b.dataset.kind)
+ const fields=dialog.querySelectorAll('[name=d]')
+ sizes.forEach((cm,i)=>{if(cm)setDimension(fields[i],cm)})
+ })
+ }})
  const buttons=[...dialog.querySelectorAll('.pieceGroups button')]
  let group=0
  const listPieces=()=>{
@@ -276,23 +354,78 @@ function adjust(action){
  const orig=room.items.find(t=>t.id===id)
  if(!orig&&room.items.length>=16)return notify('Up to 16 pieces per room')
  const t=orig||item(kind,Date.now())
- const zone=workingZone({...bounds(t,0,0,0),kind:t.kind},room)
- modal(orig?'Edit furniture':'Add '+t.name.toLowerCase(),nameField(t.name)+(t.kind==='bed'?'<small id="bedScan">Measure the whole frame. Width runs across the foot, depth runs to the headboard, and height includes its top.</small>':'')+dims(t.size)+(zone?'<small>'+zone.label+' · '+lengthText(zone.distance)+' '+(t.kind==='chair'?'behind':'in front')+' at this size. Check against your furniture.</small>':'')+(t.kind==='bed'?'<label>Bed frame<select name="style">'+styles.map((v,i)=>'<option value="'+i+'" '+(t.style===i?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
- '<label>Finish<select name="color"><option value="">Match room</option>'+palettes.map(([name,c])=>'<option value="'+c+'" '+(t.color===c?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
- (orig?'<div class="row">'+B('deletePiece','trash-2','Remove','warn')+B('copyPiece','plus','Duplicate','light')+'</div>':'')+'<small>New pieces and dimension changes rearrange the room.</small>',f=>{
- const next={...t,size:f.getAll('d').map(Number),name:f.get('name').trim(),style:+f.get('style'),color:f.get('color')}
- change(()=>{if(orig)Object.assign(orig,next);else room.items.push(next)},!orig||String(t.size)!==String(next.size))
- },orig?'Apply changes':'Place in room')
+ const zone=workingZone({...bounds(t,0,0,0),kind:t.kind,doors:t.doors},room)
+ const need=zone&&{'Door swing':'in front for the doors','Standing room':'in front to stand','Chair pull-out':'behind it to sit down','Drawer clearance':'in front for the drawers'}[zone.label]
+ const labels=t.kind==='bed'?['Width','Length','Height']:undefined
+ modal(orig?t.name:'Add '+(t.kind==='custom'?'something else':'a '+t.name.toLowerCase()),nameField(t.name)+(t.kind==='bed'?'<i id="bedScan" hidden></i>':'')+dims(t.size,{labels,photo:t.kind==='bed'?'the floor beside it':'the front of it',axes:t.kind==='bed'?'0,1,2':'0,2,1'})+(need?'<p>We keep '+say(zone.distance)+' clear '+need+'.</p>':'')+
+ (t.kind==='wardrobe'?'<label>Doors<select name="doors">'+[[2,'2 doors'],[3,'3 doors'],[4,'4 doors'],[0,'Sliding doors']].map(([v,l])=>'<option value="'+v+'" '+((t.doors??2)===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'')+
+ (t.kind==='bed'?'<label>Bed frame<select name="style">'+styles.map((v,i)=>'<option value="'+i+'" '+(t.style===i?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
+ '<label>Colour<select name="color"><option value="">Match the room</option>'+palettes.map(([name,c])=>'<option value="'+c+'" '+(t.color===c?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+ (orig?'<div class="row">'+B('deletePiece','trash-2','Remove','warn')+B('copyPiece','plus','Copy','light')+'</div>':''),f=>{
+ const next={...t,size:f.getAll('d').map(Number),name:f.get('name').trim(),style:+f.get('style'),color:f.get('color'),...f.has('doors')&&{doors:+f.get('doors')}}
+ proud=t.id
+ change(()=>{if(orig)Object.assign(orig,next);else room.items.push(next);room.ask=t.id},!orig||String(t.size)!==String(next.size)||t.doors!==next.doors)
+ },orig?'Save':'Put it in the room')
+ const doors=dialog.querySelector('[name=doors]')
+ if(doors){
+ // Wider wardrobes come with more doors, until the person says otherwise.
+ let chosen=!!orig
+ doors.onchange=()=>{chosen=true}
+ dialog.querySelector('[name=d]').addEventListener('input',e=>{if(!chosen&&+e.target.value)doors.value=String(usualDoors(cmValue(e.target.value)))})
+ }
  if(orig){
  R('deletePiece').onclick=()=>{dialog.close();change(()=>room.items=room.items.filter(x=>x!==t),true)}
- R('copyPiece').onclick=()=>{if(room.items.length>=16)return notify('Up to 16 pieces');dialog.close();change(()=>room.items.push({...t,id:Date.now()}),true)}
+ R('copyPiece').onclick=()=>{if(room.items.length>=16)return notify('Up to 16 pieces per room');dialog.close();change(()=>room.items.push({...t,id:Date.now()}),true)}
  }
+ }
+ // "What do you want to fit?" One short form, straight to an answer.
+ function quickFit(){
+ const kinds=['wardrobe','bed','sofa','desk','table','fridge','drawers','custom']
+ const beds=[['No bed',0,0],['Single bed',99,198],['Double bed',137,198],['Queen bed',153,204],['King bed',183,204],['Extra large king',193,208]]
+ let kind='wardrobe'
+ const cell=(name,cm,label)=>'<label>'+label+'<input name="'+name+'" type="number" inputmode="decimal" step="any" min="'+displayNumber(20)+'" max="'+displayNumber(1500)+'" required value="'+displayNumber(cm)+'"></label>'
+ const fields=(w=[335,335],p=null)=>{
+ const size=p||(kind==='wardrobe'?[150,60,210]:catalog[kind].slice(1,4))
+ return ['<div class="two">'+cell('rw',w[0],'Wide')+cell('rd',w[1],'Long')+'</div>','<div class="dims">'+['Width','Depth','Height'].map((l,i)=>cell('p'+i,size[i],l)).join('')+'</div>']
+ }
+ modal('What do you want to fit?',`<div class="kinds" role="group" aria-label="Piece">${kinds.map(k=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(k===kind)+'">'+icon(catalog[k][4])+(k==='drawers'?'Drawers':k==='custom'?'Other':catalog[k][0])+'</button>').join('')}</div>
+ <div class="unitRow" role="group" aria-label="Units">${['cm','in','ft'].map(k=>'<button type="button" data-unit="'+k+'" aria-pressed="'+(k===unit)+'">'+k+'</button>').join('')}</div>
+ <div id="pieceSize"></div><button type="button" class="light photoButton" id="photoPiece">${icon('camera')}Measure it with a photo</button>
+ <h3>Your room</h3><div id="roomSize"></div>
+ <label>Already in it<select name="bed">${beds.map(([l],i)=>'<option value="'+i+'" '+(i===5?'selected':'')+'>'+l+'</option>').join('')}</select></label>`,f=>{
+ const n=k=>cmValue(f.get(k)),floor=[cmValue(f.get('rw'),true),cmValue(f.get('rd'),true),270],size=[n('p0'),n('p1'),n('p2')]
+ const bed=beds[+f.get('bed')],piece={...item(kind,2),size,...kind==='wardrobe'&&{doors:usualDoors(size[0])}}
+ if(kind==='custom')piece.name='New piece'
+ home.syncRoom(room);home.detach();selected=null;history=[]
+ room={name:'My room',size:floor,theme:0,mode:0,door:Math.min(85,Math.floor(floor[0]*.45)),right:false,ask:2,items:[...bed[1]?[{...item('bed',1),size:[bed[1],bed[2],110],style:1}]:[],piece]}
+ flat=false;proud=2
+ open();change(()=>{},true)
+ },'See if it fits')
+ const box=$('#pieceSize'),floorBox=$('#roomSize')
+ const now=names=>names.map(k=>{const el=dialog.querySelector('[name='+k+']');return el?cmValue(el.value):0})
+ const fill=(w,p)=>{const [a,b]=fields(w,p);floorBox.innerHTML=a;box.innerHTML=b}
+ fill()
+ dialog.querySelectorAll('.kinds button').forEach(b=>b.onclick=()=>{
+ kind=b.dataset.kind
+ dialog.querySelectorAll('.kinds button').forEach(q=>q.setAttribute('aria-pressed',String(q===b)))
+ fill(now(['rw','rd']))
+ dialog.querySelector('[name=bed]').value=kind==='bed'?'0':dialog.querySelector('[name=bed]').value
+ })
+ dialog.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{
+ const w=now(['rw','rd']),p=now(['p0','p1','p2'])
+ setUnit(b.dataset.unit)
+ dialog.querySelectorAll('[data-unit]').forEach(q=>q.setAttribute('aria-pressed',String(q===b)))
+ fill(w,p)
+ })
+ $('#photoPiece').onclick=()=>photoMeasure({axes:[0,2,1],what:kind==='bed'?'the floor beside it':'the front of it',done(sizes){
+ sizes.forEach((cm,i)=>{if(cm)dialog.querySelector('[name=p'+i+']').value=displayNumber(cm)})
+ }})
  }
  function saveRoom(){
  try{
  const copy=[structuredClone(room),...saved.filter(r=>r.name!==room.name)]
- localStorage.spacedRooms=JSON.stringify(copy);saved=copy;checkmark(R('saveRoom'));celebrate(R('saveRoom'));notify('Room saved in this browser')
- }catch{notify('Browser storage unavailable')}
+ localStorage.spacedRooms=JSON.stringify(copy);saved=copy;checkmark(R('saveRoom'));celebrate(R('saveRoom'));notify('Room saved')
+ }catch{notify('This browser won’t let us save')}
  }
  // Some touch browsers suppress the synthetic click following a floor drag.
  let touchSave=-Infinity,press
@@ -323,7 +456,8 @@ function adjust(action){
  if(['loadRoom','sample','empty'].some(k=>a.startsWith(k)))home.detach()
  if(a.startsWith('loadRoom')){dialog.close();return change(()=>room=structuredClone(saved[n]))}
  switch(a){
- case 'home':case 'pack':location.hash=a==='pack'?'packing':'rooms';switchMode(a==='pack');break
+ case 'home':go('rooms');break
+ case 'pack':go('packing');break
  case 'sync':sync.open();break
  case 'photo':case 'blueprint':photo(a==='blueprint',{modal,dialog,edit,size,B});break
  case 'settings':hub.settings();break
@@ -392,8 +526,9 @@ function adjust(action){
  case 'sample':dialog.close();change(()=>room=sample());break
  }
  })
- window.addEventListener('hashchange',()=>switchMode(location.hash==='#packing'))
- switchMode(location.hash==='#packing')
+ document.addEventListener('click',e=>{if(e.target.closest('[data-start]'))go('start')})
+ for(const change of ['hashchange','popstate'])window.addEventListener(change,()=>{if(dialog.open)dialog.close();switchMode(where())})
+ switchMode(where())
  const mobile=matchMedia('(max-width:860px)')
  const inspector=[...document.querySelectorAll('.inspectorToggle')]
  const setInspector=(button,open)=>{
@@ -419,5 +554,7 @@ function adjust(action){
  tabs();mobile.addEventListener('change',tabs)
  window.addEventListener('pagehide',()=>home.syncRoom(room))
  document.addEventListener('visibilitychange',()=>{if(document.hidden)home.syncRoom(room)})
- if(!location.hash&&location.protocol!=='about:')home.enter(room,true)
+ // Links to the old demo house still open it.
+ if(!location.hash&&/[?&]house=demo/.test(location.search)){switchMode('rooms');home.enter(room,true)}
+ return {go}
 }

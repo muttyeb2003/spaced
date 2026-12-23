@@ -9,7 +9,7 @@ try{
  const url=process.argv[2]||new URL('./index.html',import.meta.url).href
  const enter=async i=>{await p.tap('[data-enter="'+i+'"]');await p.waitForSelector('dialog',{state:'hidden'})}
  await p.goto(url)
- await p.waitForSelector('#opening',{state:'hidden'})
+ await p.tap('[data-go=house]')
  await p.waitForTimeout(450)
  await p.screenshot({path:'../landing.png'})
  for(const width of [320,430,390]){
@@ -38,7 +38,7 @@ try{
  await p.tap('dialog .houseBack')
  await p.waitForSelector('.overview .zoneLabel')
  assert.equal(await p.inputValue('#level'),'-1')
- await p.reload()
+ await p.goto('about:blank');await p.goto(url);await p.tap('[data-go=house]')
  await p.waitForSelector('.overview .zoneLabel')
  await p.waitForTimeout(500)
  await p.screenshot({path:'../stack.png'})
@@ -56,10 +56,10 @@ try{
  await p.selectOption('#level','1')
  await p.emulateMedia({reducedMotion:'reduce'})
  await enter(0)
- await p.reload()
+ await p.goto('about:blank');await p.goto(url);await p.tap('[data-go=house]')
  await p.tap('button[title=Settings]')
  await p.tap('#nightUi')
- await p.reload()
+ await p.goto('about:blank');await p.goto(url);await p.tap('[data-go=house]')
  await p.waitForSelector('html.dusk .overview')
  await p.tap('button[title=Packing]')
  await p.waitForSelector('#packing')

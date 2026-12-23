@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core'
 import fs from 'node:fs'
 import {build} from 'esbuild'
 import assert from 'node:assert/strict'
-const js=(await build({entryPoints:['app.js'],bundle:true,write:false,plugins:[{name:'check-geometry',setup(b){
+const js=(await build({entryPoints:['app.js'],bundle:true,write:false,loader:{'.webp':'dataurl','.jpg':'dataurl'},plugins:[{name:'check-geometry',setup(b){
  b.onLoad({filter:/explore\.js$/},({path})=>({contents:fs.readFileSync(path,'utf8')
  .replace('scene.background=', 'clone.updateMatrixWorld(true);window.bottoms=clone.children.filter(g=>g.userData.id!=null).map(g=>new T.Box3().setFromObject(g,true).min.y);scene.background=')
  .replace('renderer.render(scene,cam);frame','window.pose=[x,z,yaw];renderer.render(scene,cam);frame')}))
@@ -13,6 +13,7 @@ try{
  p.setDefaultTimeout(4500)
  await p.setContent(fs.readFileSync('index.html','utf8').split('<body>')[0]+'<body>')
  await p.addScriptTag({content:js})
+ await p.tap('[data-go=house]');await p.tap('.tourDock [data-a=close]')
  await p.tap('[data-room=walk]')
  await p.waitForSelector('#stick')
  const base=await p.evaluate(()=>bottoms)

@@ -78,7 +78,8 @@ export function studio(el,select){
  if(hit&&pickPart(hit.object))activate(hit.object)
  else{actions.hidden=true;if(hit)select(hit.object.userData.id)}
  }
- function show(room,list,entering=false){
+ // miss: a piece with no place, standing in its best spot with the floor it needs.
+ function show(room,list,entering=false,miss=null,proud=null){
  motion.reset();actions.hidden=true
  cancelAnimationFrame(frame)
  const old=new Map((entering?[]:objects).map(g=>[g.userData.id,[g.position.clone(),g.rotation.y]]))
@@ -103,7 +104,7 @@ export function studio(el,select){
  Object.assign(key.shadow.camera,{left:-S,right:S,top:S,bottom:-S,near:1,far:5*S})
  key.shadow.camera.updateProjectionMatrix()
  root=new T.Group();scene.add(root);root.position.set(-W/2,-height*.31,-D/2)
- const model=buildInterior(room,list,root,{old,objects,hits})
+ const model=buildInterior(room,miss?[...list,miss.b]:list,root,{old,objects,hits})
  back=model.back;left=model.left
  const moves=model.moves
  resize()
@@ -115,6 +116,35 @@ export function studio(el,select){
  }
  settle=()=>{cancelAnimationFrame(frame);moves.forEach(fn=>fn(1));draw()}
  tick(start)
+ clearTimeout(demo);cancelAnimationFrame(pulse)
+ if(miss)explain(room,list,miss)
+ // The piece you came to check opens once, to show it really can.
+ const star=proud!=null&&!instant&&objects.find(g=>g.userData.id===proud)
+ if(star&&star.userData.mechanism)demo=setTimeout(()=>{motion.toggle(star);demo=setTimeout(()=>motion.toggle(star),1500)},760)
+ }
+ let demo=0,pulse=0
+ function explain(room,list,{b,zone,have}){
+ const thing=objects.find(g=>g.userData.id===b.id)
+ thing?.traverse(m=>{if(m.material){m.material.color.lerp(new T.Color('#d8452a'),.62);m.material.transparent=true;m.material.opacity=.9}})
+ if(!zone)return draw()
+ const slab=(x,z,w,d,tall,color,opacity)=>{
+ const m=new T.Mesh(new T.BoxGeometry(w,tall,d),new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false}))
+ m.position.set(x+w/2,tall/2+.8,z+d/2);root.add(m);return m
+ }
+ // The free part of the floor in front, then the part that is taken.
+ const free=Math.max(0,Math.min(have,zone.distance)),short=zone.distance-free
+ const cut=(from,to)=>b.r===0?[b.x,b.z+b.d+from,b.w,to-from]:b.r===2?[b.x,b.z-to,b.w,to-from]:b.r===1?[b.x+b.w+from,b.z,to-from,b.d]:[b.x-to,b.z,to-from,b.d]
+ if(free)slab(...cut(0,free),1.5,'#ffb648',.55)
+ const hot=short>0?slab(...cut(free,zone.distance),70,'#e0391b',.5):null
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return draw()
+ demo=setTimeout(()=>{if(thing)motion.toggle(thing)},700)
+ const born=performance.now(),beat=now=>{
+ const t=(now-born)/1000
+ if(hot)hot.material.opacity=.34+.22*Math.sin(t*4.2)
+ draw()
+ if(t<6&&root===hot?.parent)pulse=requestAnimationFrame(beat)
+ }
+ if(hot)pulse=requestAnimationFrame(beat)
  }
  function snapshot(){
  draw()

@@ -25,7 +25,7 @@ Edit the container using the smallest usable inside dimensions, then add up to 1
 
 Tap an item to edit, rotate or duplicate it. Apply changes before using Move in top view. Drag the highlighted box or enter coordinates. All items must remain supported, inside and free of overlap. Use Undo for the last 30 layout changes within this session. Optimizing or editing dimensions or items resets manual placement. Packing steps use centimetres from the left, back and base.
 
-The search tries several item orders with axis-aligned rigid boxes. It can miss workable layouts. Free volume may be fragmented. This estimate does not check openings, curved walls, individual loading paths, balance or securing the load. The movement animation illustrates order only.
+After a quick guess the search tries every order, turn and corner until it finds a way or runs out of time. A no is only shown as final when everything was tried. Free volume may be fragmented. The estimate does not check curved walls, individual loading paths, balance or securing the load.
 
 ## Local development
 
@@ -55,7 +55,7 @@ Bathroom access tests a square of the selected width along a 5 cm grid. The path
 - Light & style includes four finish presets and four optional placement preferences. The seasonal sun display estimates a patch of light through the back window at a chosen latitude and solar hour. Exterior obstacles, exact dates and local clock changes are excluded.
 - Budget adds the prices you enter, in PKR, including unplaced items. Blank prices are flagged.
 - View in AR uses a placed model at its planned scale on a compatible phone. Measure → Room dimensions → Auto scan floor samples visible floor points after you confirm a floor. The tool estimates a rectangular footprint over visible samples. Verify hidden edges and axis order and enter the height separately.
-- Packing → Find or scan a car boot searches 11 test vehicle records. Pick Seats up or Folded. Enter interior height separately. Each profile links to its RiDC measurements. Specifications can differ across markets and variants. Unlisted vehicles can use custom measurements.
+- Packing → Change searches 77 cars by brand, model and year. 39 have boot sizes measured by RiDC. The rest show litres from PakWheels where known and ask for three sizes once. Height starts as a 40 cm guess until you set yours. Specifications can differ across markets and variants. Unlisted vehicles can use custom measurements.
 
 Run node check-house.js for the house, budget, car and lighting flows. Physical AR, camera permissions, accuracy, install behaviour and performance on a real Android phone still need testing.
 
@@ -83,3 +83,10 @@ Use Projects for Photo scan, Blueprint and Live sync. The opening can be replaye
 Live sync exchanges one room using WebRTC data channels. Save both designs first, exchange invite and reply privately, and take turns editing. Keep both tabs open. Disconnect with the status button. Changing rooms stops sync. The optional Google STUN setting assists connection discovery. Restrictive networks may require sharing a snapshot instead. Supported desktop browsers can link a JSON file in a cloud-synced folder. Use only one writer. Folder sync depends on your provider. No hosted account storage is included.
 
 Run node check-live.js in a network environment with local device discovery. Run node check-file.js for simulated file conflict tests. Set TEST_PHOTO to a local real furniture photo for node check-vision.js. The detector weights are bundled, and npm run build regenerates the browser scripts.
+
+
+## Measuring with a photo
+
+Works on any phone with a camera. Put an A4 sheet flat on the surface, photograph both, check the sheet's corners and drag the tape. sheet.js holds the maths, photo-measure.js the screens. Everything runs on the device. White sheets on white furniture are hard to find, and the app then says it isn't sure. Run node check-photo.js for the sample picture. The live AR buttons appear only where the browser reports AR support.
+
+The start page pictures and the sample photo come from the app's own 3D. Redraw them with python3 art/make.py.

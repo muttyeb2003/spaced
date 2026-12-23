@@ -35,7 +35,8 @@ try{
  await fit()
  await tap('quickPiece');await fit()
  await tap('add-bed');await fit()
- assert.ok(await p.isDisabled('#scanSize'))
+ assert.ok(await p.isVisible('[data-a=photoMeasure]'))
+ assert.ok(await p.isHidden('[data-a=measure]'))
  await p.tap('[data-a=close]')
  }
  await tap('layout1');await p.tap('[aria-controls=styleOptions]');await tap('theme1');await tap('style3');await tap('rug');await tap('night')
