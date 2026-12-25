@@ -503,3 +503,59 @@ test('an open sliding wardrobe shows its inside',()=>{
  let slides=0;root.traverse(o=>{if(o.userData.slide)slides++})
  assert.equal(slides,1)
 })
+import {makeAim,sight,between,depthAt,chooseRange} from './aim.js'
+import {makeScene} from './check-scene.js'
+// Aim at one spot, hold it, tap, move across, tap again.
+function tapeRun(options,from,to,eyeA,eyeB){
+ const scene=makeScene(options),aim=makeAim(),raw=[]
+ let now=1000,normal=null
+ const step=(eye,to)=>{
+ const v=scene.look(eye,to),view={projectionMatrix:v.projectionMatrix,transform:{matrix:v.matrix}},ray=sight(view)
+ const p=aim.update(now,ray,v.hits.map(h=>h.t),v.read)
+ const flat=p&&v.hits.find(h=>between(v.at(h.t),p)<.05)
+ normal=flat?{x:flat.n[0],y:flat.n[1],z:flat.n[2]}:null
+ raw.push(v.hits[0]?v.at(v.hits[0].t):null);now+=33
+ return p
+ }
+ const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
+ for(let i=0;i<30;i++)step(eyeA,from)
+ const a=aim.pick(now),rawA=raw.at(-1);aim.hold(a,normal)
+ let worst=0
+ for(let i=0;i<=60;i++){
+ const t=i/60,p=step(mix(eyeA,eyeB,t),mix(from,to,t))
+ if(p&&i>12)worst=Math.max(worst,Math.abs(between(a,p)-between(from,mix(from,to,t)))*100)
+ }
+ for(let i=0;i<30;i++)step(eyeB,to)
+ return {cm:between(a,aim.pick(now))*100,raw:raw.at(-1)&&rawA?between(rawA,raw.at(-1))*100:0,worst}
+}
+test('the live tape holds steady along a thin desk edge',()=>{
+ const from={x:-.595,y:.748,z:-1.203},to={x:.595,y:.748,z:-1.203}
+ let bad=0,jump=0,old=0
+ for(let seed=1;seed<=60;seed++){
+ const r=tapeRun({seed:seed*7919},from,to,{x:-.4,y:1.35,z:-.35},{x:.4,y:1.35,z:-.35})
+ bad=Math.max(bad,Math.abs(r.cm-119));jump=Math.max(jump,r.worst);old=Math.max(old,Math.abs(r.raw-119))
+ }
+ console.log('desk edge: end error',bad.toFixed(1),'worst while moving',jump.toFixed(1),'old way',old.toFixed(1))
+ assert.ok(bad<4,'end '+bad);assert.ok(jump<12,'moving '+jump);assert.ok(old>20)
+})
+test('the live tape still works on phones with no depth',()=>{
+ const from={x:-.55,y:.75,z:-1.24},to={x:.55,y:.75,z:-1.24}
+ let bad=0
+ for(let seed=1;seed<=60;seed++)bad=Math.max(bad,Math.abs(tapeRun({seed:seed*104729,depth:false},from,to,{x:-.4,y:1.35,z:-.35},{x:.4,y:1.35,z:-.35}).cm-110))
+ console.log('no depth: end error',bad.toFixed(1))
+ assert.ok(bad<4,'end '+bad)
+})
+test('the live tape reads a height from the floor up',()=>{
+ let bad=0
+ for(let seed=1;seed<=40;seed++)bad=Math.max(bad,Math.abs(tapeRun({seed:seed*31337},{x:.58,y:.02,z:-1.2},{x:.58,y:.74,z:-1.2},{x:.4,y:1.2,z:-.1},{x:.4,y:1.2,z:-.1}).cm-72))
+ console.log('height: end error',bad.toFixed(1))
+ assert.ok(bad<5,'end '+bad)
+})
+test('depth on an edge picks the near thing, and hits must agree with it',()=>{
+ assert.equal(depthAt((u)=>u<.5?1:3,.5,.5),1)
+ assert.equal(depthAt(()=>0,.5,.5),null)
+ assert.equal(chooseRange([3.2,1.02],1,null),1.02)
+ assert.equal(chooseRange([3.2],1,null),1)
+ assert.equal(chooseRange([3.2],null,1.1),1.1)
+ assert.equal(chooseRange([],null,null),null)
+})

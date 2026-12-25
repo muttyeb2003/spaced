@@ -37,7 +37,7 @@ Run node serve.js and open http://127.0.0.1:4173/ on this computer for service w
 
 File mode uses manual input. For an Android phone, a local option with Android platform tools already installed is USB debugging on a trusted computer and adb reverse tcp:4173 tcp:4173 while the local server runs. Open http://localhost:4173/ in phone Chrome. Remove forwarding with adb reverse --remove tcp:4173 and turn debugging off when done. No public host is required.
 
-Choose Measure in AR in an item or container form. Centre the ring at each endpoint on a tracked surface and tap Set start then Set end. Verify the editable centimetre result. Use the selected dimension or retake it. Exit returns to the original editor. Apply to update the plan. Retake after tracking interruptions. Requires immersive AR, hit testing, DOM overlay and camera permission. The app stores no camera images.
+Choose Live tape measure in an item form or under Measure. Put the dot on one end, tap +, put it on the other end, tap +. Save the number as width, depth or height, then tap Use sizes. aim.js picks the real spot from surface hits and the phone's depth reading and steadies it, tape.js runs the camera, tape-draw.js draws it. Run node check-tape.js for the simulated desk.
 
 Before demonstrating, compare both edges of an A4 sheet (21 × 29.7 cm) and a longer tape-measured edge three times each on a textured surface. Record the raw estimates before rounding. Try denying permission, interrupt tracking, rotate the phone and exit mid-measurement. Check install and offline reopening in Chrome separately. Physical phone accuracy and installation are unverified.
 

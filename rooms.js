@@ -15,6 +15,7 @@ import {turningSpace,catalog,modes,placements,workingZone,conflict,clear,bounds,
 import {showVerdict} from './verdict.js'
 import {startPage} from './start.js'
 import {photoMeasure} from './photo-measure.js'
+import {liveTape,tidy} from './tape.js'
 import {setDimension,setUnit,unit,displayNumber} from './units.js'
 import {studio,palettes} from './studio.js'
 const styles=['Oak','Cloud','Slatted','Canopy']
@@ -328,14 +329,25 @@ function adjust(action){
  const sources=B('photo','search','Name the furniture in a photo','light')+B('blueprint','grid-2x2','Read a blueprint','light')
  const options=scan?'<button type="button" id="photoFirst" class="primary">'+icon('camera')+'Measure with a photo</button><p>Any phone, one photo, one A4 sheet.</p><div class="arChoices" hidden><button type="button" id="quickMeasure" class="light">'+icon('scan-line')+'Live tape measure</button><small></small></div>'+B('size','house','Type the room size','light')+'<h3>Or pick a piece and type its size</h3>':''
  modal(scan?'What are you measuring?':'Add furniture',options+'<div class="catalogSearch"><input id="findPieces" type="search" placeholder="Search furniture" aria-label="Search furniture"><button type="button" class="clearPieces" aria-label="Clear furniture search">&times;</button></div><div class="pieceGroups">'+groups.map(([label],i)=>'<button type="button" aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+'</div><div class="catalog"></div><p id="noMatch" hidden>Nothing by that name. Choose Custom under Structure.</p><details class="imageSources"><summary>Use a photo or blueprint</summary>'+sources+'</details>')
- if(scan)$('#photoFirst').onclick=()=>photoMeasure({done(sizes){
+ const measured=sizes=>{
  modal('What did you measure?','<div class="catalog">'+['wardrobe','bed','sofa','desk','table','drawers','shelf','fridge','custom'].map(k=>'<button type="button" class="light" data-kind="'+k+'">'+icon(catalog[k][4])+catalog[k][0]+'</button>').join('')+'<button type="button" class="light" data-kind="room">'+icon('house')+'The room</button></div>')
  dialog.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
  b.dataset.kind==='room'?size():edit(null,b.dataset.kind)
  const fields=dialog.querySelectorAll('[name=d]')
  sizes.forEach((cm,i)=>{if(cm)setDimension(fields[i],cm)})
  })
- }})
+ }
+ if(scan){
+ $('#photoFirst').onclick=()=>photoMeasure({done:measured})
+ $('#quickMeasure').onclick=()=>{
+ const note=$('.arChoices small')
+ dialog.close()
+ liveTape({
+ done(sizes){if(sizes)return measured(sizes.map(cm=>cm&&tidy(cm)));if(!dialog.open)dialog.showModal()},
+ failed(reason){note.textContent=reason}
+ })
+ }
+ }
  const buttons=[...dialog.querySelectorAll('.pieceGroups button')]
  let group=0
  const listPieces=()=>{
