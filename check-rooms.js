@@ -12,7 +12,7 @@ try{
  await p.goto((pathToFileURL('index.html').href)+'#rooms');await tap('floor')
  await p.waitForSelector('#blue svg')
  await tap('snap')
- assert.equal(await p.innerText('[data-room=snap]'),'Free 1 cm')
+ assert.equal(await p.innerText('[data-room=snap]'),'Moves 1 cm')
  await tap('snap')
  await p.locator('[data-move="4"]').tap()
  await tap('position')

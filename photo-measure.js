@@ -5,6 +5,8 @@ import sampleURL from './art/sample-wardrobe.jpg'
 // Works on any phone with a camera, because it only needs one ordinary photo.
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 const names=['Width','Depth','Height']
+// Said under the tabs, so nobody has to guess which way each one goes.
+const helps=['Left edge to right edge.','Front edge to back edge.','Floor to top. Took the photo from above? Skip this and type it in.']
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 
 // axes: which of width, depth and height to offer. done([w,d,h]) gets centimetres or null.
@@ -28,13 +30,13 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  <p class="keep">Your photo stays on this device.</p>
  </section>
  <section class="photoWork" hidden><div class="photoFrame"><canvas></canvas><svg aria-hidden="true"></svg><div class="pins"></div></div><canvas class="loupe" width="264" height="264" hidden></canvas></section>
- <footer hidden><div class="axisTabs" role="group" aria-label="What to measure"></div><div class="reading" aria-live="polite"><strong></strong><span></span></div><div class="photoButtons"></div></footer>`
+ <footer hidden><div class="axisTabs" role="group" aria-label="What to measure"></div><p class="axisHelp"></p><div class="reading" aria-live="polite"><strong></strong><span></span></div><div class="photoButtons"></div></footer>`
  document.body.append(tool)
  const $=s=>tool.querySelector(s)
  const frame=$('.photoFrame'),canvas=$('.photoFrame canvas'),over=$('.photoFrame svg'),pins=$('.pins'),loupe=$('.loupe')
  const title=$('.reading strong'),note=$('.reading span'),buttons=$('.photoButtons'),tabs=$('.axisTabs'),back=$('[data-p=back]')
  let W=0,H=0,photo=null,plain=null,focal=0,spread=.2,stage='intro',sheet=null,snapped=null,fit=null
- let axis=axes[0],kept=[null,null,null],lines={},token=0,patches=[]
+ let axis=axes[0],kept=[null,null,null],skipped=new Set(),lines={},token=0,patches=[]
  const centred=p=>[p[0]-W/2,p[1]-H/2]
  const button=(label,act,main)=>{
  const b=document.createElement('button')
@@ -75,7 +77,7 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  photo=canvas.getContext('2d',{willReadFrequently:true})
  photo.drawImage(img,0,0,W,H)
  focal=focalPixels(mm||26,W,H);spread=mm?.08:.2
- kept=[null,null,null];lines={};axis=axes[0];sheet=snapped=null
+ kept=[null,null,null];skipped.clear();lines={};axis=axes[0];sheet=snapped=null
  show('find')
  if(!calm.matches)frame.classList.add('looking')
  // Let the picture appear before the heavy part.
@@ -147,15 +149,16 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  const b=document.createElement('button')
  b.type='button';b.textContent=names[a]+(kept[a]?' '+lengthText(kept[a]):'')
  b.setAttribute('aria-pressed',String(a===axis));b.classList.toggle('kept',!!kept[a])
- b.onclick=()=>{axis=a;render()}
+ b.onclick=()=>{axis=a;skipped.delete(a);render()}
  return b
  }))
+ $('.axisHelp').hidden=stage!=='line';$('.axisHelp').textContent=helps[axis]
  buttons.replaceChildren()
  if(stage==='sheet'){
  button('Next',()=>show('line'),true)
  }else{
  button('Use as '+names[axis].toLowerCase(),keep,true)
- if(kept.some(Boolean))button('Done',finish)
+ if(axes.length>1)button(kept[axis]?'Done':'Skip '+names[axis].toLowerCase(),()=>{if(kept[axis])return finish();skipped.add(axis);onward()})
  }
  draw();changed()
  }
@@ -248,11 +251,14 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  const r=read()
  if(!r)return
  kept[axis]=inside?Math.floor(r.cm):Math.ceil(r.cm)
- const next=axes.find(a=>!kept[a])
+ onward()
+ }
+ function onward(){
+ const next=axes.find(a=>!kept[a]&&!skipped.has(a))
  if(next===undefined)return finish()
  axis=next;render()
  }
- function finish(){tool.close();done(kept)}
+ function finish(){tool.close();if(kept.some(Boolean))done(kept)}
 
  for(const input of tool.querySelectorAll('input[type=file]'))input.onchange=()=>{
  const file=input.files[0]

@@ -40,7 +40,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  <article id="board">
  <button type="button" id="fitting" data-room="fitting" hidden></button><div id="roomVerdict" class="verdict" role="status"></div>
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
- <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Room lighting · day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
+ <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Room lighting · day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','<span>Open space</span>','','Open space: shows the biggest clear circle on the floor')}${B('snap','','Moves 5 cm','','How far furniture moves at a time')}${B('exportPlan','save','<span>Save plan</span>','','Save the floor plan as a picture')}</div></div>
  <div id="rhint"></div></section>
  <section id="samples"><strong id="floorName"></strong><div id="woods"></div></section><div id="doorsBar">${B('doors','door-closed','Door')}${B('toggleDoor','','Open door')}</div><div id="quickAdd" hidden>${B("quickPiece","plus","Furniture","dark")}${B("quickScan","camera","Measure","primary")}</div><div id="mapActions"><strong id="mapSelection"></strong><div>${B('rotateMap','rotate-ccw','Turn')}${B('position','move-3d','Position')}${B('editMap','pencil','Edit')}</div></div><div id="variants"></div><div id="report"></div>
  </article>
@@ -165,7 +165,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  $('#samples').hidden=flat;$('#quickAdd').hidden=false;$('#mapTools').hidden=$('#mapActions').hidden=!flat
  $('#viewport').classList.toggle('mapOn',flat)
  R('snap').classList.toggle('chosen',snap)
- R('snap').textContent=snap?'Snap '+lengthText(5):'Free '+lengthText(1)
+ R('snap').textContent='Moves '+lengthText(snap?5:1)
  $('#rhint').textContent=flat?'Drag to move':'Drag to turn it. Tap furniture to open or edit it.'
   if(!flat)circle=false
  R('circle').classList.toggle('chosen',circle)
@@ -227,7 +227,7 @@ function floor(path=home.evaluate(room)){
  svg.firstChild.insertAdjacentHTML('beforeend',`<defs><clipPath id="clipRoute"><rect width="${W}" height="${D}"/></clipPath></defs><g pointer-events="none" clip-path="url(#clipRoute)" fill="none"><polyline points="${points}" stroke="#009e81" opacity=".15" stroke-width="${path.width}" stroke-linecap="square"/><polyline points="${points}" stroke="#006858" stroke-width="4" stroke-linejoin="round"/></g>`)
  }
  if(circle){
- const {x,z,r}=turningSpace(room,list)
+ const {x,z,r}=turningSpace(room,miss?[...list,miss.b]:list)
  svg.firstChild.insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${z}" r="${r}" fill="#2f8fdf22" stroke="#197bb6" stroke-dasharray="6 3" stroke-width="2" pointer-events="none"/>`)
  $('#report').insertAdjacentHTML('afterbegin','<div class="pathGood">Open circle · '+lengthText(Math.floor(2*r))+' across. Sampled every '+lengthText(5)+'. Check real turning needs.</div>')
  }
@@ -538,8 +538,8 @@ function adjust(action){
  break
  }
  case 'rotateMap':case 'position':case 'editMap':adjust(a);break
- case 'circle':circle=!circle;render();break
- case 'snap':snap=!snap;render();break
+ case 'circle':circle=!circle;render();notify(circle?'The blue circle is the biggest open space on your floor.':'Open space hidden');break
+ case 'snap':snap=!snap;render();notify('Furniture now moves '+lengthText(snap?5:1)+' at a time'+(snap?'':', for exact spots')+'.');break
  case 'exportPlan':{
  const copy=$('#blue svg').cloneNode(true)
  copy.querySelectorAll('.focusRing').forEach(r=>r.remove())

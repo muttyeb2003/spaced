@@ -378,3 +378,8 @@ body:has(.pieceMotion:not([hidden])) #rhint{visibility:hidden}
 #tape button:focus-visible{outline:3px solid #ffd84d;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){#tape .tapeAdd.hit i{animation:tapeHit .3s ease-out}@keyframes tapeHit{0%{rotate:0deg;scale:.6}100%{rotate:90deg;scale:1}}}
 @media(orientation:landscape) and (max-height:520px){#tape .tapeBottom{align-self:flex-end;width:min(46%,380px)}}
+
+.axisHelp{margin:0!important;color:var(--ink)!important;font-size:15px!important;font-weight:650;line-height:1.35;text-align:left}
+.axisHelp[hidden]{display:none!important}
+#mapTools button span{margin-left:6px}
+@media(max-width:700px){#mapTools button span{display:none}}
