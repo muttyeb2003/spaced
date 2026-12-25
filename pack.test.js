@@ -559,3 +559,24 @@ test('depth on an edge picks the near thing, and hits must agree with it',()=>{
  assert.equal(chooseRange([3.2],null,1.1),1.1)
  assert.equal(chooseRange([],null,null),null)
 })
+
+import {whyNot as missWhy,widestFit as missWidest} from './layout.js'
+import {windowPlace as glassAt} from './design.js'
+test('the example wardrobe clearly fails, faces you and stays off the window',()=>{
+ const room={size:[305,305,270],theme:0,mode:0,door:85,right:false,ask:2,items:[{id:1,kind:'bed',name:'Bed',size:[193,208,110]},{id:2,kind:'wardrobe',name:'Wardrobe',size:[150,60,210],doors:3}]}
+ const why=missWhy(room,room.items[1])
+ assert.deepEqual([why.why,why.need,why.have],['opening',90,52])
+ assert.ok(why.near.b.r<2)
+ assert.equal(missWidest(room,room.items[1]),110)
+ const list=[...why.near.list,why.near.b],glass=glassAt(room,list),b=why.near.b
+ const reach=glass.w/2+22
+ assert.ok(b.x>=glass.x+reach||b.x+b.w<=glass.x-reach)
+})
+test('curtains never hang behind tall furniture in any arrangement',()=>{
+ for(const W of [305,335,400,470])for(const mode of [0,1,2]){
+ const room={size:[W,335,270],theme:0,mode,door:85,right:false,items:[{id:1,kind:'bed',name:'Bed',size:[153,204,110]},{id:2,kind:'wardrobe',name:'Wardrobe',size:[120,60,210],doors:2}]}
+ const list=placements(room),glass=glassAt(room,list)
+ if(!glass)continue
+ for(const b of list.filter(b=>b.kind==='wardrobe'&&b.z<40))assert.ok(b.x>=glass.x+glass.w/2+20||b.x+b.w<=glass.x-glass.w/2-20,W+' '+mode)
+ }
+})

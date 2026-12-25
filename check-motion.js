@@ -18,8 +18,9 @@ try{
  await p.waitForSelector('#opening');await p.tap('#opening')
  await p.tap('[data-go=room]')
  await p.locator('#roomVerdict.no').waitFor()
+ assert.match(await p.innerText('#roomVerdict'),/need 90 cm[\s\S]*has 52 cm/)
  await p.emulateMedia({reducedMotion:'reduce'})
- await p.getByText('Try sliding doors').tap()
+ await p.getByText('Try 110 cm wide').tap()
  await p.locator('#roomVerdict.yes').waitFor()
  for(const width of [320,390,430]){
  await p.setViewportSize({width,height:830})

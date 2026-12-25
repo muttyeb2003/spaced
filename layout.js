@@ -203,7 +203,7 @@ function openDepth(room,b,list){
 export function nearMiss(room,item){
  const plain={...room,items:room.items.map(t=>t.id===item.id?{...t,kind:'custom',name:''}:t)}
  const rest={...room,items:room.items.filter(t=>t.id!==item.id)}
- let best=null
+ let best=null,top=-1
  const layouts=[bestLayout(rest).list]
  const [big]=rest.items
  if(rest.items.length===1)for(const {b} of options(rest,[],big,0))layouts.push([b])
@@ -211,7 +211,9 @@ export function nearMiss(room,item){
  if(list.length<rest.items.length)continue
  for(const {b} of options(plain,list,plain.items.find(t=>t.id===item.id),0)){
  const depth=openDepth(room,b,list)
- if(!best||depth>best.depth)best={list,b:{...b,kind:item.kind,...item.doors!=null&&{doors:item.doors}},depth}
+ // Between equal spots, show the one whose front faces you, clear of the window.
+ const score=depth+(b.r<2?.5:0)
+ if(score>top){top=score;best={list,b:{...b,kind:item.kind,...item.doors!=null&&{doors:item.doors}},depth}}
  }
  }
  return best

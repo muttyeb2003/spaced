@@ -366,9 +366,10 @@ export function windowPlace(room,list){
  if(room.center!=null||room.win!=null)return {x:mid,w}
  let best=null
  for(const [a,b] of freeWall(room,list,0,112)){
- const fit=Math.min(w,b-a-16)
+ // Leave room for the curtains and their pole on both sides.
+ const fit=Math.min(w,b-a-48)
  if(fit<60)continue
- const x=Math.min(b-8-fit/2,Math.max(a+8+fit/2,mid)),cost=Math.abs(x-mid)+(w-fit)*2
+ const x=Math.min(b-24-fit/2,Math.max(a+24+fit/2,mid)),cost=Math.abs(x-mid)+(w-fit)*2
  if(!best||cost<best.cost)best={x,w:fit,cost}
  }
  return best&&{x:best.x,w:best.w}

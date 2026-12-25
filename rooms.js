@@ -401,10 +401,10 @@ function adjust(action){
  }
  }
  // "What do you want to fit?" One short form, straight to an answer.
- // The sizes you last asked about. Starts with a wardrobe that nearly fits.
+ // The sizes you last asked about. Starts with a wardrobe whose doors hit the bed.
  let last=null
- try{const s=JSON.parse(localStorage.spacedFit||'null');if(s&&catalog[s.kind]&&s.size?.length===3&&s.room?.length===2&&[...s.size,...s.room].every(n=>n>0&&n<=1500))last=s}catch{}
- const spec=()=>last||{kind:'wardrobe',size:[150,60,210],room:[335,335],bed:5}
+ try{const s=JSON.parse(localStorage.spacedAsk||'null');if(s&&catalog[s.kind]&&s.size?.length===3&&s.room?.length===2&&[...s.size,...s.room].every(n=>n>0&&n<=1500))last=s}catch{}
+ const spec=()=>last||{kind:'wardrobe',size:[150,60,210],room:[305,305],bed:5}
  // Straight into the room with the answer showing. The sizes are one tap away.
  function tryFit(q=spec()){
  const bed=beds[q.bed]||beds[0],piece={...item(q.kind,2),size:q.size,...q.kind==='wardrobe'&&{doors:usualDoors(q.size[0])}}
@@ -431,7 +431,7 @@ function adjust(action){
  <label>Already in it<select name="bed">${beds.map(([l],i)=>'<option value="'+i+'" '+(i===start.bed?'selected':'')+'>'+l+'</option>').join('')}</select></label>`,f=>{
  const n=k=>cmValue(f.get(k))
  last={kind,size:[n('p0'),n('p1'),n('p2')],room:[cmValue(f.get('rw'),true),cmValue(f.get('rd'),true)],bed:+f.get('bed')}
- try{localStorage.spacedFit=JSON.stringify(last)}catch{}
+ try{localStorage.spacedAsk=JSON.stringify(last)}catch{}
  tryFit()
  },'See if it fits')
  const box=$('#pieceSize'),floorBox=$('#roomSize')

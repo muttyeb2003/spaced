@@ -2,6 +2,7 @@ import {mechanism,pickPart,furnitureMotion} from './furniture-motion.js'
 import {doorZone,overlaps} from './layout.js'
 import {doorModel,setLeaf} from './doors.js'
 import {walkRoom,previewAR} from './explore.js'
+import {lengthText} from './units.js'
 import {sunlight} from './lifestyle.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -86,7 +87,7 @@ export function studio(el,select){
  motion.reset();actions.hidden=true
  cancelAnimationFrame(frame)
  const old=new Map((entering?[]:objects).map(g=>[g.userData.id,[g.position.clone(),g.rotation.y]]))
- if(root){scene.remove(root);root.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
+ if(root){scene.remove(root);root.traverse(m=>{m.geometry?.dispose();if(m.isSprite)m.material.map?.dispose();m.material?.dispose()})}
  objects=[];hits=[]
  const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
  const wall=room.wallColor||baseWall
@@ -128,6 +129,7 @@ export function studio(el,select){
  }
  let demo=0,pulse=0
  function explain(room,list,{b,zone,have}){
+ const [W0,D0]=room.size
  const thing=objects.find(g=>g.userData.id===b.id)
  thing?.traverse(m=>{if(m.material){m.material.color.lerp(new T.Color('#d8452a'),.62);m.material.transparent=true;m.material.opacity=.9}})
  if(!zone)return draw()
@@ -140,6 +142,20 @@ export function studio(el,select){
  const cut=(from,to)=>b.r===0?[b.x,b.z+b.d+from,b.w,to-from]:b.r===2?[b.x,b.z-to,b.w,to-from]:b.r===1?[b.x+b.w+from,b.z,to-from,b.d]:[b.x-to,b.z,to-from,b.d]
  if(free)slab(...cut(0,free),1.5,'#ffb648',.55)
  const hot=short>0?slab(...cut(free,zone.distance),70,'#e0391b',.5):null
+ // Say it in the picture: how much there is, and how much it needs.
+ if(short>0){
+ const side=b.r%2
+ const at=v=>{const [x,z,w,d]=cut(v,v+.1);return side?[x,z+d+10]:[x+w+10,z]}
+ const bar=(from,to,color,y)=>{
+ const [x,z]=at(from),[x2,z2]=at(to),long=Math.hypot(x2-x,z2-z)
+ const m=new T.Mesh(new T.BoxGeometry(side?long:3,2,side?3:long),new T.MeshBasicMaterial({color,depthTest:false,transparent:true}))
+ m.position.set((x+x2)/2,y,(z+z2)/2);m.renderOrder=8;root.add(m)
+ for(const [p,q] of [[x,z],[x2,z2]]){const e=new T.Mesh(new T.BoxGeometry(side?3:16,2,side?16:3),m.material);e.position.set(p,y,q);e.renderOrder=8;root.add(e)}
+ }
+ bar(0,free,'#ffffff',4)
+ const [x,z]=at(free/2)
+ root.add(note(lengthText(free)+' here','needs '+lengthText(zone.distance),x,34,z,Math.max(W0,D0)))
+ }
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return draw()
  demo=setTimeout(()=>{if(thing)motion.toggle(thing)},700)
  const born=performance.now(),beat=now=>{
@@ -166,6 +182,20 @@ export function studio(el,select){
 }
 
 
+// A label that always faces you and is never hidden behind furniture.
+function note(big,small,x,y,z,span){
+ const c=document.createElement('canvas'),g=c.getContext('2d');c.width=512;c.height=232
+ g.fillStyle='#fff';g.beginPath();g.roundRect(6,6,500,196,46);g.fill()
+ g.beginPath();g.moveTo(226,198);g.lineTo(286,198);g.lineTo(256,230);g.fill()
+ g.textAlign='center';g.textBaseline='middle'
+ const font=(w,s)=>w+' '+s+'px M,system-ui,sans-serif'
+ g.fillStyle='#10231f';g.font=font(800,78);g.fillText(big,256,72,460)
+ g.fillStyle='#b32c12';g.font=font(750,58);g.fillText(small,256,150,460)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ const s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,transparent:true,toneMapped:false}))
+ const w=span*.5;s.scale.set(w,w*232/512,1);s.center.set(.5,0);s.position.set(x,y-24,z);s.renderOrder=9
+ return s
+}
 export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],overview=false}={}){
  const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
  const wall=room.wallColor||baseWall
