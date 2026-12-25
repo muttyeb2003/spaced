@@ -159,6 +159,20 @@ const depthAhead=(room,b,list)=>{
  return best
 }
 const long=b=>b.is==='crib'||b.is==='bunk'
+// How much of a wardrobe's front has something standing within 110 cm of it.
+function hidden(b,list){
+ const cost={wardrobe:190,shelf:60,drawers:60,fridge:60}[b.is]
+ if(!cost)return 0
+ const wide=b.r%2?b.d:b.w
+ let covered=0
+ for(const t of list){
+ if(t===b||small(t.is)||t.is==='pet')continue
+ const gap=[t.z-b.z-b.d,t.x-b.x-b.w,b.z-t.z-t.d,b.x-t.x-t.w][b.r]
+ if(gap<0||gap>110)continue
+ covered+=Math.max(0,b.r%2?Math.min(b.z+b.d,t.z+t.d)-Math.max(b.z,t.z):Math.min(b.x+b.w,t.x+t.w)-Math.max(b.x,t.x))
+ }
+ return cost*Math.min(1,covered/wide)
+}
 function judge(room,unit,put,list,mode,least){
  const [W,D]=room.size,glass=windowSpan(room),door=room.door?entrance(room):null
  let score=0
@@ -188,6 +202,8 @@ function judge(room,unit,put,list,mode,least){
  const free=depthAhead(room,b,[...list,...put.list])
  if(free<75)score-=(75-free)*1.6
  }
+ score-=hidden(b,[...list,...put.list])
+ for(const t of list)score-=hidden(t,put.list)
  if(b.is==='sofa'){
  const back=[b.z,b.x,D-b.z-b.d,W-b.x-b.w][b.r]
  score+=back<12?46:back<70?-60:-12

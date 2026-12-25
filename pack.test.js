@@ -415,9 +415,11 @@ test('an A4 sheet turns photo points into centimetres, either way round',()=>{
 
 import {navigation as walkable} from './house-walk.js'
 test('nobody can get stuck on the stairs: every reachable spot leads back to both floors',()=>{
- for(const floors of [starterHouse()]){
+ const two=starterHouse(),top=structuredClone(two[1])
+ top.rooms.forEach(r=>{r.items=r.items.filter(t=>t.kind==='stairs');r.manual=r.manual.filter(b=>b.kind==='stairs')})
+ for(const floors of [two,[...two,top]]){
  const nav=walkable(floors),actor=nav.player(0),S=6
- const key=(s,x,z)=>s.i+(s.ramp?'r':'f')+x+','+z
+ const key=(s,x,z)=>s.i+(s.ramp?'r'+s.ramp.i:'f')+x+','+z
  const start=(()=>{for(let x=30;x<970;x+=S)for(let z=440;z<560;z+=S)if(nav.fits(0,x,z))return [x,z]})()
  const nodes=new Map(),queue=[]
  const add=(state,x,z)=>{const k=key(state,x,z);if(!nodes.has(k)){nodes.set(k,{state,x,z,from:[]});queue.push(k)}return k}
@@ -429,7 +431,7 @@ test('nobody can get stuck on the stairs: every reachable spot leads back to bot
  if(actor.move(x+dx,z+dz))nodes.get(add(actor.save(),x+dx,z+dz)).from.push(queue[n])
  }
  }
- assert.ok([...nodes.values()].some(n=>n.state.i===1&&!n.state.ramp),'the upper floor is reachable')
+ for(let i=0;i<floors.length;i++)assert.ok([...nodes.values()].some(n=>n.state.i===i&&!n.state.ramp),'floor '+i+' is reachable')
  // Walk the moves backwards from the start. Anything missed is a trap.
  const back=new Set([queue[0]]),todo=[queue[0]]
  while(todo.length)for(const k of nodes.get(todo.pop()).from)if(!back.has(k)){back.add(k);todo.push(k)}
@@ -483,4 +485,21 @@ test('rooms people make up themselves stay legal, and touch only when there is n
  }
  assert.ok(made>120,'made '+made)
  assert.ok(touching/made<.12,touching+' of '+made+' touch')
+})
+
+test('a wardrobe never has a bed standing in front of it when the room has another wall',()=>{
+ for(const doors of [0,2,3])for(const w of [140,150]){
+ const room={size:[335,335,270],theme:0,mode:0,door:85,right:false,items:[{...whole('bed',1),size:[193,208,110]},{...whole('wardrobe',2),size:[w,60,210],doors}]},list=placements(room)
+ if(list.length<2)continue
+ const [bed,b]=[list.find(q=>q.kind==='bed'),list.find(q=>q.kind==='wardrobe')]
+ const ahead=b.r%2?{x:b.r===1?b.x+b.w:b.x-75,z:b.z,w:75,d:b.d}:{x:b.x,z:b.r?b.z-75:b.z+b.d,w:b.w,d:75}
+ const over=b.r%2?Math.min(ahead.z+ahead.d,bed.z+bed.d)-Math.max(ahead.z,bed.z):Math.min(ahead.x+ahead.w,bed.x+bed.w)-Math.max(ahead.x,bed.x)
+ assert.ok(!overlaps(ahead,bed)||over<w*.25,'bed in front, '+doors+' doors, '+w+' cm')
+ }
+})
+test('an open sliding wardrobe shows its inside',()=>{
+ const g=new Group(),item={...whole('wardrobe',1),size:[150,60,210],doors:0},root=new Group()
+ const model=buildInterior({size:[335,335,270],theme:0,mode:0,door:85,right:false,items:[item]},[{...bounds(item,3,3,0),kind:'wardrobe'}],root,{objects:[g]})
+ let slides=0;root.traverse(o=>{if(o.userData.slide)slides++})
+ assert.equal(slides,1)
 })

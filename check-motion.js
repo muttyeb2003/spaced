@@ -16,7 +16,7 @@ try{
  }
  await p.tap('[data-go=settings]');await p.tap('.moreSettings summary');await p.tap('[data-pro=replay]')
  await p.waitForSelector('#opening');await p.tap('#opening')
- await p.tap('[data-go=room]');await p.tap('dialog .primary')
+ await p.tap('[data-go=room]')
  await p.locator('#roomVerdict.no').waitFor()
  await p.emulateMedia({reducedMotion:'reduce'})
  await p.getByText('Try sliding doors').tap()

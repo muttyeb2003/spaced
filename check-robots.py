@@ -35,7 +35,7 @@ with sync_playwright() as p:
             if place=='template':
                 g.goto(U+'#3d');g.reload();g.wait_for_timeout(500);g.evaluate("()=>document.querySelector('#studioTabs [data-room=ideas]').click()");g.wait_for_timeout(200);g.evaluate("n=>document.querySelector('[data-pro=idea'+n+']').click()",R.randint(0,11));g.wait_for_timeout(300)
             if place=='room':
-                g.click('[data-go=room]');g.click(f'.kinds button:nth-child({R.randint(1,8)})')
+                g.click('[data-go=room]');g.click('#fitting');g.click(f'.kinds button:nth-child({R.randint(1,8)})')
                 if R.random()<.5:g.fill('[name=rw]',str(R.randint(180,520)));g.fill('[name=rd]',str(R.randint(180,520)))
                 g.click('dialog .primary')
                 g.wait_for_function("()=>/yes|no|maybe|idle/.test(document.querySelector('#roomVerdict').className)",timeout=12000)

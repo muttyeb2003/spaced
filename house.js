@@ -99,7 +99,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  const input=(name,val,title,min=0,max=3000)=>title.includes('(cm)')?lengthField(name,val,title,min,max):'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
  wall=Math.min(wall,Math.max(0,doors.length-1))
  const tools=[['rooms','Rooms','house'],['doors','Doors','door-closed'],['access','Access','waypoints'],['levels','Floors','layers'],['files','Plans','grid-2x2']]
- modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to open it</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
+ modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<button type="button" class="light floorAdd" data-house="levelAdd">${icon('plus')}Add floor</button>${!overview&&floors.length>1?'<button type="button" class="light floorDrop" data-house="levelDelete">'+icon('trash-2')+'<span>Delete floor</span></button>':''}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to open it</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
  <button type="button" class="routeStatus" data-fold="access"><span>Bathroom access</span><b>${line?lengthText(path.length)+' · '+lengthText(home.width):esc(path.message)}</b></button>
  <div class="houseTabs">${tools.map(([k,label,i])=>'<button type="button" aria-expanded="false" aria-controls="fold-'+k+'" data-fold="'+k+'">'+icon(i)+label+'</button>').join('')}</div>
  <div class="houseBody">
@@ -329,9 +329,24 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  case 'plan':perspective=false;fold('');break
  case 'levelAdd':{
  if(floors.length>=8)return notify('Eight floors maximum')
- floors.push({rooms:[empty('Bedroom',0,0,420,350,Date.now())],width:home.width,side:'either',doors:{}})
- switchFloor(floors.length-1);break}
- case 'levelDelete':if(floors.length===1)notify('Keep one floor');else if(confirm('Delete this floor and all rooms on it?')){floors.splice(level,1);switchFloor(0)}break
+ // Same walls as the floor below, with empty rooms. Stairs carry on up.
+ const below=floors.at(-1),uid=Date.now(),stairs=q=>q.items.filter(t=>t.kind==='stairs')
+ floors.push({label:'Floor '+(floors.length+1),width:below.width,side:'either',start:uid,doors:structuredClone(below.doors||{}),rooms:below.rooms.map((q,i)=>{
+ const keep=stairs(q),spots=placed(q).filter(b=>keep.some(t=>t.id===b.id))
+ return {...structuredClone(q),items:structuredClone(keep),manual:structuredClone(spots),door:0}
+ })})
+ overview=false
+ switchFloor(floors.length-1);notify('Floor '+floors.length+' added. Tap a room to furnish it.');break}
+ case 'levelDelete':{
+ if(floors.length===1){notify('A house needs one floor');break}
+ // A second tap deletes, so one slip can't.
+ const b=e.target.closest('[data-house]')
+ if(!b.classList.contains('sure')){
+ b.classList.add('sure');(b.querySelector('span')||b).textContent='Tap again to delete'
+ setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');(b.querySelector('span')||b).textContent=b.classList.contains('floorDrop')?'Delete floor':'Delete this floor'}},4000)
+ break
+ }
+ floors.splice(level,1);level=0;home=floors[0];overview=floors.length>1;switchFloor(overview?-1:0);persist();notify('Floor deleted');break}
  case 'renameFloor':commit(()=>home.label=$('#levelLabel').value.trim());break
  case 'add':add(next(Math.max(...home.rooms.map(s=>s.x+s.size[0])),0,250,300));break
  case 'traceNew':drawing=replaceDrawing=true;show();break

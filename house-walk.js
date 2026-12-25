@@ -19,7 +19,7 @@ export function navigation(floors){
  for(const b of m.items){
  if(b.kind!=='stairs'||!maps[i+1])continue
  const top=maps[i+1].items.find(t=>t.kind==='stairs'&&t.x===b.x&&t.z===b.z&&t.w===b.w&&t.d===b.d&&t.r===b.r)
- if(!top||ramps.some(r=>r.top===b))continue
+ if(!top)continue
  const axis=b.r%2?'x':'z',len=axis==='x'?b.w:b.d
  const dir=[-1,-1,1,1][b.r]
  const start=b[axis]+(dir<0?len:0)
@@ -48,10 +48,12 @@ export function navigation(floors){
  const next=ramp.i+Number(t>=1)
  return fits(next,x,z)?land(next):false
  }
- const r=ramps.find(r=>(r.i===i||r.i+1===i)&&inside(r.b,x,z))
- if(r){
+ // Stairs can stand on top of each other, one flight down and one up.
+ const here=ramps.filter(r=>(r.i===i||r.i+1===i)&&inside(r.b,x,z))
+ if(here.length){
+ const r=here.find(r=>Math.abs(r.progress(x,z)-(i-r.i))*r.len<=ledge)
+ if(!r)return false
  const t=r.progress(x,z)
- if(Math.abs(t-(i-r.i))*r.len>ledge)return false
  // Keep to the treads, not the strings at the side.
  ramp=r;y=(r.i+t)*rise;return true
  }

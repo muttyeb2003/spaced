@@ -37,7 +37,7 @@ export function mechanism(g,item,pos,box,wood,accent,deep){
  // Two panels that pass in front of each other.
  for(const s of [-1,1]){
  const door=joint(0)
- door.userData.slide=-s*.45*w
+ if(s>0)door.userData.slide=-.45*w
  part(door,accent,s*.234,.5,s<0?.44:.49,.474,.896,.035)
  part(door,'#30403c',s*.42,.52,s<0?.465:.515,.014,.2,.016)
  }

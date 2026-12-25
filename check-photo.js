@@ -7,7 +7,7 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(9000)
  await p.goto(process.argv[2]||new URL('./index.html',import.meta.url).href)
- await p.click('[data-go=room]');await p.click('#photoPiece');await p.click('[data-p=sample]')
+ await p.click('[data-go=room]');await p.click('#fitting');await p.click('#photoPiece');await p.click('[data-p=sample]')
  await p.waitForSelector('.photoTool[data-stage=sheet][data-found=yes]')
  await p.click('.photoButtons .main')
  const put=async(i,fx,fy)=>{

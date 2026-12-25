@@ -37,7 +37,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  <div id="workbench">${B('housePlan','house','House')}${B('walk','move-3d','Walk')}${B('lighting','sun','Lighting')}${B('prices','wallet','Budget')}${B('arView','scan','AR view')}</div>
  <div class="rgrid">
  <article id="board">
- <div id="roomVerdict" class="verdict" role="status"></div>
+ <button type="button" id="fitting" data-room="fitting" hidden></button><div id="roomVerdict" class="verdict" role="status"></div>
  <section id="viewport"><div id="model"></div><div id="blue" hidden></div>
  <div class="rtools"><div>${B('orbit','box','3D')}${B('floor','grid-2x2','Floor plan')}</div><div>${B('night','moon','','','Room lighting · day or night')}${B('capture','camera','','','Save picture')}${B('resetCam','rotate-ccw','','','Reset camera')}</div><div id="mapTools">${B('circle','circle-dashed','','','Turning space')}${B('snap','','Snap 5 cm')}${B('exportPlan','save','','','Download floor plan')}</div></div>
  <div id="rhint"></div></section>
@@ -58,7 +58,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  const hub=workspace({modal,dialog,esc,notify,icons,B,item,get:()=>room,change,getSaved:()=>saved,setSaved:s=>{try{localStorage.spacedRooms=JSON.stringify(s);saved=s;return true}catch{notify('Could not save to this browser')}},load:q=>{home.detach();selected=null;change(()=>room=q);scrollTo(0,0)}})
  const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
  const page=startPage({icon,actions:{
- room:()=>quickFit(),car:()=>pickCar(),
+ room:()=>tryFit(),car:()=>pickCar(),
  house:()=>{open();home.enter(room,true)},
  projects:()=>{open();hub.dashboard()},settings:()=>hub.settings()
  }})
@@ -131,6 +131,9 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back':'House')
  R('walk').disabled=!engine
  R('arView').disabled=!engine
+ const asking=room.items.find(t=>t.id===room.ask),bar=$('#fitting')
+ bar.hidden=!asking
+ if(asking)bar.innerHTML=icon(catalog[asking.kind][4])+'<span><b>'+esc(asking.name)+'</b> '+dimensions(asking.size)+'</span><em>Change</em>'
  arReady().then(ok=>{R('arView').hidden=!ok})
  R('back').disabled=!history.length
  $('#meters').innerHTML=icon('house')+dimensions(room.size)
@@ -386,27 +389,38 @@ function adjust(action){
  }
  }
  // "What do you want to fit?" One short form, straight to an answer.
+ // The sizes you last asked about. Starts with a wardrobe that nearly fits.
+ let last=null
+ try{const s=JSON.parse(localStorage.spacedFit||'null');if(s&&catalog[s.kind]&&s.size?.length===3&&s.room?.length===2&&[...s.size,...s.room].every(n=>n>0&&n<=1500))last=s}catch{}
+ const spec=()=>last||{kind:'wardrobe',size:[150,60,210],room:[335,335],bed:5}
+ // Straight into the room with the answer showing. The sizes are one tap away.
+ function tryFit(q=spec()){
+ const bed=beds[q.bed]||beds[0],piece={...item(q.kind,2),size:q.size,...q.kind==='wardrobe'&&{doors:usualDoors(q.size[0])}}
+ if(q.kind==='custom')piece.name='New piece'
+ home.syncRoom(room);home.detach();selected=null;history=[]
+ room={name:'My room',size:[...q.room,270],theme:0,mode:0,door:Math.min(85,Math.floor(q.room[0]*.45)),right:false,ask:2,items:[...bed[1]?[{...item('bed',1),size:[bed[1],bed[2],110],style:1}]:[],piece]}
+ flat=false;proud=2
+ open();change(()=>{},true)
+ }
+ const beds=[['No bed',0,0],['Single bed',99,198],['Double bed',137,198],['Queen bed',153,204],['King bed',183,204],['Extra large king',193,208]]
  function quickFit(){
  const kinds=['wardrobe','bed','sofa','desk','table','fridge','drawers','custom']
- const beds=[['No bed',0,0],['Single bed',99,198],['Double bed',137,198],['Queen bed',153,204],['King bed',183,204],['Extra large king',193,208]]
- let kind='wardrobe'
+ const asked=room.items.find(t=>t.id===room.ask),start=asked&&where()==='rooms'?{kind:asked.kind,size:asked.size,room:room.size.slice(0,2),bed:spec().bed}:spec()
+ let kind=start.kind
  const cell=(name,cm,label)=>'<label>'+label+'<input name="'+name+'" type="number" inputmode="decimal" step="any" min="'+displayNumber(20)+'" max="'+displayNumber(1500)+'" required value="'+displayNumber(cm)+'"></label>'
- const fields=(w=[335,335],p=null)=>{
- const size=p||(kind==='wardrobe'?[150,60,210]:catalog[kind].slice(1,4))
+ const fields=(w=start.room,p=null)=>{
+ const size=p||(kind===start.kind?start.size:kind==='wardrobe'?[150,60,210]:catalog[kind].slice(1,4))
  return ['<div class="two">'+cell('rw',w[0],'Wide')+cell('rd',w[1],'Long')+'</div>','<div class="dims">'+['Width','Depth','Height'].map((l,i)=>cell('p'+i,size[i],l)).join('')+'</div>']
  }
  modal('What do you want to fit?',`<div class="kinds" role="group" aria-label="Piece">${kinds.map(k=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(k===kind)+'">'+icon(catalog[k][4])+(k==='drawers'?'Drawers':k==='custom'?'Other':catalog[k][0])+'</button>').join('')}</div>
  <div class="unitRow" role="group" aria-label="Units">${['cm','in','ft'].map(k=>'<button type="button" data-unit="'+k+'" aria-pressed="'+(k===unit)+'">'+k+'</button>').join('')}</div>
  <div id="pieceSize"></div><button type="button" class="light photoButton" id="photoPiece">${icon('camera')}Measure it with a photo</button>
  <h3>Your room</h3><div id="roomSize"></div>
- <label>Already in it<select name="bed">${beds.map(([l],i)=>'<option value="'+i+'" '+(i===5?'selected':'')+'>'+l+'</option>').join('')}</select></label>`,f=>{
- const n=k=>cmValue(f.get(k)),floor=[cmValue(f.get('rw'),true),cmValue(f.get('rd'),true),270],size=[n('p0'),n('p1'),n('p2')]
- const bed=beds[+f.get('bed')],piece={...item(kind,2),size,...kind==='wardrobe'&&{doors:usualDoors(size[0])}}
- if(kind==='custom')piece.name='New piece'
- home.syncRoom(room);home.detach();selected=null;history=[]
- room={name:'My room',size:floor,theme:0,mode:0,door:Math.min(85,Math.floor(floor[0]*.45)),right:false,ask:2,items:[...bed[1]?[{...item('bed',1),size:[bed[1],bed[2],110],style:1}]:[],piece]}
- flat=false;proud=2
- open();change(()=>{},true)
+ <label>Already in it<select name="bed">${beds.map(([l],i)=>'<option value="'+i+'" '+(i===start.bed?'selected':'')+'>'+l+'</option>').join('')}</select></label>`,f=>{
+ const n=k=>cmValue(f.get(k))
+ last={kind,size:[n('p0'),n('p1'),n('p2')],room:[cmValue(f.get('rw'),true),cmValue(f.get('rd'),true)],bed:+f.get('bed')}
+ try{localStorage.spacedFit=JSON.stringify(last)}catch{}
+ tryFit()
  },'See if it fits')
  const box=$('#pieceSize'),floorBox=$('#roomSize')
  const now=names=>names.map(k=>{const el=dialog.querySelector('[name='+k+']');return el?cmValue(el.value):0})
@@ -502,6 +516,7 @@ function adjust(action){
  case 'quickScan':case 'scan':choose(true);break
  case 'quickPiece':case 'catalog':choose();break
  case 'back':if(history.length){room=history.pop();try{localStorage.spacedDraft=JSON.stringify(room)}catch{}render()}break
+ case 'fitting':quickFit();break
  case 'orbit':case 'floor':flat=a==='floor';render();break
  case 'night':change(()=>room.night=!room.night);break
  case 'rug':change(()=>room.rug=!room.rug);break

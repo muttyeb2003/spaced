@@ -335,3 +335,16 @@ dialog [data-a=close]{min-width:44px;min-height:44px;display:grid;place-items:ce
 .photoIntro .take{bottom:0;z-index:2}
 #themes{flex-wrap:wrap}
 html #room #themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.kinds{display:grid!important;grid-template-columns:repeat(4,1fr);overflow:visible;margin:0!important;padding:0!important}
+html dialog .kinds button{min-width:0!important;padding:9px 2px!important;white-space:nowrap}@media(max-width:480px){html dialog .kinds button{font-size:13px}}
+#fitting{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;margin:0 0 10px;padding:9px 15px;border-radius:18px;border:1px solid var(--stroke);background:var(--card);color:var(--ink);font-size:16px;font-weight:560;text-align:left}
+#fitting[hidden]{display:none}
+#fitting svg{width:24px;height:24px;flex:none;color:var(--accent)}
+#fitting span{flex:1;min-width:0}html #room #fitting b{display:inline;font-weight:780;margin-right:4px}html #room #fitting span{display:block;background:none;padding:0;text-align:left}html #room #fitting em{background:none;padding:0}
+#fitting em{font-style:normal;font-weight:720;color:var(--accent);flex:none}
+@media(min-width:861px) and (max-width:1120px){html #room #studioTabs{position:static!important;transform:none!important;left:auto!important;margin:10px 0 0;justify-content:flex-start!important;display:flex!important}}
+.house .levelBar .floorAdd,.house .levelBar .floorDrop{display:inline-flex!important;align-items:center;gap:5px}
+.house .levelBar .floorAdd svg,.house .levelBar .floorDrop svg{width:18px;height:18px}
+.house .levelBar .floorDrop.sure{background:#b3341c;color:#fff;border-color:transparent}
+@media(max-width:560px){.house .levelBar{flex-wrap:wrap}.house .levelBar select{flex:1 1 100%}}
+body:has(.pieceMotion:not([hidden])) #rhint{visibility:hidden}
