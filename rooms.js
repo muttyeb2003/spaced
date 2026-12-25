@@ -1,4 +1,4 @@
-import {modeNames} from './design.js'
+import {modeNames,differs} from './design.js'
 import {arReady} from './measure.js'
 import {lengthField,areaText,lengthText,dimensions,cmValue,imperial} from './units.js'
 import {checkmark,floatingTools} from './interactions.js'
@@ -145,7 +145,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  $('#nitems').textContent='Furniture ('+room.items.length+')'
  $('#rlist').innerHTML=room.items.map(t=>B('edit'+t.id,catalog[t.kind][4],'<span>'+esc(t.name)+'<small>'+dimensions(t.size)+'</small></span>'+(list.some(b=>b.id===t.id)?icon('pencil'):'<em class="warn">No space</em>'),'ritem',t.name)).join('')||'<p>Add a bed, table or chair to try a layout.</p>'
  const style=room.manual?null:bestLayout(room).style
- $('#variants').innerHTML=modeNames(room).map((name,i)=>B('layout'+i,['maximize-2','sun',i===2&&!room.items.some(t=>t.kind==='bed')?'circle-dashed':'bed-double'][i],name,!room.manual&&(style??room.mode)===i?'chosen':'')).join('')
+ $('#variants').innerHTML=modeNames(room).map((name,i)=>B('layout'+i,'',name,!room.manual&&(style??room.mode)===i?'chosen':'')).join('')
  const [w,d]=room.size,free=(w*d-list.reduce((s,b)=>s+b.w*b.d,0))/10000
  roll($('#roomArea'),areaText(w*d/10000).split(' ')[0])
  $('#roomArea').nextSibling.textContent=imperial()?' ft²':' m²'
@@ -485,7 +485,12 @@ function adjust(action){
  }
  if(a.startsWith('theme'))return change(()=>room.theme=n)
  if(a.startsWith('style'))return change(()=>room.items.find(t=>t.kind==='bed').style=n)
- if(a.startsWith('layout'))return change(()=>room.mode=n,true)
+ if(a.startsWith('layout')){
+ const was=list,from=room.manual?-1:room.mode
+ change(()=>room.mode=n,true)
+ if(n!==from&&list.length===was.length&&!differs(list,was))notify(miss?'It doesn’t fit in any layout.':'This is the only good layout for this room.')
+ return
+ }
  if(['loadRoom','sample','empty'].some(k=>a.startsWith(k)))home.detach()
  if(a.startsWith('loadRoom')){dialog.close();return change(()=>room=structuredClone(saved[n]))}
  switch(a){
@@ -494,7 +499,7 @@ function adjust(action){
  case 'sync':sync.open();break
  case 'photo':case 'blueprint':photo(a==='blueprint',{modal,dialog,edit,size,B});break
  case 'settings':hub.settings();break
- case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
+ case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Layout 1, 2 and 3 are three different ways to arrange the same furniture.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
  case 'returnHouse':if(!home.isEditing()){back();break}home.enter(room,!home.isEditing());render();break
  case 'housePlan':home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break

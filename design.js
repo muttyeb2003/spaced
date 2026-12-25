@@ -277,15 +277,28 @@ export function reachable(room,list,width=55){
  })
  })
 }
+// Two rooms look different when a main piece is on another wall or well along it.
+const main=b=>!small(b.is||b.kind)
+const moved=(p,q,by=50)=>!q||q.r!==p.r||Math.hypot(p.x+p.w/2-q.x-q.w/2,p.z+p.d/2-q.z-q.d/2)>by
+// Swapping two identical shelves is not a new room, so compare like with like.
+const twin=(p,list)=>list.filter(t=>t.kind===p.kind&&t.w*t.d===p.w*p.d).sort((s,t)=>(s.r!==p.r)-(t.r!==p.r)||Math.hypot(s.x-p.x,s.z-p.z)-Math.hypot(t.x-p.x,t.z-p.z))[0]
+export const differs=(a,b)=>a.filter(main).some(p=>moved(p,twin(p,b)))
+// Clearly another room: the biggest piece has gone somewhere else.
+export const clearly=(a,b)=>{const p=a.filter(main).sort((s,t)=>t.w*t.d-s.w*s.d)[0];return !!p&&moved(p,twin(p,b),95)}
+// Tall things with their back to you hide the room.
+const backs=list=>list.filter(b=>b.h>112&&b.r>1).length
 const made=new Map()
-const keyOf=room=>JSON.stringify([room.size,room.mode||0,room.door,room.offset,room.right,room.finish,room.pref,room.win,room.center,room.items.map(t=>[t.id,t.kind,t.size,t.doors,t.kind==='custom'&&t.name])])
+const keyOf=room=>JSON.stringify([room.ask!=null,room.size,room.mode||0,room.door,room.offset,room.right,room.finish,room.pref,room.win,room.center,room.items.map(t=>[t.id,t.kind,t.size,t.doors,t.kind==='custom'&&t.name])])
 export function design(room){
  if(!room.items.length||room.items.some(t=>t.kind==='stairs'||t.size[2]>room.size[2]))return null
  const key=keyOf(room)
  if(made.has(key))return made.get(key)
  const mode=room.mode||0,groups=units(room.items)
+ // Every layout button has to show another room, so a later one starts from
+ // knowing where the earlier ones put things.
+ const before=[];for(let m=0;m<mode;m++){const q=design({...room,mode:m});if(q)before.push(q)}
  let answer=null
- for(const [least,width] of [[12,16],[6,10]]){
+ for(const [least,width] of before.length?[[12,34],[6,16]]:[[12,16],[6,10]]){
  let states=[{list:[],score:0}]
  for(const unit of groups){
  const next=[]
@@ -293,7 +306,9 @@ export function design(room){
  const all=[...s.list,...put.list]
  if(put.list.some(b=>conflict(room,b,all)))continue
  const v=judge(room,unit,put,s.list,mode,least)
- if(v>-Infinity)next.push({list:all,score:s.score+v})
+ if(v===-Infinity)continue
+ const repeat=before.reduce((n,q)=>n+put.list.filter(b=>main(b)&&!moved(b,twin(b,q))).length,0)/Math.max(1,put.list.filter(main).length)
+ next.push({list:all,score:s.score+v-repeat*(unit===groups[0]?90:25)})
  }
  next.sort((a,b)=>b.score-a.score)
  // Keep different-looking rooms, not sixteen copies of the same one.
@@ -313,7 +328,11 @@ export function design(room){
  s.score+=turningSpace(room,s.list).r*(mode===0?1.1:.45)
  }
  states.sort((a,b)=>b.score-a.score)
- answer=states[0].list.map(({is,h,...b})=>b);break
+ const flaws=s=>access(room,s.list).length+reachable(room,s.list).length,allowed=before.length?Math.max(...before.map(q=>flaws({list:q}))):0
+ const good=(test,most=0)=>states.find(s=>before.every(q=>test(s.list,q))&&flaws(s)<=allowed&&backs(s.list)<=most)
+ // When you came to check one piece, its front stays in view.
+ const fresh=before.length&&(good(clearly)||good(differs)||room.ask==null&&(good(clearly,1)||good(differs,1)||good(differs,9)))
+ answer=(fresh||(before.length?{list:before[0]}:states[0])).list.map(({is,h,...b})=>b);break
  }
  if(made.size>60)made.delete(made.keys().next().value)
  made.set(key,answer)
@@ -414,7 +433,5 @@ export function loosen(room,list){
  }
  return list
 }
-export const modeNames=room=>{
- const has=k=>room.items.some(t=>t.kind===k)
- return ['Open floor',has('desk')||has('gaming')?'Window desk':'By the window',has('bed')?'Bed access':room.items.filter(t=>t.kind==='sofa').length>1?'Facing sofas':'Centred']
-}
+// Plain numbers: each button is simply another way to arrange the same room.
+export const modeNames=()=>['Layout 1','Layout 2','Layout 3']

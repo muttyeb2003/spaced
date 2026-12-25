@@ -158,7 +158,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  }
  function compare(){
  const r=get(),s=getSaved()
- show('Compare designs','<p>Compare this room with a saved version. Totals exclude unpriced pieces.</p><select id="alternative" aria-label="Alternative">'+['Open floor','Window desk','Bed access',...s.map(t=>t.name)].map((v,i)=>'<option value="'+i+'">'+esc(v)+'</option>').join('')+'</select><div class="pair compare"><div>'+report(r)+'</div><div id="other"></div></div>'+btn('useAlt','Use alternative','primary'))
+ show('Compare designs','<p>Compare this room with a saved version. Totals exclude unpriced pieces.</p><select id="alternative" aria-label="Alternative">'+['Layout 1','Layout 2','Layout 3',...s.map(t=>t.name)].map((v,i)=>'<option value="'+i+'">'+esc(v)+'</option>').join('')+'</select><div class="pair compare"><div>'+report(r)+'</div><div id="other"></div></div>'+btn('useAlt','Use alternative','primary'))
  const select=dialog.querySelector('#alternative')
  const update=()=>{
  const n=+select.value,other=n<3?{...r,manual:null,mode:n}:s[n-3]

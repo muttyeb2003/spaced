@@ -278,7 +278,10 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  strip.material.emissive.set(room.led);strip.material.emissiveIntensity=1.6
  const glow=new T.PointLight(room.led,S*S*.42);glow.position.set(W*.5,height*.84,D*.21);root.add(glow)
  }
- const spot=windowPlace(room,list),low=120,b=Math.max(60,height-low-22)
+ const spot=windowPlace(room,list)
+ // The sill sits clear above a headboard or anything else that stands under it.
+ const under=spot?list.filter(q=>q.z<45&&q.x<spot.x+spot.w/2+26&&q.x+q.w>spot.x-spot.w/2-26&&['bed','sofa','crib','drawers','nightstand'].includes(q.kind)).map(q=>room.items.find(t=>t.id===q.id)?.size[2]||0):[]
+ const low=Math.min(height-74,Math.max(120,...under.map(h=>h+28))),b=Math.max(52,height-low-22)
  if(spot){
  const a=spot.w,win=group(back,spot.x,low+b/2,2)
  win.userData.hang='window'

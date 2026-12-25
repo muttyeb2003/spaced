@@ -6,7 +6,7 @@ export const catalog={
  table:['Table',130,80,75,'table-2'],sofa:['Sofa',194,88,88,'sofa'],wardrobe:['Wardrobe',118,58,200,'door-closed'],
  drawers:['Chest of drawers',90,48,92,'box'],nightstand:['Nightstand',45,42,52,'lamp'],plant:['Plant',46,46,105,'leaf'],shelf:['Bookcase',85,32,165,'library-big'],custom:['Custom',80,70,90,'box']
 }
-export const modes=['Open floor','Window desk','Bed access']
+export const modes=['Layout 1','Layout 2','Layout 3']
 export function bounds(item,x,z,r){
  const [w,d]=item.size
  return {id:item.id,x,z,r,w:r%2?d:w,d:r%2?w:d}
@@ -250,7 +250,12 @@ export function placements(room){
  const list=room.manual
  if(!list){
  const best=bestLayout(room)
- return best.list.length===room.items.length&&design(room)||loosen(room,best.list)
+ const good=best.list.length===room.items.length&&design(room)
+ if(good)return good
+ const tight=loosen(room,best.list)
+ // The piece you came to check should never have its back to you.
+ const asked=room.ask!=null&&room.mode&&tight.find(b=>b.id===room.ask)
+ return asked&&asked.r>1&&room.items.find(t=>t.id===room.ask).size[2]>112?placements({...room,mode:0}):tight
  }
  const zone=doorZone(room)
  const affected=list.filter(b=>!clear(room,b,list))

@@ -580,3 +580,24 @@ test('curtains never hang behind tall furniture in any arrangement',()=>{
  for(const b of list.filter(b=>b.kind==='wardrobe'&&b.z<40))assert.ok(b.x>=glass.x+glass.w/2+20||b.x+b.w<=glass.x-glass.w/2-20,W+' '+mode)
  }
 })
+
+import {differs as looksNew,reachable as canReach} from './design.js'
+test('the three layout buttons give three different rooms in every template',()=>{
+ for(let n=0;n<kinds.length;n++){
+ const lists=[0,1,2].map(mode=>placements({...templateRoom(n,whole),mode}))
+ for(const [a,b] of [[0,1],[0,2],[1,2]])assert.ok(looksNew(lists[a],lists[b]),kinds[n]+' '+a+' '+b)
+ for(const mode of [1,2])assert.equal(canReach({...templateRoom(n,whole),mode},lists[mode]).length,0,kinds[n])
+ }
+})
+test('the window sits clear above a headboard',()=>{
+ for(let n=-1;n<kinds.length;n++)for(const mode of [0,1,2]){
+ const room={...n<0?{size:[305,305,270],theme:0,door:85,items:[{...whole('bed',1),size:[193,208,110]},{...whole('wardrobe',2),size:[110,60,210],doors:2}]}:templateRoom(n,whole),mode},root=new Group(),objects=[],list=placements(room)
+ buildInterior(room,list,root,{objects});root.updateMatrixWorld(true)
+ let glass=null;root.traverse(o=>{if(o.userData.hang==='window')glass=new Box3().setFromObject(o,true)})
+ if(glass)for(const b of list.filter(b=>b.kind==='bed'&&b.z<45)){
+ const h=room.items.find(t=>t.id===b.id).size[2]
+ if(b.x<glass.max.x&&b.x+b.w>glass.min.x)assert.ok(glass.min.y-h>=15,room.name+' '+mode+' '+(glass.min.y-h))
+ }
+ root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+ }
+})
