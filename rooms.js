@@ -62,7 +62,12 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  }})
  // Three places: the start page, the room and the car.
  const where=()=>location.hash==='#packing'?'packing':location.hash?'rooms':'start'
- function go(view){
+ // The way you came, so Back always goes one step back.
+ const trail=[]
+ const back=()=>go(trail.pop()||'start',true)
+ function go(view,returning=false){
+ if(view==='start')trail.length=0
+ else if(!returning&&where()!==view)trail.push(where())
  const hash=view==='start'?'':'#'+view
  if(where()!==view||view==='start'&&location.hash)try{window.history.pushState(null,'',hash||location.pathname+location.search)}catch{location.hash=hash}
  switchMode(view)
@@ -122,7 +127,6 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  $('#floorName').textContent=floors[room.floor||0]
  $('#woods').innerHTML=floors.map((label,i)=>'<button type="button" data-room="wood'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+((room.floor||0)===i)+'"><span></span></button>').join('')
  R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back':'House')
- R('returnHouse').hidden=!home.isEditing()
  R('walk').disabled=!engine
  R('arView').disabled=!engine
  R('back').disabled=!history.length
@@ -462,7 +466,7 @@ function adjust(action){
  case 'photo':case 'blueprint':photo(a==='blueprint',{modal,dialog,edit,size,B});break
  case 'settings':hub.settings();break
  case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Compare three suggested layouts. Open floor favours edges. Window desk favours the back window. Bed access favours space on both sides.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
- case 'returnHouse':home.enter(room,!home.isEditing());render();break
+ case 'returnHouse':if(!home.isEditing()){back();break}home.enter(room,!home.isEditing());render();break
  case 'housePlan':home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break
  case 'prices':budget(room,{modal,esc,change});break
@@ -526,8 +530,8 @@ function adjust(action){
  case 'sample':dialog.close();change(()=>room=sample());break
  }
  })
- document.addEventListener('click',e=>{if(e.target.closest('[data-start]'))go('start')})
- for(const change of ['hashchange','popstate'])window.addEventListener(change,()=>{if(dialog.open)dialog.close();switchMode(where())})
+ document.addEventListener('click',e=>{if(e.target.closest('[data-start]'))go('start');else if(e.target.closest('[data-back]'))back()})
+ for(const change of ['hashchange','popstate'])window.addEventListener(change,()=>{if(dialog.open)dialog.close();if(where()==='start')trail.length=0;switchMode(where())})
  switchMode(where())
  const mobile=matchMedia('(max-width:860px)')
  const inspector=[...document.querySelectorAll('.inspectorToggle')]

@@ -29,6 +29,7 @@ export function viewer(el,pick){
  render.render(scene,camera)
  for(const {node,at} of labels){
  const p=at.clone().applyMatrix4(world.matrixWorld).project(camera)
+ node.style.visibility=top&&node===labels[2].node?'hidden':''
  node.style.left=(p.x+1)*50+'%';node.style.top=(1-p.y)*50+'%'
  }
  }

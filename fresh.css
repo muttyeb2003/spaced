@@ -200,8 +200,6 @@ html dialog button.primary{min-height:54px;font-size:17px}
 /* Room page */
 #roomVerdict{margin-bottom:10px}
 html :is(#roomNav,#packingNav) nav button{white-space:nowrap!important;overflow-wrap:normal!important}
-#roomNav .houseBack{background:var(--brand)!important;color:var(--mark)!important}
-.dusk #roomNav .houseBack{color:#0c2a24!important}
 html #room #workbench button[data-room=housePlan]{font-size:inherit}
 html #room #areaReadout{font-size:15px;color:var(--ink)}
 html #room #areaReadout strong{font-size:15px}
@@ -296,3 +294,22 @@ html dialog button.primary:hover,html #packing button.primary:hover{background:v
 #container em{background:none!important;padding:0!important}
 .modeRail label input{z-index:1}.modeRail span{pointer-events:none}
 html dialog .dims{align-items:end}
+
+/* Fewer things to look at */
+:is(#roomNav,#packingNav) .houseBack{background:var(--wash)!important;color:var(--ink)!important;border:1px solid var(--stroke)!important;border-radius:12px!important;min-height:42px;padding:8px 13px 8px 10px!important;margin-right:12px;gap:6px;font-weight:750}
+html #packing .items h3{display:flex;align-items:center;gap:8px;font-size:18px}
+html #packing .items h3 em,.dusk #packing .items h3 em{background:var(--wash);color:var(--ink);border-radius:9px;padding:3px 9px;font-size:14px;font-weight:800}
+.bagPick{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+html dialog .bagPick button{display:grid;justify-items:start;gap:3px;padding:14px;border-radius:16px;background:var(--wash);color:var(--ink);text-align:left;font-size:14px;font-weight:560;min-height:104px}
+.bagPick strong{font-size:16px;font-weight:750}.bagPick svg{width:26px;height:26px;color:var(--brand);margin-bottom:4px}
+.packBar{display:flex;gap:10px;align-items:stretch}
+.packBar #stats{flex:1}
+html #packing .packBar button.primary{margin:0;width:auto;min-width:190px;border-radius:18px}
+.playRow{margin-left:auto}
+@media(max-width:800px){.packBar{flex-direction:column}html #packing .packBar button.primary{width:100%}:is(#roomNav,#packingNav) .houseBack{padding:8px 10px 8px 7px!important;margin-right:4px}}
+@media(max-width:400px){#packingNav nav [data-a=help]{display:none}}
+html :is(#roomNav,#packingNav) nav button.houseBack,.dusk :is(#roomNav,#packingNav) nav button.houseBack{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)}
+.logo b{flex:none!important}
+html dialog .bagPick button{justify-content:start}
+html #packing .packBar button.primary{height:auto;align-self:stretch}
+@media(max-width:400px){:is(#roomNav,#packingNav) nav .logo b{width:22px;height:24px}:is(#roomNav,#packingNav) nav .logo{font-size:18px!important;gap:5px}}

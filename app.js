@@ -30,16 +30,16 @@ function snapshot(){
 let plan=demo(),packed=[],left=[],selected=null,step=0,playing,top=false,store=[],longer=0,thinking=0,drawn=false
 try{const saved=JSON.parse(localStorage.spaced||'[]');if(Array.isArray(saved))store=saved}catch{}
 document.body.innerHTML=`
-<header id="packingNav"><nav><button type="button" class="logo" data-start aria-label="Spaced, start page"><b>${mark}</b>Spaced</button><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','Plans')}<button data-room="settings" aria-label="Settings">${icon('settings')}</button><button data-a="help" aria-label="Packing help">${icon('circle-help')}</button></nav></header>
+<header id="packingNav"><nav><button type="button" class="houseBack" data-back>${icon('arrow-left')}Back</button><button type="button" class="logo" data-start aria-label="Spaced, start page"><b>${mark}</b>Spaced</button><div></div><button data-room="home">Rooms</button>${btn('plans','folder-open','Plans')}<button data-room="settings" aria-label="Settings">${icon('settings')}</button><button data-a="help" aria-label="Packing help">${icon('circle-help')}</button></nav></header>
 <main id="packing"><section class="heading"><div><h1 id="title"></h1>${btn('rename','pencil')}</div><div>${btn('undo','rotate-ccw')}${btn('new','plus','New','light')}${btn('save','save','Save','dark')}</div></section>
 <div class="layout">
 <aside><article id="carCard"><button id="container" data-a="car"></button><div id="seats" role="group" aria-label="Back seats">${['Seats up','Folded'].map((l,i)=>'<button type="button" data-a="'+['seatsUp','seatsDown'][i]+'">'+l+'</button>').join('')}</div><button type="button" id="heightNote" data-a="height"></button></article>
-<article class="items"><div class="row"><h3>Bags <em id="count"></em></h3>${btn('add','plus','Add your own','text')}</div><div class="quickBags" role="group" aria-label="Add a common bag">${quickBags.map((q,i)=>'<button type="button" data-a="quick'+i+'">'+icon(q[3])+q[0]+'</button>').join('')}</div><p id="sampleNote">These four are samples. Tap one to make it yours.</p><div id="list"></div>
-${btn('optimize','play','Watch it pack','primary')}<div class="moreLinks"><button type="button" data-room="moving">Moving checklist and labels</button><button type="button" data-a="manifest">Who owns what</button></div></article></aside>
+<article class="items"><h3>Your bags <em id="count"></em></h3><p id="sampleNote">These are samples. Tap one to change it.</p><div id="list"></div>
+${btn('add','plus','Add a bag','primary')}</article></aside>
 <article class="stage"><div id="packVerdict" class="verdict" role="status"></div><section id="visual"><div id="scene"></div><div class="toolbar"><div class="switch">${btn('3D','box','3D')}${btn('Top','grid-2x2','Top')}</div><div>${btn('Reset','rotate-ccw')}${btn('Expand','expand')}</div></div>
 <div id="hint">Drag to turn it</div>
 <div class="zooms">${btn('Zoom in','plus')}${btn('Zoom out','minus')}</div>
-<div id="steps" hidden></div></section><footer id="stats"></footer></article></div></main><dialog></dialog><div id="toast" hidden></div>`
+<div id="steps" hidden></div></section><div class="packBar"><footer id="stats"></footer>${btn('optimize','play','Watch it pack','primary')}</div></article></div></main><dialog></dialog><div id="toast" hidden></div>`
 let v
 try{v=viewer($('#scene'),id=>edit(id))}catch(e){$('#visual').classList.add('flat')
  v={set(space,boxes){$('#scene').innerHTML=mapView(space,boxes)+'<small>Top view</small>'}}}
@@ -95,7 +95,7 @@ const cm=n=>lengthText(n)
 const wait=()=>showVerdict($('#packVerdict'),{state:'busy',title:'Trying every way to pack it'})
 function verdict(answer){
  const el=$('#packVerdict'),n=plan.items.length,c=boot(),b=c&&bootOf(c),where=plan.type?'this space':'the boot'
- if(!n)return showVerdict(el,{state:'idle',title:'What are you taking?',text:'Add a bag and we’ll see if it fits.',actions:[['Add a bag',()=>edit()]]})
+ if(!n)return showVerdict(el,{state:'idle',title:'What are you taking?',text:'Add a bag and we’ll see if it fits.',actions:[['Add a bag',()=>addBag()]]})
  const stuck=c?.opening?plan.items.filter(t=>!throughOpening(t.d,c)):[]
  if(stuck.length)return showVerdict(el,{state:'no',title:listNames(stuck.slice(0,2))+' won’t go through the opening',text:'The boot opening is '+dimensions([Math.floor(c.opening),Math.floor(c.h)])+'.'})
  if(!left.length){
@@ -162,7 +162,7 @@ function settle(answer,reset,deep,hold=false){
  $('#count').textContent=all
  $('#sampleNote').hidden=!sameLoad()
  $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry${!hold&&left.includes(t)?' out':''}">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div><strong>${esc(t.name)}</strong>${t.owner?esc(t.owner)+', ':''}${dimensions(t.d)}</div>${!hold&&left.includes(t)?'<em>Out</em>':icon('pencil')}</button>`).join('')||'<p>No bags yet.</p>'
- $('#stats').innerHTML=`<div class="full"><b style="--p:${percent}%"></b><strong><span id="usedVolume"></span>% full</strong></div><strong>${+((capacity-used)/1000).toFixed(0)} L free</strong>${kg||plan.limit?`<strong id="load">${kg}${plan.limit?' of '+plan.limit:''} kg${unknown?'<small>'+unknown+(unknown>1?' bags have':' bag has')+' no weight yet</small>':''}</strong>`:''}${btn('guide','layers','Step by step','dark')}`
+ $('#stats').innerHTML=`<div class="full"><b style="--p:${percent}%"></b><strong><span id="usedVolume"></span>% full</strong></div><strong>${+((capacity-used)/1000).toFixed(0)} L free</strong>${kg||plan.limit?`<strong id="load">${kg}${plan.limit?' of '+plan.limit:''} kg${unknown?'<small>'+unknown+(unknown>1?' bags have':' bag has')+' no weight yet</small>':''}</strong>`:''}<div class="playRow">${btn('guide','layers','Step by step','light')}</div>`
  roll($('#usedVolume'),String(percent))
  $('[data-a=guide]').disabled=!fit;optimize.disabled=!fit
  if(!hold)v?.set(plan.space,packed,{selected,reset,car:shape(),out:left})
@@ -185,6 +185,10 @@ function dims(d,{labels=['Width','Depth','Height'],photo='it',axes='0,1,2'}={}){
 }
 function weightField(key,title,value){
  return '<label>'+title+' (kg, optional)<input type="number" inputmode="decimal" step="0.001" min="0.001" max="100000" name="'+key+'" value="'+(value||'')+'"></label>'
+}
+// One question at a time: a common bag, or your own size.
+function addBag(){
+ modal('Add a bag','<div class="bagPick">'+quickBags.map((q,i)=>'<button type="button" data-a="quick'+i+'">'+icon(q[3])+'<strong>'+q[0]+'</strong>'+dimensions(q[1])+'</button>').join('')+'</div>'+btn('own','ruler','Type my own size','primary'))
 }
 function edit(id,preset){
  let t=plan.items.find(t=>t.id===id),a=t||{d:[55,38,24],name:'',color:colors[plan.items.length%6],kind:'case',...preset}
@@ -248,6 +252,7 @@ document.addEventListener('click',e=>{
  if(a.startsWith('quick')){
  if(plan.items.length>=18)return notify('Up to 18 bags per plan')
  const [name,d,kind]=quickBags[+a.slice(5)],same=plan.items.filter(t=>t.name.replace(/ \d+$/,'')===name).length
+ if(dialog.open)dialog.close()
  delete plan.layout
  plan.items.push({id:Date.now(),name:same?name+' '+(same+1):name,d:d.slice(),kind,color:colors[plan.items.length%6],up:false,fragile:false})
  return update()
@@ -258,7 +263,7 @@ document.addEventListener('click',e=>{
  case 'save':
  let copy=[structuredClone(plan),...store.filter(t=>t.name!==plan.name)]
  try{localStorage.spaced=JSON.stringify(copy);store=copy;celebrate(document.querySelector('[data-a=save]'));notify('Saved on this device')}catch{notify('This browser won’t let us save')}break
- case 'plans':modal('My plans',(store.length?'':'<p>Nothing saved yet.</p>')+store.map((t,i)=>btn('load'+i,'folder-open',esc(t.name),'light')).join('')+btn('example','luggage','Open the sample trip','light'));break
+ case 'plans':modal('My plans',(store.length?'':'<p>Nothing saved yet.</p>')+store.map((t,i)=>btn('load'+i,'folder-open',esc(t.name),'light')).join('')+btn('example','luggage','Open the sample trip','light')+'<h3>Moving day</h3><button type="button" class="light" data-room="moving">Checklist and box labels</button><button type="button" class="light" data-a="manifest">Who owns which bag</button>');break
  case 'example':plan=demo();dialog.close();update(true);break
  case 'rename':case 'new':modal(a==='new'?'New plan':'Rename plan',nameField(a==='new'?'':plan.name)+(a==='new'?'<p>Save the one you have first if you want to keep it.</p>':''),f=>{if(a==='new')plan={...plan,items:[],layout:undefined};plan.name=f.get('name').trim();update(true)});break
  case 'help':modal('How packing works','<p><strong>Pick your car.</strong> We load its boot size. Where only the litres are known, you measure it once.</p><p><strong>Add your bags.</strong> Include handles and wheels.</p><p><strong>Read the answer at the top.</strong> For a normal load we try every way to stack it before saying no. With lots of bags we say when we haven’t tried them all.</p><p>Bags are treated as hard boxes, so a soft bag can do better than we say. We don’t work out balance or axle load, and you still need to tie things down.</p>');break
@@ -275,7 +280,8 @@ document.addEventListener('click',e=>{
  case 'bootSizes':cars.sizes(boot());break
  case 'seatsUp':seats('up');break
  case 'seatsDown':seats('down');break
- case 'add':edit();break
+ case 'add':addBag();break
+ case 'own':edit();break
  case 'Reset':v?.view(top);break
  case 'Top':case '3D':top=a==='Top';v?.view(top);sync();break
  case 'Zoom in':case 'Zoom out':v?.zoom(a==='Zoom in'?1.2:1/1.2);break

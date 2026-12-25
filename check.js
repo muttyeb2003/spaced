@@ -29,7 +29,7 @@ try{
  await field.fill('1')
  assert.ok(await p.isDisabled('dialog .primary'))
  await field.fill('0');await apply()
- await click('add')
+ await click('add');await click('own')
  await p.fill('dialog [name=name]','Big box')
  await p.locator('[name=d]').first().fill('140')
  await apply();await count(5)
