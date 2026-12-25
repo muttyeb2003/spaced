@@ -69,7 +69,8 @@ try{
  await p.goto(url.split('?')[0]+'?house=demo')
  await p.selectOption('#level','0')
  await enter(0)
- assert.equal(await p.innerText('#floorName'),'Natural oak')
+ // The sample keeps its own changes, apart from your own house.
+ assert.equal(await p.innerText('#floorName'),'Walnut')
  assert.equal(await p.evaluate(()=>localStorage.spacedLevels),before)
  assert.deepEqual(errors,[])
  console.log('Passed mobile house launch, stack, room edit, reload, navigation and reduced motion')

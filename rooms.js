@@ -60,7 +60,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  const sync=connect({get:()=>room,apply:q=>{home.detach();selected=null;history=[];room=q;render()},modal,dialog,notify})
  const page=startPage({icon,actions:{
  room:()=>tryFit(),car:()=>pickCar(),
- house:()=>{open();home.enter(room,true)},
+ house:()=>{open();home.detach();home.use(true);home.enter(room,true)},
  projects:()=>{open();hub.dashboard()},settings:()=>hub.settings()
  }})
  // Three places: the start page, the room and the car.
@@ -501,7 +501,7 @@ function adjust(action){
  case 'settings':hub.settings();break
  case 'tips':modal('Room planner','<p>Set the usable size and entry square, then add furniture. On compatible phones, Measure can capture dimensions with AR.</p><p>Layout 1, 2 and 3 are three different ways to arrange the same furniture.</p><p>Use Floor plan to drag or tap to select. Turn rotates the selected piece. Position sets exact wall distances. Choose a suggestion to reset manual moves. Undo restores the last change.</p><p>Rectangular estimates only. The 50 cm check is a design hint. Check actual doors, paths and obstructions. Walls are cut away and accessories are illustrative.</p>');break
  case 'returnHouse':if(!home.isEditing()){back();break}home.enter(room,!home.isEditing());render();break
- case 'housePlan':home.enter(room);render();break
+ case 'housePlan':if(!home.isEditing())home.use(false);home.enter(room);render();break
  case 'lighting':preferences(room,{modal,change,esc,notify,engine,list});break
  case 'prices':budget(room,{modal,esc,change});break
  case 'walk':flat=false;render();engine.walk(room,list,notify);break

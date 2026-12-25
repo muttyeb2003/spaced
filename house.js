@@ -18,14 +18,21 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  let floors=[],level=0
  let target=null,openDesign,replaceDrawing=false
  const button=(a,label,c='light')=>'<button class="'+c+'" type="button" data-house="'+a+'">'+label+'</button>'
- const demo=new URLSearchParams(location.search).get('house')==='demo'
- const storageKey=demo?'spacedDemoLevels':'spacedLevels'
+ // The sample house and your own house are kept apart. Making a small house from
+ // one room must never replace the two-floor sample.
+ let demo=new URLSearchParams(location.search).get('house')==='demo'
+ const storageKey=()=>demo?'spacedDemoLevels':'spacedLevels'
+ function use(sample){
+ if(demo===sample)return
+ if(home)persist()
+ demo=sample;home=null;floors=[];level=index=0;undo=[];target=image=null
+ }
  function persist(){
- try{floors[level]=home;localStorage[storageKey]=JSON.stringify({floors,level});if(!demo)localStorage.spacedHouse=JSON.stringify(floors[0])}catch{notify('Browser storage unavailable. Keep this page open.')}
+ try{floors[level]=home;localStorage[storageKey()]=JSON.stringify({floors,level});if(!demo)localStorage.spacedHouse=JSON.stringify(floors[0])}catch{notify('Browser storage unavailable. Keep this page open.')}
  }
  function initialize(room,start){
  if(home)return
- try{const saved=JSON.parse(localStorage[storageKey]||'null');if(saved?.floors?.[saved.level]){level=saved.level;floors=saved.floors;home=floors[level];return}}catch{}
+ try{const saved=JSON.parse(localStorage[storageKey()]||'null');if(saved?.floors?.[saved.level]&&(!demo||saved.floors.length>1)){level=saved.level;floors=saved.floors;home=floors[level];return}}catch{}
  if(!demo)try{home=JSON.parse(localStorage.spacedHouse||'null')}catch{}
  if(!home&&(start||demo)){floors=starterHouse();home=floors[0]}
  if(!home){
@@ -99,7 +106,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  const input=(name,val,title,min=0,max=3000)=>title.includes('(cm)')?lengthField(name,val,title,min,max):'<label>'+title+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" required value="'+val+'"></label>'
  wall=Math.min(wall,Math.max(0,doors.length-1))
  const tools=[['rooms','Rooms','house'],['doors','Doors','door-closed'],['access','Access','waypoints'],['levels','Floors','layers'],['files','Plans','grid-2x2']]
- modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<button type="button" class="light floorAdd" data-house="levelAdd">${icon('plus')}Add floor</button>${!overview&&floors.length>1?'<button type="button" class="light floorDrop" data-house="levelDelete">'+icon('trash-2')+'<span>Delete floor</span></button>':''}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div><div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to open it</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
+ modal('House plan',`<div class="house${landing?" landing":""}${overview?" overview":""}"><div class="levelBar"><select id="level" aria-label="Floor">${floors.length>1?'<option value="-1" '+(overview?"selected":"")+'>All floors</option>':""}${floors.map((v,i)=>'<option value="'+i+'" '+(!overview&&i===level?'selected':'')+'>'+esc(v.label||('Floor '+(i+1)))+'</option>').join('')}</select>${button('undo','Undo')}<button type="button" class="light floorAdd" data-house="levelAdd">${icon('plus')}Add floor</button>${!overview&&floors.length>1?'<button type="button" class="light floorDrop" data-house="levelDelete">'+icon('trash-2')+'<span>Delete floor</span></button>':''}<div class="levelSwitch">${button('perspective','3D')}${button('plan','Plan')}</div></div>${!demo&&floors.length<2?'<button type="button" class="light sampleHouse" data-house="sample">'+icon('layers')+'See the 2-floor sample house</button>':''}<div class="mapStage">${shape}<div id="levelScene" hidden></div><button type="button" class="walkAll" data-house="walkAll">Walk house</button><button type="button" class="labelToggle" data-house="labels" aria-pressed="true">Hide labels</button><div class="levelNote" hidden>Tap a room to open it</div></div><div class="homeTools">${button('draw',drawing?'Cancel draw':'Draw room')}${button('add','Add room')}</div>
  <button type="button" class="routeStatus" data-fold="access"><span>Bathroom access</span><b>${line?lengthText(path.length)+' · '+lengthText(home.width):esc(path.message)}</b></button>
  <div class="houseTabs">${tools.map(([k,label,i])=>'<button type="button" aria-expanded="false" aria-controls="fold-'+k+'" data-fold="'+k+'">'+icon(i)+label+'</button>').join('')}</div>
  <div class="houseBody">
@@ -111,7 +118,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  <details><summary>Bed &amp; route settings</summary><small>Protection blocks furniture edits that remove a route. Walls and doors can still affect access.</small><label>Starting room<select id="fromRoom">${home.rooms.map((s,i)=>placed(s).some(v=>v.kind==='bed')?'<option value="'+s.uid+'" '+(s.uid===home.start?'selected':'')+'>'+esc(s.name)+'</option>':'').join('')}</select></label>
  <label>Bedside<select id="side">${['Either side','Left or top','Right or bottom'].map((s,i)=>'<option value="'+['either','low','high'][i]+'" '+(home.side===['either','low','high'][i]?'selected':'')+'>'+s+'</option>').join('')}</select></label></details>
  ${button('improve','Try a shorter route','primary')}${notice?'<small>'+esc(notice)+'</small>':''}</section>
- <section hidden id="fold-levels"><a href="${demo?'./':'?house=demo'}">${demo?'Return to my house':'Explore furnished two-storey demo'}</a>${button('levelAdd','Add floor','primary')}<label>Name<input id="levelLabel" maxlength="32" value="${esc(home.label||('Floor '+(level+1)))}"></label>${button('renameFloor','Rename')}${button('levelDelete','Delete this floor')}<p>Each level has an independent map and route check. Align matching stairs on two adjacent levels to walk between them. Routes stay on one level.</p></section>
+ <section hidden id="fold-levels">${button(demo?'mine':'sample',demo?'Go to my own house':'See the 2-floor sample house')}${button('levelAdd','Add floor','primary')}<label>Name<input id="levelLabel" maxlength="32" value="${esc(home.label||('Floor '+(level+1)))}"></label>${button('renameFloor','Rename')}${button('levelDelete','Delete this floor')}<p>Each level has an independent map and route check. Align matching stairs on two adjacent levels to walk between them. Routes stay on one level.</p></section>
  <section hidden id="fold-rooms"><div class="houseRooms">${home.rooms.map((q,i)=>button('room'+i,esc(q.name),index===i?'dark':'light')).join('')}</div>
  ${button('furnish','Furnish '+esc(r.name),'primary')}
  <details><summary>Copy furniture</summary>${button('bring','Copy furniture from '+esc(openDesign.name))}<small>Copying replaces the selected room’s furniture. Use Undo to restore it.</small></details>
@@ -316,6 +323,7 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  if(a.startsWith('room')){index=+a.slice(4);show();return}
  if(a.startsWith('width'))return commit(()=>home.width=+a.slice(5))
  switch(a){
+ case 'sample':case 'mine':{const q=openDesign;use(a==='sample');enter(q,a==='sample');break}
  case 'walkAll':walkHouse(floors,overview?0:level,notify);break
  case 'labels':{
  const hidden=host.classList.toggle('noLabels')
@@ -392,6 +400,6 @@ export function homeEditor({$,icons,esc,dialog,modal,notify,icon,openRoom}){
  const openings=walls(candidate).doors.filter(g=>g.width&&[g.a,g.b].some(i=>candidate.rooms[i].uid===target)).map(g=>g.axis?[g.lo-copy.x,g.at-copy.z,g.width,0]:[g.at-copy.x,g.lo-copy.z,0,g.width])
  return {...result,openings,locked:home.guard!==false,width:home.width,local:result.points?.map(([x,z])=>[x-copy.x,z-copy.z])}
  }
- return {enter,syncRoom,evaluate,detach(){target=null},isEditing:()=>target!=null}
+ return {enter,use,syncRoom,evaluate,detach(){target=null},isEditing:()=>target!=null}
 }
 

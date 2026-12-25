@@ -387,3 +387,7 @@ body:has(.pieceMotion:not([hidden])) #rhint{visibility:hidden}
 .photoIntro[hidden]{display:none!important}
 .photoButtons{flex-wrap:wrap}
 .photoTool[data-stage=line] .photoButtons .main{flex:1 0 100%}
+
+.house .sampleHouse{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:8px 0;font-size:15px}
+.house .sampleHouse svg{width:19px;height:19px}
+.house.expanded .sampleHouse{display:none}
