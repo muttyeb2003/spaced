@@ -16,8 +16,9 @@ try{
  await tap('snap')
  await p.locator('[data-move="4"]').tap()
  await tap('position')
- await p.fill('[name=x]','0')
- await p.fill('[name=z]','0')
+ // On top of the bed.
+ await p.fill('[name=x]','20')
+ await p.fill('[name=z]','150')
  await p.tap('dialog .primary')
  assert.ok(await p.isVisible('dialog'))
  await p.fill('[name=x]','212')

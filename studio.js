@@ -6,11 +6,11 @@ import {sunlight} from './lifestyle.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
-export const palettes=[
- ['Sage','#86ae9d','#d9e6da','#cc9364','#286761','#f3dcba'],
- ['Dusk','#9688cb','#d9d6ed','#a37668','#443866','#ead5ce'],
- ['Clay','#e2825c','#f6deca','#b87b45','#854535','#ffdfac'],
- ['Coast','#659cd0','#d8e9f1','#cca677','#274668','#f7e4ca']]
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
+import {rugSpot,windowPlace,wallArt,frame} from './design.js'
+import {wood as woodMap,fabric as fabricMap,plaster,stone,contact,view,rug as rugMap,fitUV} from './textures.js'
+import {palettes} from './palettes.js'
+export {palettes}
 const snow='#fffbf3',ink='#293440'
 export function studio(el,select){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,16000)
@@ -18,13 +18,14 @@ export function studio(el,select){
  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
+ soften(renderer,scene,.42)
  const canvas=renderer.domElement
  el.append(canvas)
  const ctl=new OrbitControls(cam,canvas)
  ctl.enablePan=false;ctl.minZoom=.58;ctl.maxZoom=3;ctl.maxPolarAngle=1.43
- const key=new T.DirectionalLight(0xffebda,2.15)
- key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.7
- const sky=new T.HemisphereLight(0xfffbf5,0xd3c8da,1.94)
+ const key=new T.DirectionalLight(0xfff0dc,2.5)
+ key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.9;key.shadow.radius=5
+ const sky=new T.HemisphereLight(0xfffbf5,0xd8c7b4,1.25)
  const glow=new T.PointLight(0xffaf52,0)
  scene.add(sky,key,key.target,glow)
  let settle=()=>{},root,back,left,span,frame,objects=[],hits=[],start
@@ -37,8 +38,10 @@ export function studio(el,select){
  const w=el.clientWidth,h=el.clientHeight
  if(!w||!h||!span)return
  renderer.setSize(w,h)
- const unit=span/Math.min(w,h*1.22)
- Object.assign(cam,{left:-w*unit/2,right:w*unit/2,top:h*unit/2,bottom:-h*unit/2})
+ // Leave room for the buttons along the top and the line at the bottom.
+ const bar=Math.min(62,h*.14),foot=Math.min(30,h*.07)
+ const unit=Math.max(span[0]/w,span[1]/(h-bar-foot)),drop=Math.max(0,bar-(h-span[1]/unit)/2)*unit
+ Object.assign(cam,{left:-w*unit/2,right:w*unit/2,top:h*unit/2+drop,bottom:-h*unit/2+drop})
  cam.updateProjectionMatrix();draw()
  }
  function reset(){
@@ -87,23 +90,24 @@ export function studio(el,select){
  objects=[];hits=[]
  const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
  const wall=room.wallColor||baseWall
- const S=Math.max(W,D),height=Math.min(H,S*.54)
- span=Math.max(W*.9+D*.48,(W*.48+D*.9)*.56+height*.87)*1.16
+ const S=Math.max(W,D),height=wallHeight(room)
+ span=[(W*.88+D*.475)*1.07,((W*.475+D*.88)*.486+height*.875)*1.05]
  sky.color.set(room.night?0xa4adff:0xfffbf5)
- sky.intensity=room.night?.85:1.94
- key.color.set(room.night?0x859efb:0xffebda)
- key.intensity=room.night?.82:2.15
+ sky.intensity=room.night?.5:1.25
+ scene.environmentIntensity=room.night?.2:.42
+ key.color.set(room.night?0x859efb:0xfff0dc)
+ key.intensity=room.night?.7:2.5
  glow.position.set(W*.31,height*.72,D*.35)
  glow.intensity=room.night?S*S*.53:0
  key.position.set(S*1.1,2*S,.7*S)
  if(room.sun&&!room.night){
  const {up,right,out,lit}=sunlight(room.sun)
  key.position.set(right*S*2,Math.max(.05,up)*S*2,-out*S*2)
- key.intensity=lit?2.7:.35;sky.intensity=up<=0?.68:1.85
+ key.intensity=lit?3:.4;sky.intensity=up<=0?.45:1.2
  }
  Object.assign(key.shadow.camera,{left:-S,right:S,top:S,bottom:-S,near:1,far:5*S})
  key.shadow.camera.updateProjectionMatrix()
- root=new T.Group();scene.add(root);root.position.set(-W/2,-height*.31,-D/2)
+ root=new T.Group();scene.add(root);root.position.set(-W/2,-height*.5,-D/2)
  const model=buildInterior(room,miss?[...list,miss.b]:list,root,{old,objects,hits})
  back=model.back;left=model.left
  const moves=model.moves
@@ -165,71 +169,126 @@ export function studio(el,select){
 export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],overview=false}={}){
  const [W,D,H]=room.size,[,accent,baseWall,wood,deep,sand]=palettes[room.theme]
  const wall=room.wallColor||baseWall
- const S=Math.max(W,D),height=Math.min(H,S*.54)
+ const S=Math.max(W,D),height=wallHeight(room)
+ const textured=!overview&&!!contact()
  function group(parent,x=0,y=0,z=0){
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
  }
- function box(g,c,x,y,z,w,h,d,r=0){
- const geo=r&&!overview?new RoundedBoxGeometry(w,h,d,1,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d)
- const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.83}))
- m.position.set(x,y,z);g.add(m);m.castShadow=m.receiveShadow=true
+ // cloth: the piece being built is upholstered, so its main colours are fabric.
+ let cloth=null,count=0
+ const boards=[['#e3bd93','#d9b084','#eccaa4','#dfb78c'],['#8f6448','#7f563d','#a07355','#885d43'],['#f2f0ec','#e9e6e1','#f6f4f1','#edeae6'],['#6a5d53','#57493f','#776a5f','#61544a']][room.floor||0]
+ const woods=new Set([wood,'#b88152','#ce9965','#aa8265',...room.floor===2?[]:boards])
+ function paint(c,m){
+ if(!textured)return
+ const w=m.scaleBy
+ if(woods.has(c)){m.map=woodMap();m.roughness=.58}
+ else if(cloth?.has(c)){m.map=fabricMap();m.bumpMap=fabricMap();m.bumpScale=.6;m.roughness=.95}
+ else if(c===wall){m.map=plaster();m.roughness=.96}
+ else if(room.floor===2&&boards.includes(c)){m.map=stone();m.roughness=.28}
+ else m.roughness=.55
+ }
+ function add(g,geo,c,x,y,z,opacity=1){
+ const mat=new T.MeshStandardMaterial({color:c,roughness:.83})
+ if(opacity<1)Object.assign(mat,{transparent:true,opacity,roughness:.12})
+ const m=new T.Mesh(geo,mat)
+ m.position.set(x,y,z);g.add(m);m.castShadow=opacity===1;m.receiveShadow=true
  if(g.userData.id!=null){hits.push(m);m.userData.id=g.userData.id}
  return m
  }
- box(root,'#aa8265',W/2,-7,D/2,W+6,13,D+6,3)
- const boards=[['#ebcda8','#e4c49c','#f1d6b2'],['#946d52','#845e47','#9c7354'],['#edece9','#edece9','#edece9'],['#635951','#514942','#72685d']][room.floor||0]
- const planks=room.floor===2?10:18
- for(let i=0;i<planks;i++){
- const z=(i+.5)*D/planks
- if(room.floor===2){for(let j=0;j<10;j++)box(root,boards[0],W*(j+.5)/10,-.4,z,W/10-.7,.8,D/10-.7);continue}
- const split=W*(.21+(i*7%13)*.048)
- for(const [a,b] of [[0,split],[split,W]])box(root,boards[(i+Number(a>0))%3],(a+b)/2,-.4,z,b-a-.25,.8,D/planks-.28)
+ function box(g,c,x,y,z,w,h,d,r=0,opacity=1){
+ const geo=r&&!overview?new RoundedBoxGeometry(w,h,d,r>2?3:1,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d)
+ const m=add(g,geo,c,x,y,z,opacity)
+ paint(c,m.material)
+ if(m.material.map)fitUV(geo,w,h,d,woods.has(c)?150:c===wall?220:room.floor===2&&boards.includes(c)?90:34,(count++*.37)%1)
+ return m
+ }
+ // Round shapes for legs, lamps, pots and leaves. Whole-house views use boxes.
+ function round(g,c,x,y,z,w,h,d,top=1,open=false){
+ if(overview)return box(g,c,x,y,z,w*.86,h,d*.86)
+ const geo=new T.CylinderGeometry(.5*top,.5,1,20,1,open);geo.scale(w,h,d)
+ const m=add(g,geo,c,x,y,z);paint(c,m.material);if(open)m.material.side=T.DoubleSide
+ return m
+ }
+ function ball(g,c,x,y,z,w,h,d){
+ if(overview)return box(g,c,x,y,z,w*.8,h*.8,d*.8)
+ const geo=new T.SphereGeometry(.5,14,10);geo.scale(w,h,d)
+ return add(g,geo,c,x,y,z)
+ }
+ function sheet(g,map,x,y,z,w,d,opacity=1){
+ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map,roughness:.98,transparent:opacity<1,opacity,depthWrite:opacity===1}))
+ m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;m.userData.flat=true;g.add(m);return m
+ }
+ box(root,'#8d6a50',W/2,-7,D/2,W+6,12.8,D+6,3)
+ if(room.floor===2)for(let i=0,n=Math.round(D/60);i<n;i++)for(let j=0,k=Math.round(W/60);j<k;j++)box(root,boards[(i*3+j*5)%4],W*(j+.5)/k,-.4,(i+.5)*D/n,W/k-.8,.8,D/n-.8)
+ else{
+ const rows=Math.max(8,Math.round(D/(overview?24:17)))
+ for(let i=0;i<rows;i++){
+ const cuts=[0,W*(.2+(i*7%13)*.022),W*(.62+(i*5%11)*.026),W]
+ for(let k=0;k<3;k++)box(root,boards[(i*2+k*3)%4],(cuts[k]+cuts[k+1])/2,-.4,(i+.5)*D/rows,cuts[k+1]-cuts[k]-.3,.8,D/rows-.3)
+ }
  }
  let back,left
  if(!overview){
  back=group(root);left=group(root)
  box(left,wall,-3,height/2,D/2,6,height,D+6)
- box(left,snow,1,4,D/2,2,8,D)
+ box(left,snow,.7,5,D/2,1.4,10,D)
  box(back,wall,W/2,height/2,-3,W,height,6)
- box(back,snow,W/2,4,1,W,8,2)
- if(room.slats)for(let j=0;j<28;j++)box(left,wood,1,height/2,(j+.5)*D/28,2,height,D/38)
+ box(back,snow,W/2,5,.7,W,10,1.4)
+ box(left,snow,-3,height+1,D/2,7,2,D+6);box(back,snow,W/2,height+1,-3,W,2,7)
+ if(textured){
+ // The corner and the foot of each wall are never as bright as the middle.
+ for(const [g,x,z,w,turn] of [[back,W/2,.2,W,0],[left,.2,D/2,D,Math.PI/2]]){
+ const shade=new T.Mesh(new T.PlaneGeometry(w,60),new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;void main(){float a=pow(1.-q.y,2.2)*.2;gl_FragColor=vec4(.16,.11,.08,a);}'}))
+ shade.position.set(x,30,z);shade.rotation.y=turn;shade.userData.flat=true;g.add(shade)
+ }
+ }
+ if(room.slats)for(let j=0;j<34;j++)box(left,wood,1.4,height/2,(j+.5)*D/34,2.6,height-2,D/44,1)
  if(room.led){
- const strip=box(back,room.led,W/2,height-2,1,W,3,2)
- strip.material.emissive.set(room.led)
- const glow=new T.PointLight(room.led,S*S*.48);glow.position.set(W*.5,height*.84,D*.21);root.add(glow)
+ const strip=box(back,room.led,W/2,height-3,1,W,2.4,2)
+ strip.material.emissive.set(room.led);strip.material.emissiveIntensity=1.6
+ const glow=new T.PointLight(room.led,S*S*.42);glow.position.set(W*.5,height*.84,D*.21);root.add(glow)
  }
- const win=group(back,W*(room.center??74)/100,height*.65,2),a=W*(room.win??33)/100,b=height*.52
- if(a>0){
- box(win,snow,0,0,0,a+8,b+8,4)
- box(win,room.night?'#324b99':'#a5dcf1',0,0,2,a,b,2).material.emissive.setHex(room.night?0x080f33:0x394651)
- for(const x of [-.5,0,.5])box(win,snow,x*a,0,4,4,b,3)
- box(win,snow,0,0,4,a,3,3)
- box(win,snow,0,-b/2,6,a+12,5,13)
- for(const j of [-1,1])for(let i=0;i<4;i++)box(win,sand,j*(a*.5-i*a*.032),-3,8+i%2*2,a*.045,b+21,6,3)
- if(room.blinds)for(let k=0;k<12;k++)box(win,snow,0,(k-5.5)*b/12,9,a,b/12-.3,3)
+ const spot=windowPlace(room,list),low=120,b=Math.max(60,height-low-22)
+ if(spot){
+ const a=spot.w,win=group(back,spot.x,low+b/2,2)
+ win.userData.hang='window'
+ box(win,snow,0,0,0,a+10,b+10,5)
+ const pane=box(win,'#ffffff',0,0,2,a,b,2)
+ if(textured){pane.material.map=view(room.night);pane.material.emissiveMap=pane.material.map;pane.material.emissive.set('#ffffff');pane.material.emissiveIntensity=room.night?.5:.62}
+ else pane.material.color.set(room.night?'#324b99':'#a5dcf1')
+ for(const x of [-.5,0,.5])box(win,snow,x*a,0,4,3.6,b,3)
+ box(win,snow,0,b*.14,4,a,2.6,3)
+ box(win,snow,0,-b/2-3,6,a+16,4,14,1)
+ cloth=new Set([sand])
+ const pole=box(win,wood,0,b/2+9,9,a+44,2.4,2.4,1)
+ for(const j of [-1,1])for(let i=0;i<5;i++)round(win,sand,j*(a*.5+13-i*5.2),4,8+i%2*1.8,6.6,b+8,5.2)
+ cloth=null
+ if(room.blinds)for(let k=0;k<14;k++)box(win,snow,0,(k-6.5)*b/14,8,a,b/14-.5,1.6)
  }
- for(const i of [0,1]){
- if(a&&Math.abs(W*(.19+i*.155)-win.position.x)<a/2+.09*W)continue
- const art=group(back,W*(.19+i*.155),height*.68,3)
- const u=Math.min(W*.13,height*.27)
- box(art,wood,0,0,0,u,u*1.25,4)
- box(art,snow,0,0,2,u*.91,u*1.16,2)
- box(art,i?accent:'#ea9065',0,u*.16,3,u*.46,u*.46,2,u*.22)
- box(art,i?deep:accent,0,-u*.22,4,u*.72,u*.25,2).rotation.z=i?.17:-.15
+ for(const [i,{wall:side,at}] of wallArt(room,list).entries()){
+ const art=group(side?left:back,side?2:at,Math.min(frame.y,height-frame.h/2-8),side?at:2)
+ if(side)art.rotation.y=Math.PI/2
+ art.userData.hang='picture'
+ const {w:u,h:v}=frame
+ box(art,wood,0,0,0,u,v,3.4,1);box(art,snow,0,0,1.6,u-5,v-5,1)
+ if(i%2){box(art,deep,0,-v*.17,2.4,u*.62,v*.2,.6);box(art,accent,-u*.1,v*.02,2.7,u*.36,v*.3,.6).rotation.z=.12;ball(art,'#e9a15f',u*.14,v*.22,2.4,u*.24,u*.24,1)}
+ else{ball(art,accent,0,v*.1,2.4,u*.52,u*.52,1);box(art,deep,0,-v*.2,2.6,u*.66,v*.07,.6);box(art,'#e08e62',u*.06,-v*.29,2.6,u*.5,v*.05,.6)}
  }
  doorModel(room,root,group,box)
  }
- if(room.rug){
- const rug=group(root,W*.53,0,D*.55)
- box(rug,sand,0,.38,0,W*.54,.65,D*.46)
- box(rug,deep,0,.74,0,W*.51,.12,D*.43)
- box(rug,sand,0,.82,0,W*.5,.12,D*.42)
- for(let j=-4;j<=4;j++){
- const stripe=box(rug,j%2?accent:deep,j*.047*W,.93,0,W*.011,.08,D*.32)
- stripe.rotation.y=.16
+ const mat=room.rug&&rugSpot(room,list)
+ if(mat){
+ const cx=mat.x+mat.w/2,cz=mat.z+mat.d/2,style=room.theme%3
+ if(textured){
+ box(root,sand,cx,.45,cz,mat.w,.7,mat.d)
+ const long=mat.w>=mat.d,top=sheet(root,rugMap(style,[accent,deep,sand],long?mat.w:mat.d,long?mat.d:mat.w),cx,.86,cz,long?mat.w:mat.d,long?mat.d:mat.w)
+ if(!long)top.rotation.z=Math.PI/2
+ }else{
+ box(root,sand,cx,.4,cz,mat.w,.7,mat.d);box(root,style===1?accent:deep,cx,.76,cz,mat.w-14,.12,mat.d-14);box(root,style===1?deep:sand,cx,.84,cz,mat.w-20,.12,mat.d-20)
+ for(let j=-3;j<=3;j++)box(root,j%2?accent:deep,cx+j*mat.w*.11,.93,cz,mat.w*.03,.08,mat.d-40)
  }
  }
- const moves=[]
+ const moves=[],shades=new Map()
  for(const item of room.items){
  const pos=list.find(t=>t.id===item.id)
  if(!pos)continue
@@ -239,16 +298,28 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  const c=item.color||accent
  // Parts in local fractional coordinates, scaled to the measured envelope.
  const piece=(color,x,y,z,s,t,u,r=0)=>box(g,color,x*w,y*h,z*d,s*w,t*h,u*d,r)
- const legs=(y,col=wood)=>{for(const i of [-1,1])for(const j of [-1,1])piece(col,i*.42,y/2,j*.42,.065,y,.075,1)}
+ const peg=(color,x,y,z,s,t,u,top)=>round(g,color,x*w,y*h,z*d,s*w,t*h,u*d,top)
+ const lump=(color,x,y,z,s,t,u)=>ball(g,color,x*w,y*h,z*d,s*w,t*h,u*d)
+ const thick=Math.min(7,Math.min(w,d)*.09)
+ const legs=(y,col=wood)=>{for(const i of [-1,1])for(const j of [-1,1])round(g,col,i*(w/2-thick*1.1),y*h/2,j*(d/2-thick*1.1),thick,y*h,thick,1.35)}
+ cloth=new Set(['sofa','bed','chair','pet','crib','bunk'].includes(item.kind)?[c,sand,snow]:[])
+ // A soft patch of shade under the piece, so it sits on the floor.
+ if(textured){
+ const dark=sheet(root,contact(),pos.x+pos.w/2,1.05,pos.z+pos.d/2,pos.w*1.12+16,pos.d*1.12+16,['plant','lamp'].includes(item.kind)?.22:.4)
+ dark.material.color.set('#fff');dark.renderOrder=1;shades.set(item.id,dark)
+ }
  switch(item.kind){
  case 'stairs':
  for(let i=0;i<12;i++)piece(wood,0,(i+1)/24,.5-(i+.5)/12,1,(i+1)/12,1/12);break
  case 'column':piece(wall,0,.5,0,1,1,1);break
- case 'fridge':piece('#bbc6ce',0,.5,0,1,1,1,4);piece(ink,0,.4,.5,1,.015,.012);piece(ink,-.35,.64,.51,.04,.26,.04);break
- case 'lamp':piece(ink,0,.025,0,.88,.05,.88,3);piece(wood,0,.43,0,.07,.82,.07)
- piece('#ffdf95',0,.89,0,1,.22,1,8).material.emissive.setHex(0x704017)
- const bulb=new T.PointLight('#ffdb96',6500,260);bulb.position.y=h*.74;if(!overview)g.add(bulb);break
- case 'pet':piece(c,0,.35,0,1,.7,1,9);piece(sand,0,.7,0,.8,.36,.76,7);break
+ case 'fridge':
+ piece('#c9d1d6',0,.5,-.02,1,1,.96,3);piece('#dfe5e8',0,.69,.485,.98,.6,.03,1);piece('#dfe5e8',0,.2,.485,.98,.37,.03,1)
+ for(const [y,t] of [[.56,.2],[.32,.12]])piece('#7f8a90',-.4,y,.49,.03,t,.02,1);break
+ case 'lamp':
+ peg(ink,0,.012,0,.72,.024,.72);peg(wood,0,.42,0,.07,.82,.07)
+ {const shade=round(g,'#ffe6b4',0,h*.885,0,w,h*.2,d,.72,true);shade.material.emissive.set('#ffb54d');shade.material.emissiveIntensity=room.night?1.1:.42}
+ const bulb=new T.PointLight('#ffdb96',room.night?16000:5200,300);bulb.position.y=h*.74;if(!overview)g.add(bulb);break
+ case 'pet':piece(c,0,.4,0,1,.8,1,10);piece(sand,0,.66,0,.72,.5,.66,9);break
  case 'crib':case 'bunk':
  for(const i of [-1,1])for(const j of [-1,1])piece(wood,i*.46,.5,j*.47,.08,1,.06)
  for(const y of item.kind==='crib'?[.39]:[.19,.78]){
@@ -259,11 +330,11 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  }
  break
  case 'toilet':
- piece(snow,0,.27,.1,.92,.54,.77,16);piece(snow,0,.54,-.35,1,.92,.29,4);piece('#bed7df',0,.55,.1,.68,.03,.53,11);break
+ lump(snow,0,.3,.1,.8,.56,.74);peg(snow,0,.5,.12,.9,.07,.74);peg('#d7e6ea',0,.535,.12,.62,.02,.5);piece(snow,0,.62,-.36,.96,.76,.27,5);piece('#b9c4c8',0,.995,-.36,.16,.01,.05);break
  case 'sink':
- piece(wood,0,.4,0,.95,.8,.94,2);piece(snow,0,.86,0,1,.2,1,5);piece('#bddce3',0,.97,0,.8,.045,.68,6);break
+ piece(wood,0,.4,-.02,.95,.8,.92,2);piece(deep,0,.6,.45,.3,.015,.02);piece(snow,0,.86,0,1,.13,1,4);peg('#dcebee',0,.925,.06,.62,.02,.56);piece('#a9b3b8',0,.965,-.36,.05,.07,.05,1);piece('#a9b3b8',0,.99,-.25,.04,.02,.24,1);break
  case 'shower':
- piece(snow,0,.03,0,1,.06,1);piece('#aaddde',0,.5,-.48,1,1,.04);piece('#aaddde',-.48,.5,0,.04,1,1);break
+ piece(snow,0,.03,0,1,.06,1,2);piece('#e4ecec',0,.5,-.485,1,1,.03);for(const [x,z,s,u] of [[.485,0,.02,.97],[0,.485,.97,.02]])box(g,'#bfe3e6',x*w,.52*h,z*d,s*w,.92*h,u*d,0,overview?1:.3);piece('#97a3a8',0,.62,-.45,.03,.6,.03);peg('#97a3a8',0,.92,-.3,.26,.012,.26);break
  case 'bed':{
  const style=item.style||0
  const frameColor=[wood,c,deep,wood][style]
@@ -272,10 +343,14 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  const bedding=(color,x,y,z,s,t,u,r)=>piece(color,x,y*base,z,s,t*base,u,r)
  legs(.18*base,frameColor)
  bedding(frameColor,0,.208,0,1,.16,1,3)
- bedding(snow,0,.36,.02,.96,.18,.93,6)
- bedding(c,0,.457,.17,.98,.10,.65,6)
- bedding(sand,0,.514,.29,.99,.045,.19,2)
- for(const j of w<115?[0]:[-1,1])bedding(snow,j*.235,.48,-.304,w<115?.72:.43,.115,.195,7).rotation.x=.14
+ bedding(snow,0,.35,.02,.96,.19,.93,8)
+ bedding(c,0,.415,.155,.99,.19,.665,9)
+ bedding(snow,0,.468,-.115,.985,.105,.12,5)
+ bedding(sand,0,.49,.33,.995,.07,.2,4)
+ for(const j of w<115?[0]:[-1,1]){
+ bedding(snow,j*.235,.505,-.33,w<115?.72:.42,.15,.17,9).rotation.x=.42
+ bedding(j>0?sand:c,j*.21,.55,-.235,w<115?.44:.27,.15,.09,7).rotation.x=.5
+ }
  if(style===1)for(let i=0;i<8;i++)piece(c,(i-3.5)*.124,.60,-.465,.124,.8,.07,6)
  else if(style===2){
  for(let i=0;i<12;i++)piece(deep,(i-5.5)*.084,.60,-.48,.045,.8,.04,1)
@@ -291,12 +366,14 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  }
  break}
  case 'gaming':case 'desk':case 'table':
- legs(.93,deep);piece(wood,0,.96,0,1,.08,1,2)
+ legs(.95,item.kind==='table'?wood:deep);box(g,wood,0,h-1.9,0,w,3.8,d,item.kind==='table'?3:1.6)
+ if(item.kind==='table'&&h>60)piece(wood,0,.87,0,.84,.07,.8,1)
+ if(item.kind==='table'&&!overview){peg(snow,0,1.03,0,.13,.05,.2,1.5);for(const [x,z] of [[-.02,0],[.02,.03],[0,-.04]])lump(['#d98a4a','#c9533b','#e2b04a'][Math.round((x+.02)*50)],x,1.07,z,.045,.07,.075)}
  if(item.kind==='gaming'){
  for(const i of [-1,1]){
- piece(ink,i*.22,1.14,-.25,.04,.28,.05)
- piece(ink,i*.22,1.39,-.25,.42,.42,.04,1)
- piece(room.led||'#ad80ff',i*.22,1.39,-.22,.39,.38,.02).material.emissive.setHex(0x321040)
+ piece(ink,i*.22,1.09,-.25,.04,.2,.05)
+ piece(ink,i*.22,1.28,-.25,.42,.38,.04,1)
+ piece(room.led||'#ad80ff',i*.22,1.28,-.22,.39,.34,.02).material.emissive.setHex(0x321040)
  }
  piece(ink,0,1.02,.19,.32,.04,.22)
  }
@@ -307,31 +384,54 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  piece(snow,0,1.015,.11,.33,.025,.21,1)
  }
  break
- case 'sofa':
- legs(.18);piece(c,0,.29,0,1,.4,1,7)
- for(const i of [-1,1]){
- piece(c,i*.218,.77,-.39,.43,.46,.22,8)
- piece(c,i*.444,.51,0,.112,.52,1,6)
- piece(sand,i*.32,.66,-.10,.18,.36,.17,5).rotation.z=-i*.19
+ case 'sofa':{
+ const seats=w>150?2:1,inner=.8/seats
+ for(const i of [-1,1])for(const j of [-1,1])round(g,wood,i*(w/2-9),h*.075,j*(d/2-9),4,h*.15,4,1.4)
+ piece(c,0,.25,0,1,.22,.98,4)
+ piece(c,0,.6,-.42,.86,.72,.16,8)
+ for(const i of [-1,1])piece(c,i*.45,.44,0,.1,.5,.99,7)
+ for(let k=0;k<seats;k++){
+ const x=(k-(seats-1)/2)*inner
+ piece(c,x,.42,.09,inner*.985,.17,.8,7)
+ piece(c,x,.7,-.27,inner*.95,.42,.17,9).rotation.x=-.16
  }
- break
+ for(const i of [-1,1])piece(i>0?sand:deep,i*.31,.64,-.1,.17,.36,.12,7).rotation.set(-.3,0,-i*.14)
+ break}
  case 'plant':
- piece(snow,0,.155,0,.62,.31,.62,6)
- for(let j=0;j<13;j++){
- const q=j*2.4,t=.48+j*.025
- const leaf=piece(j%2?'#3d8562':'#73a957',Math.sin(q)*.21,t,Math.cos(q)*.21,.17,.43,.15,5)
- leaf.rotation.z=-Math.sin(q)*.49;leaf.rotation.x=Math.cos(q)*.49
+ peg('#f1ebe2',0,.13,0,.56,.26,.56,1.28);peg('#5b4436',0,.255,0,.62,.02,.62)
+ for(let j=0;j<16;j++){
+ const q=j*2.4,lean=.32+(j%4)*.17,len=(.34+(j%5)*.07)*h
+ const leaf=ball(g,['#3d7d57','#5c9a63','#2f6a4b','#78ab62'][j%4],0,0,0,Math.max(5,w*.17),len,2.4)
+ leaf.rotation.set(0,-q+Math.PI/2,0);leaf.rotateX(lean)
+ const reach=Math.min(Math.sin(lean)*len*.5,w*.3)
+ leaf.position.set(Math.cos(q)*reach,h*.27+Math.cos(lean)*len*.5,Math.sin(q)*reach)
  }
  break
  case 'shelf':
- for(const i of [-1,1])piece(wood,.475*i,.5,0,.05,1,1)
+ for(const i of [-1,1])piece(wood,.48*i,.5,0,.04,1,1,1)
+ piece(wood,0,.5,-.47,.94,.98,.05)
  for(let i=0;i<5;i++){
- piece(wood,0,.02+i*.24,0,.95,.04,1)
- if(i<4)for(let j=0;j<6;j++)piece([c,sand,deep,snow][(i+j)%4],-.37+j*.113,.12+i*.24,0,.1,.16,.75)
+ piece(wood,0,.015+i*.2425,0,.95,.03,1,1)
+ if(i>3)continue
+ const y=.03+i*.2425
+ let x=-.44
+ for(let j=0;j<14&&x<(i%2?.1:.36);j++){
+ const t=.028+(j*7+i*5)%4*.009,tallness=.13+(j*5+i*3)%5*.014
+ piece([c,sand,deep,snow,'#c9744f','#5f7f8c'][(i*2+j)%6],x+t/2,y+tallness/2,.04,t*.93,tallness,.62)
+ x+=t
+ }
+ if(i%2){if(i===1)peg('#e9dfd0',.3,y+.07,.05,.2,.14,.42,.7);else{peg('#efe9df',.28,y+.035,.05,.16,.07,.36,1.2);lump('#5c9a63',.28,y+.12,.05,.24,.12,.5)}}
  }
  break
  case 'chair':case 'counter':case 'drawers':case 'nightstand':case 'wardrobe':
- mechanism(g,item,pos,box,wood,c,deep);break
+ mechanism(g,item,pos,box,wood,c,deep)
+ if(item.kind==='counter'){
+ // A sink in one unit, a hob in the next.
+ const n=room.items.filter(t=>t.kind==='counter').indexOf(item)%3
+ if(n===1){piece('#9fabb0',0,.998,.02,.62,.012,.62,1);piece('#74838a',0,1.004,.02,.52,.008,.5,1);piece('#9fabb0',0,1.09,-.34,.035,.19,.05,1);piece('#9fabb0',0,1.175,-.22,.03,.02,.26,1)}
+ if(n===2){piece(ink,0,1.003,0,.66,.012,.76,1);for(const i of [-1,1])for(const j of [-1,1])peg('#5a666e',i*.16,1.012,j*.19,.2,.008,.27)}
+ }
+ break
  default:piece(c,0,.5,0,1,1,1,4)
  }
  const dest=g.position.clone(),angle=pos.r*Math.PI/2,prev=old.get(item.id)
@@ -344,7 +444,21 @@ export function buildInterior(room,list,root,{old=new Map(),objects=[],hits=[],o
  const crosses=prev&&room.door&&overlaps(doorZone(room),{
  x:Math.min(src.x,dest.x)-halfX,z:Math.min(src.z,dest.z)-halfZ,
  w:Math.abs(src.x-dest.x)+2*halfX,d:Math.abs(src.z-dest.z)+2*halfZ})
- moves.push(t=>{if(crosses)t=1;g.position.lerpVectors(src,dest,t);g.rotation.y=from+delta*t})
+ const dark=shades.get(item.id)
+ moves.push(t=>{if(crosses)t=1;g.position.lerpVectors(src,dest,t);g.rotation.y=from+delta*t;if(dark)dark.position.set(g.position.x,1.05,g.position.z)})
+ cloth=null
  }
  return {back,left,moves}
+}
+
+export const wallHeight=room=>Math.min(room.size[2],Math.max(218,Math.max(room.size[0],room.size[1])*.52))
+// Even light from all around, so surfaces have highlights and soft shade.
+export function soften(renderer,scene,amount){
+ renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.97
+ try{
+ const pmrem=new T.PMREMGenerator(renderer),light=new RoomEnvironment()
+ scene.environment=pmrem.fromScene(light,.04).texture
+ scene.environmentIntensity=amount
+ light.dispose?.();pmrem.dispose()
+ }catch{}
 }

@@ -1,6 +1,7 @@
+import {detailed,footShade} from './detail.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
-import {buildInterior} from './studio.js'
+import {buildInterior,soften} from './studio.js'
 import {placed,walls} from './routes.js'
 
 // Each floor is a static model. Batch its boxes so a camera move costs one draw.
@@ -16,8 +17,9 @@ export function showLevel(host,home,enter,levels=null){
  controls.maxPolarAngle=1.12;controls.minPolarAngle=.02
  const key=new T.DirectionalLight('#fff0db',2.1)
  key.position.set(1,2,.65)
- scene.add(key,new T.HemisphereLight('#fffefa','#dbc9b2',1.82))
- const parts=[],tags=[],centers=[]
+ soften(renderer,scene,.4)
+ scene.add(key,new T.HemisphereLight('#fffefa','#dbc9b2',1.2))
+ const parts=[],tags=[],centers=[],shadeSpots=[]
  let minX=Infinity,minZ=Infinity,maxX=0,maxZ=0
  const rise=levels?Math.max(370,...levels.map(f=>Math.max(...f.rooms.map(r=>r.z+r.size[1]))*.91+245)):0
  const totalRise=levels?(levels.length-1)*rise:0
@@ -30,6 +32,7 @@ export function showLevel(host,home,enter,levels=null){
  minX=Math.min(minX,x);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x+w);maxZ=Math.max(maxZ,z+d)
  const group=new T.Group()
  group.position.set(x,0,z)
+ for(const b of placed(r))shadeSpots.push({x:x+b.x+b.w/2,y:base+1.3,z:z+b.z+b.d/2,w:b.w,d:b.d})
  const interior=buildInterior(r,placed(r),group,{overview:true})
  interior.moves.forEach(move=>move(1))
  group.updateMatrixWorld(true)
@@ -85,9 +88,11 @@ export function showLevel(host,home,enter,levels=null){
  tag.onclick=()=>fly(i)
  tags.push(tag);host.append(tag)
  })
- const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.88}),parts.length)
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),detailed(new T.MeshStandardMaterial({roughness:.8})),parts.length)
  parts.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
  scene.add(mesh)
+ const under=footShade(shadeSpots)
+ if(under)scene.add(under)
  const mid=new T.Vector3((minX+maxX)/2,40+totalRise/2,(minZ+maxZ)/2)
  const W=maxX-minX,D=maxZ-minZ
  let frame,disposed=false,flying=false,down
@@ -139,7 +144,7 @@ export function showLevel(host,home,enter,levels=null){
  flying=true;controls.enabled=false;host.classList.add('flying')
  const from=controls.target.clone(),to=centers[i].clone()
  const [w,d,h]=levels?[W,D,200]:home.rooms[i].size
- if(!levels)to.y=Math.min(h,Math.max(w,d)*.54)*.31
+ if(!levels)to.y=Math.min(h,Math.max(218,Math.max(w,d)*.52))*.5
  const startOffset=cam.position.clone().sub(from)
  const finishOffset=new T.Vector3(2750,3200,5100)
  const zoom=cam.zoom,endZoom=levels?Math.min(2,1+totalRise/(W+D)):Math.min((cam.right-cam.left)/(w*.9+d*.48),(cam.top-cam.bottom)/(.3*w+.55*d+to.y*2.5))*.87
@@ -168,7 +173,7 @@ export function showLevel(host,home,enter,levels=null){
  }
  return {reset,dispose(){
  disposed=true;cancelAnimationFrame(orbitFrame);cancelAnimationFrame(frame);observer.disconnect()
- controls.dispose();mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()
+ controls.dispose();under?.geometry.dispose();under?.material.dispose();mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()
  canvas.onpointerdown=canvas.onpointerup=canvas.onpointercancel=null
  host.replaceChildren();host.classList.remove('flying')
  }}

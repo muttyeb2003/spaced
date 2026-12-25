@@ -1,3 +1,4 @@
+import {palettes} from './palettes.js'
 import {unit,units,setUnit,areaText,dimensions} from './units.js'
 import {savedRow,shakeOption} from './interactions.js'
 import {kinds,templateRoom} from './templates.js'
@@ -13,7 +14,7 @@ const validSize=d=>Array.isArray(d)&&d.length===3&&d.every(v=>integer(v,1,1500))
 const color=c=>/^#[a-f0-9]{6}$/i.test(c)?c:''
 const name=n=>{if(typeof n!=='string'||!n.trim()||n.length>65)throw Error();return n.trim()}
 export function readDesign(r){
- if(!validSize(r.size)||!Array.isArray(r.items)||r.items.length>16||!integer(r.theme,0,3)||!integer(r.mode,0,2)||!integer(r.door,0,Math.min(...r.size.slice(0,2))))throw Error()
+ if(!validSize(r.size)||!Array.isArray(r.items)||r.items.length>16||!integer(r.theme,0,palettes.length-1)||!integer(r.mode,0,2)||!integer(r.door,0,Math.min(...r.size.slice(0,2))))throw Error()
  const q={name:name(r.name),size:r.size,theme:r.theme,mode:r.mode,door:r.door,items:[],wallColor:color(r.wallColor),led:color(r.led)}
  for(const k of ['right','hinge','open','rug','night','blinds','slats'])if(typeof r[k]==='boolean')q[k]=r[k]
  for(const [k,max] of Object.entries({offset:r.size[0]-r.door,doorHeight:1500,finish:3,pref:4,floor:3,win:85,center:100,budget:999999999}))if(integer(r[k],0,max))q[k]=r[k]

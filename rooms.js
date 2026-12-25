@@ -1,3 +1,4 @@
+import {modeNames} from './design.js'
 import {arReady} from './measure.js'
 import {lengthField,areaText,lengthText,dimensions,cmValue,imperial} from './units.js'
 import {checkmark,floatingTools} from './interactions.js'
@@ -140,7 +141,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  $('#nitems').textContent='Furniture ('+room.items.length+')'
  $('#rlist').innerHTML=room.items.map(t=>B('edit'+t.id,catalog[t.kind][4],'<span>'+esc(t.name)+'<small>'+dimensions(t.size)+'</small></span>'+(list.some(b=>b.id===t.id)?icon('pencil'):'<em class="warn">No space</em>'),'ritem',t.name)).join('')||'<p>Add a bed, table or chair to try a layout.</p>'
  const style=room.manual?null:bestLayout(room).style
- $('#variants').innerHTML=modes.map((name,i)=>B('layout'+i,['maximize-2','sun','bed-double'][i],name,!room.manual&&(style??room.mode)===i?'chosen':'')).join('')
+ $('#variants').innerHTML=modeNames(room).map((name,i)=>B('layout'+i,['maximize-2','sun',i===2&&!room.items.some(t=>t.kind==='bed')?'circle-dashed':'bed-double'][i],name,!room.manual&&(style??room.mode)===i?'chosen':'')).join('')
  const [w,d]=room.size,free=(w*d-list.reduce((s,b)=>s+b.w*b.d,0))/10000
  roll($('#roomArea'),areaText(w*d/10000).split(' ')[0])
  $('#roomArea').nextSibling.textContent=imperial()?' ft²':' m²'
@@ -553,7 +554,7 @@ function adjust(action){
  if(open&&mobile.matches)button.scrollIntoView({block:'start',behavior:reduce?'instant':'smooth'})
  }
  const tabs=()=>{
- inspector.forEach(b=>setInspector(b,!mobile.matches))
+ inspector.forEach(b=>setInspector(b,false))
  mobile.matches?$('#mapActions').after($('#studioTabs')):$('#workbench').before($('#studioTabs'))
  }
  floatingTools($('#room'),icon,icons)

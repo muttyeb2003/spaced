@@ -1,3 +1,5 @@
+import {palettes} from './palettes.js'
+import {soften} from './studio.js'
 import {furnitureMotion,pickPart,pose} from './furniture-motion.js'
 import {autoWalk} from './auto-walk.js'
 import {floorGuide} from './floor-guide.js'
@@ -29,10 +31,11 @@ export function walkRoom(root,room,list,notify,world=null){
  const clone=world?root:root.clone();clone.position.set(0,0,0);clone.children.forEach(c=>c.visible=true)
  if(!world)clone.traverse(o=>{if(o.userData.travel!=null)pose(o,0)})
  scene.background=new T.Color(room.night?'#344160':'#e3eae6')
- scene.add(clone,new T.HemisphereLight(room.night?0x929ce9:0xffffff,0xc1b7ac,room.night?1:1.95))
+ soften(renderer,scene,room.night?.2:.4)
+ scene.add(clone,new T.HemisphereLight(room.night?0x929ce9:0xffffff,0xcbb9a4,room.night?.8:1.35))
  const light=new T.DirectionalLight(room.night?0xffb472:0xffefdb,room.night?1.5:1.8)
  light.position.set(2,5,3);scene.add(light)
- const mat=new T.MeshStandardMaterial({color:room.night?0x838398:0xedece6})
+ const mat=new T.MeshStandardMaterial({color:world?0xedece6:room.wallColor||palettes[room.theme??0][2]})
  const walls=[]
  const end=door.x+door.w
  for(const [w,h,d,a,b,c] of world?[]:[[door.x,H,2,door.x/2,H/2,D+1],[W-end,H,2,(W+end)/2,H/2,D+1],[door.w,H-door.h,2,door.x+door.w/2,(H+door.h)/2,D+1],[2,H,D,W+1,H/2,D/2],[W,2,D,W/2,H+1,D/2]]){
@@ -40,7 +43,7 @@ export function walkRoom(root,room,list,notify,world=null){
  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
  m.position.set(a,b,c);scene.add(m);walls.push(m)
  }
- let yaw=Math.atan2(x-W/2,z-D/2),pitch=-.25,eye=155,frame,last=performance.now(),look
+ let yaw=Math.atan2(x-W/2,z-D/2),pitch=-.25,eye=155,height=world?.actor.y||0,frame,last=performance.now(),look
  const pilot=world&&autoWalk(world.actor)
  let autoButton
  function syncAuto(){
@@ -201,7 +204,8 @@ export function walkRoom(root,room,list,notify,world=null){
  document.addEventListener('visibilitychange',stop)
  window.addEventListener('blur',stop)
  function draw(now){
- let speed=Math.min(.05,(now-last)/1000)*110;last=now
+ const elapsed=(now-last)/1000
+ let speed=Math.min(.05,elapsed)*110;last=now
  const f=forward+Number(keys.has('w'))-Number(keys.has('s')),s=strafe+Number(keys.has('d'))-Number(keys.has('a'))
  speed/=Math.max(1,Math.hypot(f,s))
  const a=x+speed*(-Math.sin(yaw)*f+Math.cos(yaw)*s),b=z+speed*(-Math.cos(yaw)*f-Math.sin(yaw)*s)
@@ -236,7 +240,8 @@ export function walkRoom(root,room,list,notify,world=null){
  if(fits(a,z))x=a
  if(fits(x,b))z=b
  }
- cam.position.set(x,(world?.actor.y||0)+Math.min(eye,H*.9),z);cam.rotation.set(pitch+tilt,yaw,0,'YXZ')
+ height+=((world?.actor.y||0)-height)*(reduce.matches?1:1-Math.exp(-Math.min(.05,elapsed)*14))
+ cam.position.set(x,height+Math.min(eye,H*.9),z);cam.rotation.set(pitch+tilt,yaw,0,'YXZ')
  renderer.render(scene,cam);frame=requestAnimationFrame(draw)
  }
  draw(last)

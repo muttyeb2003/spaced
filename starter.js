@@ -49,11 +49,11 @@ function floor(upper){
  ['stairs',231,22,0,{size:[95,280,270]}],['plant',12,286],['shelf',9,56,1]
  ],upper?{}:{door:95,offset:94}),
  room(k+6,upper?'Landing':'Hall','Hall',0,420,1000,150,0,1,[
- ['plant',8,51],['plant',945,49]
+ ['plant',8,51],['plant',610,8]
  ]))
  // The central corridor serves every room. Close shared side walls for privacy.
  const doors={}
- for(const [a,b,width] of [[1,2,upper?0:210],[3,4,0],[4,5,0],[1,6,upper?105:200],[2,6,115],[5,6,125]]){
+ for(const [a,b,width] of [[1,2,upper?0:210],[3,4,0],[4,5,0],[1,6,upper?105:200],[2,6,115],[5,6,340]]){
  doors[(k+a)+'-'+(k+b)]={width,offset:50}
  }
  return {label:upper?'Upper floor':'Ground floor',rooms,doors,width:75,side:'either',start:upper?11:3}

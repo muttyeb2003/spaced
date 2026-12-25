@@ -138,7 +138,7 @@ test('walk through hall door, climb, cross landing into bedroom, and return down
  assert.ok(actor.move(x,z),[x,z].join(','))
  }
  }
- assert.equal(actor.move(700,570),false)
+ assert.equal(actor.move(30,570),false)
  go(830,890);go(938,890);go(938,730)
  assert.ok(actor.y>100&&actor.y<200)
  go(938,587);go(830,587);go(830,500);go(750,500);go(750,400)
@@ -218,12 +218,12 @@ import {bounds,placements,doorZone,overlaps} from './layout.js'
 test('all furnished templates leave space for the door panel and handles in every layout',()=>{
  for(let n=0;n<kinds.length;n++){
  const room=templateRoom(n,(kind,id)=>({kind,id,size:catalog[kind].slice(1,4)}))
- for(const mode of [0,1,2])for(const hinge of [true,false])for(const offset of [0,145,470-room.door]){
+ for(const mode of [0,1,2])for(const hinge of [true,false])for(const offset of [0,Math.round((room.size[0]-room.door)*.4),room.size[0]-room.door]){
  const r={...room,mode,hinge,offset,open:true}
  const placed=placements(r)
  assert.equal(placed.length,r.items.length,r.name)
  for(const b of placed){
- assert.ok(b.x+b.w<=offset-15||b.x>=offset+r.door+15||b.z+b.d<=410-r.door-15,r.name+' '+b.kind)
+ assert.ok(b.x+b.w<=offset-15||b.x>=offset+r.door+15||b.z+b.d<=r.size[1]-r.door-15,r.name+' '+b.kind)
  }
  }
  }
@@ -411,4 +411,76 @@ test('an A4 sheet turns photo points into centimetres, either way round',()=>{
  const cam=readSheet([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(see),2500,.2)
  assert.ok(Math.abs(span(cam,see([-75,40]),see([75,40]))-150)<.5)
  }
+})
+
+import {navigation as walkable} from './house-walk.js'
+test('nobody can get stuck on the stairs: every reachable spot leads back to both floors',()=>{
+ for(const floors of [starterHouse()]){
+ const nav=walkable(floors),actor=nav.player(0),S=6
+ const key=(s,x,z)=>s.i+(s.ramp?'r':'f')+x+','+z
+ const start=(()=>{for(let x=30;x<970;x+=S)for(let z=440;z<560;z+=S)if(nav.fits(0,x,z))return [x,z]})()
+ const nodes=new Map(),queue=[]
+ const add=(state,x,z)=>{const k=key(state,x,z);if(!nodes.has(k)){nodes.set(k,{state,x,z,from:[]});queue.push(k)}return k}
+ add(actor.save(),...start)
+ for(let n=0;n<queue.length;n++){
+ const {state,x,z}=nodes.get(queue[n])
+ for(const [dx,dz] of [[S,0],[-S,0],[0,S],[0,-S]]){
+ actor.load(state)
+ if(actor.move(x+dx,z+dz))nodes.get(add(actor.save(),x+dx,z+dz)).from.push(queue[n])
+ }
+ }
+ assert.ok([...nodes.values()].some(n=>n.state.i===1&&!n.state.ramp),'the upper floor is reachable')
+ // Walk the moves backwards from the start. Anything missed is a trap.
+ const back=new Set([queue[0]]),todo=[queue[0]]
+ while(todo.length)for(const k of nodes.get(todo.pop()).from)if(!back.has(k)){back.add(k);todo.push(k)}
+ const traps=queue.filter(k=>!back.has(k))
+ assert.deepEqual(traps.slice(0,5),[])
+ }
+})
+
+import {apart} from './design.js'
+import {palettes} from './palettes.js'
+const whole=(kind,id)=>({kind,id,name:catalog[kind][0],style:0,size:catalog[kind].slice(1,4)})
+// Chairs tuck in at their table, and kitchen units stand in one run.
+const together=(a,b)=>[a.kind,b.kind].every(k=>['counter','fridge','sink'].includes(k))||[a,b].some(t=>t.kind==='chair')&&[a,b].some(t=>['desk','gaming','table'].includes(t.kind))||a.kind==='chair'&&b.kind==='chair'
+const example={name:'Example',size:[430,370,270],theme:0,mode:0,door:85,right:false,items:['bed','desk','chair','nightstand','plant'].map(whole)}
+test('no furniture touches in any template, layout, style, door side or doorway',()=>{
+ let rooms=0
+ for(let n=-1;n<kinds.length;n++)for(const mode of [0,1,2])for(const right of [false,true])for(let theme=0;theme<palettes.length;theme++){
+ const room={...n<0?example:templateRoom(n,whole),mode,right,theme},list=placements(room)
+ rooms++
+ assert.equal(list.length,room.items.length,room.name)
+ for(const a of list)for(const b of list){
+ if(a.id>=b.id)continue
+ assert.ok(apart(a,b)>=(together(a,b)?1:7),room.name+' '+mode+': '+a.kind+' and '+b.kind+' are '+apart(a,b)+' cm apart')
+ }
+ }
+ assert.equal(rooms,(kinds.length+1)*60)
+})
+test('the drawn furniture, pictures, curtains and window never run into each other',()=>{
+ for(let n=-1;n<kinds.length;n++)for(const mode of [0,1,2])for(const right of [false,true]){
+ const room={...n<0?example:templateRoom(n,whole),mode,right},root=new Group(),objects=[]
+ const model=buildInterior(room,placements(room),root,{objects})
+ model.moves.forEach(fn=>fn(1));root.updateMatrixWorld(true)
+ const things=objects.map(o=>[o.userData.label||room.items.find(t=>t.id===o.userData.id).kind,new Box3().setFromObject(o,true)])
+ root.traverse(o=>{if(o.userData.hang)things.push([o.userData.hang,new Box3().setFromObject(o,true)])})
+ for(const [name,b] of things)b.expandByScalar(-.8)
+ for(let i=0;i<things.length;i++)for(let j=i+1;j<things.length;j++)assert.ok(!things[i][1].intersectsBox(things[j][1]),room.name+' '+mode+': '+things[i][0]+' runs into '+things[j][0])
+ root.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+ }
+})
+test('rooms people make up themselves stay legal, and touch only when there is no space',()=>{
+ let seed=41;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)]
+ let touching=0,made=0
+ for(let k=0;k<250;k++){
+ const kindsHere=Array.from({length:2+Math.floor(rnd()*6)},()=>pick(['bed','desk','chair','sofa','table','wardrobe','shelf','plant','lamp','nightstand','drawers','crib']))
+ const room={size:[280+Math.round(rnd()*300),280+Math.round(rnd()*260),270],theme:0,mode:k%3,door:85,right:rnd()>.5,items:kindsHere.map(whole)}
+ const list=placements(room)
+ for(const b of list)assert.ok(clear(room,b,list),'illegal '+b.kind)
+ if(list.length<room.items.length)continue
+ made++
+ if(list.some(a=>list.some(b=>a.id<b.id&&!together(a,b)&&apart(a,b)<5)))touching++
+ }
+ assert.ok(made>120,'made '+made)
+ assert.ok(touching/made<.12,touching+' of '+made+' touch')
 })

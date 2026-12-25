@@ -23,6 +23,12 @@ try{
  const door=p.locator('#passageDoor')
  const canvas=p.locator('.wholeWalk canvas')
  const state=async name=>p.waitForFunction(s=>document.querySelector('#passageDoor').dataset.state===s,name)
+ // The walk starts in the living room. Turn round and go out to the hall.
+ const about=async()=>{for(let i=0;i<2;i++){await p.mouse.move(60,300);await p.mouse.down();await p.mouse.move(322,300,{steps:6});await p.mouse.up()}}
+ assert.match(await title.innerText(),/Living room/)
+ await about();await state('closed');await door.tap();await state('open')
+ await drive('Hall');await p.keyboard.down('w');await p.waitForTimeout(500);await p.keyboard.up('w');await about()
+ await state('open');await door.tap()
  await state('closed')
  await canvas.tap()
  await state('moving')

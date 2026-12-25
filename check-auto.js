@@ -22,7 +22,7 @@ try{
  console.log('Arrived',name)
  }
  await auto.tap()
- await p.locator('.walkMap svg').tap({position:{x:36,y:30}})
+ await p.locator('.walkMap svg').tap({position:{x:88,y:26}})
  await p.waitForFunction(()=>document.querySelector('#passageDoor').dataset.state==='moving')
  const stick=await p.locator('#stick').boundingBox()
  await p.touchscreen.tap(stick.x+stick.width/2,stick.y+stick.height/2)
@@ -33,7 +33,7 @@ try{
  assert.equal(await p.getAttribute('#passageDoor','data-state'),'open')
  console.log('Takeover while door opens passed')
  await auto.tap()
- await arrive('Living room')
+ await arrive('Kitchen')
  await dest('1','Bedroom 2')
  await auto.tap()
  await p.waitForTimeout(800)

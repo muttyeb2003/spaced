@@ -2,7 +2,8 @@ import {lengthText,dimensions} from './units.js'
 import {doorPlan} from './doors.js'
 import {sunPatch} from './lifestyle.js'
 import {doorZone,workingZone} from './layout.js'
-import {palettes} from './studio.js'
+import {palettes} from './palettes.js'
+import {rugSpot,windowPlace} from './design.js'
 
 function symbol(kind,c){
  const rect=(x,y,w,h,color,r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}"/>`
@@ -22,6 +23,7 @@ function symbol(kind,c){
 }
 export function planSVG(room,list,selected,esc,miss=null){
  const [W,D]=room.size,u=Math.max(W,D)/440,e=doorZone(room),ink='#244344',c=palettes[room.theme][1]
+ const mat=room.rug&&rugSpot(room,list),glass=windowPlace(room,list)
  const text=(x,y,s,f=15*u)=>`<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle" dominant-baseline="central" font-weight="700" fill="${ink}">${s}</text>`
  const axis=(l)=>`<path d="M0 ${-16*u}h${l}M0 ${-22*u}v${12*u}M${l} ${-22*u}v${12*u}" stroke="#65817c" stroke-width="${1.3*u}"/><rect x="${l/2-43*u}" y="${-29*u}" width="${86*u}" height="${25*u}" rx="${8*u}" fill="#e7f0ed"/>${text(l/2,-16*u,lengthText(l))}`
  const zones=list.map(b=>{
@@ -54,8 +56,8 @@ export function planSVG(room,list,selected,esc,miss=null){
  <defs><pattern id="squares" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" stroke="#dce6e2" fill="none" stroke-width="${u}"/></pattern></defs>
  ${axis(W)}<g transform="translate(0 ${D}) rotate(-90)">${axis(D)}</g>
  <rect width="${W}" height="${D}" fill="#fffef9" stroke="${ink}" stroke-width="${9*u}"/><rect width="${W}" height="${D}" fill="url(#squares)"/>
- ${room.win===0?'':`<path d="M${W*((room.center??74)-(room.win??33)/2)/100} 0h${W*(room.win??33)/100}" stroke="${room.blinds?'#9c8979':'#72cbe8'}" stroke-width="${8*u}"/>`}
- ${room.rug?`<rect x="${W*.26}" y="${D*.32}" width="${W*.54}" height="${D*.46}" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
+ ${!glass?'':`<path d="M${glass.x-glass.w/2} 0h${glass.w}" stroke="${room.blinds?'#9c8979':'#72cbe8'}" stroke-width="${8*u}"/>`}
+ ${mat?`<rect x="${mat.x}" y="${mat.z}" width="${mat.w}" height="${mat.d}" rx="3" fill="#f9e7c6" stroke="#d6b27f" stroke-dasharray="6 4"/>`:''}
  ${room.door?`<rect data-clearance="" x="${e.x}" y="${e.z}" width="${e.w}" height="${e.d}" fill="#e99a3c" fill-opacity=".17" stroke="#bc6929" stroke-width="${1.3*u}" stroke-dasharray="5 4" pointer-events="none"/>`:''}
  ${doorPlan(room,u)}
  ${sunPatch(room)}${zones}${shapes}${trouble}</svg>`

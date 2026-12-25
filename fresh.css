@@ -320,3 +320,18 @@ html #room #workbench:has([data-room=arView][hidden]){grid-template-columns:repe
 dialog [data-a=close]{min-width:44px;min-height:44px;display:grid;place-items:center;padding:0}
 @media(max-width:360px){#sceneTools button,[data-a=orbit]{min-width:36px}}
 #visual{overflow:clip!important}
+.photoIntro{align-content:safe center}
+.photoIntro .any{margin:-4px 0 0;font-size:16px;font-weight:560}
+.photoIntro ol.photoSteps{list-style:none;padding:0;margin:4px 0 6px;gap:12px}
+.photoSteps li{display:grid;grid-template-columns:52px 1fr;gap:13px;align-items:center}
+.photoSteps svg{width:52px;height:52px;padding:3px!important;border-radius:14px;background:var(--jade)}
+.photoSteps b{display:block;font-size:17px;font-weight:780;line-height:1.25}
+.photoSteps span{font-size:15.5px;line-height:1.35}
+.photoSteps svg *{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.photoSteps svg .big,.photoSteps svg .phone{fill:var(--card)}
+.photoSteps svg .paper{fill:#fff;stroke:var(--accent)}
+.photoSteps svg .aim{stroke-dasharray:3 4}.photoSteps svg .tape{stroke:var(--accent);stroke-width:3}
+.photoIntro .take,.photoIntro .pick{position:sticky!important}
+.photoIntro .take{bottom:0;z-index:2}
+#themes{flex-wrap:wrap}
+html #room #themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}

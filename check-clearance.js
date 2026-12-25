@@ -14,7 +14,7 @@ try{
  assert.match(await p.innerText('#mapSelection'),/Chair pull-out 65 cm/)
  await p.screenshot({path:'../chair-zone.png'})
  await tap('ideas');await p.tap('[data-pro=idea4]');await tap('floor')
- await p.tap('[data-move="2"]')
+ await p.tap('[data-move="3"]')
  assert.match(await p.innerText('#mapSelection'),/Door swing 90 cm/)
  await p.screenshot({path:'../wardrobe-zone.png'})
  await tap('ideas');await p.tap('[data-pro=idea0]');await tap('floor')

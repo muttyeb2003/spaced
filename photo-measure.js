@@ -13,9 +13,15 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  tool.className='photoTool';tool.setAttribute('aria-label','Measure with a photo')
  tool.innerHTML=`<header><button type="button" data-p="back" hidden>Back</button><strong>Measure with a photo</strong><button type="button" data-p="close" aria-label="Close">&times;</button></header>
  <section class="photoIntro">
- <svg viewBox="0 0 320 190" aria-hidden="true" class="photoArt"><path class="ground" d="M10 172H310"/><path class="big" d="M92 24H228V172H92ZM160 24V172M150 96V112M170 96V112"/><rect class="paper" x="112" y="62" width="25" height="35"/><g class="tape"><path pathLength="1" d="M92 142H228"/><path d="M92 135V149M228 135V149"/></g><g class="corners"><circle cx="112" cy="62" r="4.500"/><circle cx="137" cy="62" r="4.500"/><circle cx="137" cy="97" r="4.500"/><circle cx="112" cy="97" r="4.500"/></g></svg>
- <h2>Put an A4 sheet on it and take one photo</h2>
- <ol><li>Stick the sheet flat on the side you want to measure. For a boot or a room, lay it on the floor.</li><li>Stand back until the sheet and both ends are in the picture.</li><li>We find the sheet. You drag the tape.</li></ol>
+ <h2>Measure with one photo and an A4 sheet</h2>
+ <p class="any">Works on any phone. You don’t need AR.</p>
+ <ol class="photoSteps">
+ <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="big" x="6" y="8" width="36" height="32" rx="2"/><rect class="paper" x="18" y="16" width="11" height="15.500"/></svg><span><b>Stick the A4 sheet on it</b>Keep it flat, near the middle. For a car boot or a room, lay it on the floor.</span></li>
+ <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="big" x="8" y="5" width="32" height="13" rx="2"/><path class="aim" d="M24 21V32"/><rect class="phone" x="19" y="33" width="10" height="13" rx="2"/></svg><span><b>Stand straight in front</b>Use the normal 1× camera, not 0.6×.</span></li>
+ <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="aim" d="M5 14V6H13M35 6H43V14M43 34V42H35M13 42H5V34"/><rect class="big" x="11" y="14" width="26" height="20" rx="2"/><rect class="paper" x="20" y="19" width="6.500" height="9.200"/></svg><span><b>Get all of it in the picture</b>Both ends and the whole sheet. Dark furniture works best.</span></li>
+ <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="big" x="6" y="9" width="36" height="20" rx="2"/><path class="tape" d="M6 38H42M6 33V43M42 33V43"/></svg><span><b>Drag the tape to both ends</b>We find the sheet and work out the size.</span></li>
+ <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="phone" x="5" y="12" width="20" height="24" rx="3"/><rect class="phone" x="14" y="12" width="20" height="24" rx="3"/><rect class="phone front" x="23" y="12" width="20" height="24" rx="3"/></svg><span><b>Buying something? Do it three times</b>Use the average, and check a tight fit with a tape.</span></li>
+ </ol>
  <label class="take">Take a photo<input type="file" accept="image/*" capture="environment"></label>
  <label class="pick">Choose a photo<input type="file" accept="image/*"></label>
  <button type="button" data-p="sample">Try it on our sample picture</button>

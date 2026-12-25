@@ -1,3 +1,4 @@
+import {design,loosen} from './design.js'
 export const catalog={
  gaming:['Gaming desk',155,72,78,'monitor'],crib:['Cot',74,140,94,'bed-double'],pet:['Pet bed',72,54,21,'leaf'],lamp:['Floor lamp',38,38,165,'lamp'],counter:['Kitchen unit',90,61,90,'box'],fridge:['Fridge',75,72,182,'box'],column:['Column',40,40,265,'box'],stairs:['Stairs',95,280,240,'layers'],bunk:['Bunk bed',100,200,178,'bed-double'],
  toilet:['Toilet',42,70,78,'box'],sink:['Sink',62,48,85,'box'],shower:['Shower',90,90,200,'box'],
@@ -245,7 +246,10 @@ export function widestFit(room,item){
 // furniture. An item with no legal position remains in the unplaced list.
 export function placements(room){
  const list=room.manual
- if(!list)return bestLayout(room).list
+ if(!list){
+ const best=bestLayout(room)
+ return best.list.length===room.items.length&&design(room)||loosen(room,best.list)
+ }
  const zone=doorZone(room)
  const affected=list.filter(b=>!clear(room,b,list))
  if(!affected.length)return list
@@ -277,7 +281,7 @@ export function access(room,list){
  const edge=b.kind==='bed'?.56:1
  const w=r%2?50:b.w*edge,d=r%2?b.d*edge:50
  const a={x:cx-w/2,z:cz-d/2,w,d}
- return a.x<0||a.z<0||a.x+w>room.size[0]||a.z+d>room.size[1]||list.some(t=>t.id!==b.id&&!(b.kind==='desk'&&t.kind==='chair')&&overlaps(a,t))
+ return a.x<0||a.z<0||a.x+w>room.size[0]||a.z+d>room.size[1]||list.some(t=>t.id!==b.id&&!(b.kind==='desk'&&t.kind==='chair')&&!(b.kind==='sofa'&&t.kind==='table')&&overlaps(a,t))
  })
  })
 }
