@@ -5,8 +5,12 @@ import sampleURL from './art/sample-wardrobe.jpg'
 // Works on any phone with a camera, because it only needs one ordinary photo.
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 const names=['Width','Depth','Height']
-// Said under the tabs, so nobody has to guess which way each one goes.
-const helps=['Left edge to right edge.','Front edge to back edge.','Floor to top. Took the photo from above? Skip this and type it in.']
+// What each size means, where to look when this photo can't show it, and how to
+// take one that does. A desk from above has no height in it.
+const guide=[
+ ['Left edge to right edge.','Add a photo of the front.','Stand in front, so both side edges show.'],
+ ['Front edge to back edge.','Add a photo from the side or from above.','Stand at the side, or hold the phone above it, so the front and back edges show.'],
+ ['Floor to top.','Add a photo of the front.','Stand in front, so the floor and the top both show.']]
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 
 // axes: which of width, depth and height to offer. done([w,d,h]) gets centimetres or null.
@@ -16,7 +20,7 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  tool.innerHTML=`<header><button type="button" data-p="back" hidden>Back</button><strong>Measure with a photo</strong><button type="button" data-p="close" aria-label="Close">&times;</button></header>
  <section class="photoIntro">
  <h2>Measure with one photo and an A4 sheet</h2>
- <p class="any">Works on any phone. You don’t need AR.</p>
+ <p class="any">Works on any phone. You can add a photo for each side.</p>
  <ol class="photoSteps">
  <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="big" x="6" y="8" width="36" height="32" rx="2"/><rect class="paper" x="18" y="16" width="11" height="15.500"/></svg><span><b>Stick the A4 sheet on it</b>Keep it flat, near the middle. For a car boot or a room, lay it on the floor.</span></li>
  <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="big" x="8" y="5" width="32" height="13" rx="2"/><path class="aim" d="M24 21V32"/><rect class="phone" x="19" y="33" width="10" height="13" rx="2"/></svg><span><b>Stand straight in front</b>Use the normal 1× camera, not 0.6×.</span></li>
@@ -28,6 +32,13 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  <label class="pick">Choose a photo<input type="file" accept="image/*"></label>
  <button type="button" data-p="sample">Try it on our sample picture</button>
  <p class="keep">Your photo stays on this device.</p>
+ </section>
+ <section class="photoIntro photoMore" hidden>
+ <h2></h2><p class="any"></p>
+ <ol class="photoSteps"><li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="big" x="6" y="8" width="36" height="32" rx="2"/><rect class="paper" x="18" y="16" width="11" height="15.500"/></svg><span><b>Move the A4 sheet too</b>It has to be flat on the side you’re photographing.</span></li></ol>
+ <label class="take">Take the photo<input type="file" accept="image/*" capture="environment"></label>
+ <label class="pick">Choose a photo<input type="file" accept="image/*"></label>
+ <p class="keep">The sizes you already have are kept.</p>
  </section>
  <section class="photoWork" hidden><div class="photoFrame"><canvas></canvas><svg aria-hidden="true"></svg><div class="pins"></div></div><canvas class="loupe" width="264" height="264" hidden></canvas></section>
  <footer hidden><div class="axisTabs" role="group" aria-label="What to measure"></div><p class="axisHelp"></p><div class="reading" aria-live="polite"><strong></strong><span></span></div><div class="photoButtons"></div></footer>`
@@ -46,11 +57,17 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  function show(next){
  stage=next
  $('.photoIntro').hidden=next!=='intro'
- $('.photoWork').hidden=$('footer').hidden=next==='intro'
+ const ask=next==='intro'||next==='more'
+ $('.photoMore').hidden=next!=='more'
+ $('.photoWork').hidden=$('footer').hidden=ask
+ if(next==='more'){
+ $('.photoMore h2').textContent='Add a photo for the '+names[axis].toLowerCase()
+ $('.photoMore .any').textContent=guide[axis][2]
+ }
  back.hidden=next==='intro'
  tabs.hidden=next!=='line'
  tool.dataset.stage=next
- if(next!=='intro')layout()
+ if(!ask)layout()
  render()
  }
  function layout(){
@@ -62,7 +79,7 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  const fitter=new ResizeObserver(()=>{layout();draw()})
  fitter.observe($('.photoWork'))
 
- async function open(source,file){
+ async function open(source,file,adding=false){
  const turn=++token
  try{
  title.textContent='Looking for the sheet'
@@ -72,12 +89,13 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  await img.decode()
  if(turn!==token||!tool.isConnected)return
  const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight))
+ if(Math.min(img.naturalWidth,img.naturalHeight)<200)throw Error('small')
  W=canvas.width=Math.round(img.naturalWidth*k);H=canvas.height=Math.round(img.naturalHeight*k)
- if(Math.min(W,H)<200)throw Error('small')
  photo=canvas.getContext('2d',{willReadFrequently:true})
  photo.drawImage(img,0,0,W,H)
  focal=focalPixels(mm||26,W,H);spread=mm?.08:.2
- kept=[null,null,null];skipped.clear();lines={};axis=axes[0];sheet=snapped=null
+ if(!adding){kept=[null,null,null];skipped.clear();axis=axes[0]}
+ lines={};sheet=snapped=null
  show('find')
  if(!calm.matches)frame.classList.add('looking')
  // Let the picture appear before the heavy part.
@@ -96,8 +114,8 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  }catch{
  if(turn!==token)return
  frame.classList.remove('looking')
- show('intro')
- const p=$('.keep');p.textContent='That picture would not open. Try a JPG or PNG photo.';p.classList.add('bad')
+ show(adding?'more':'intro')
+ const p=$(adding?'.photoMore .keep':'.keep');p.textContent='That picture would not open. Try a JPG or PNG photo.';p.classList.add('bad')
  }finally{if(file)URL.revokeObjectURL(source)}
  }
  // Picked the wrong thing? Tapping the sheet moves the pins there.
@@ -126,7 +144,7 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  }
 
  function render(){
- if(stage==='intro')return
+ if(stage==='intro'||stage==='more')return
  pins.replaceChildren()
  if(stage==='find'){title.textContent='Looking for the sheet';note.textContent='';buttons.replaceChildren();draw();return}
  const list=stage==='sheet'?sheet:tapeEnds(axis)
@@ -152,12 +170,13 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  b.onclick=()=>{axis=a;skipped.delete(a);render()}
  return b
  }))
- $('.axisHelp').hidden=stage!=='line';$('.axisHelp').textContent=helps[axis]
+ $('.axisHelp').hidden=stage!=='line';$('.axisHelp').textContent=guide[axis][0]+(kept.some(Boolean)&&!kept[axis]?' Can’t see it here? '+guide[axis][1]:'')
  buttons.replaceChildren()
  if(stage==='sheet'){
  button('Next',()=>show('line'),true)
  }else{
  button('Use as '+names[axis].toLowerCase(),keep,true)
+ if(axes.length>1&&kept.some(Boolean))button('Add a photo',()=>show('more'))
  if(axes.length>1)button(kept[axis]?'Done':'Skip '+names[axis].toLowerCase(),()=>{if(kept[axis])return finish();skipped.add(axis);onward()})
  }
  draw();changed()
@@ -177,7 +196,7 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  buttons.querySelector('.main').disabled=!r
  }
  function draw(){
- if(!W||stage==='intro')return
+ if(!W||stage==='intro'||stage==='more')return
  over.setAttribute('viewBox','0 0 '+W+' '+H)
  const px=W/Math.max(1,frame.clientWidth)
  let art=''
@@ -262,14 +281,14 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
 
  for(const input of tool.querySelectorAll('input[type=file]'))input.onchange=()=>{
  const file=input.files[0]
- if(file)open(URL.createObjectURL(file),file)
+ if(file)open(URL.createObjectURL(file),file,stage==='more')
  input.value=''
  }
  tool.onclick=e=>{
  const act=e.target.closest('[data-p]')?.dataset.p
  if(act==='close')tool.close()
  if(act==='sample')open(sampleURL)
- if(act==='back')show(stage==='line'?'sheet':'intro')
+ if(act==='back')show(stage==='more'?'line':stage==='line'?'sheet':kept.some(Boolean)?'more':'intro')
  }
  tool.onclose=()=>{token++;fitter.disconnect();tool.remove()}
  if(what)$('h2').textContent='Put an A4 sheet on '+what+' and take one photo'

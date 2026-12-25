@@ -383,3 +383,7 @@ body:has(.pieceMotion:not([hidden])) #rhint{visibility:hidden}
 .axisHelp[hidden]{display:none!important}
 #mapTools button span{margin-left:6px}
 @media(max-width:700px){#mapTools button span{display:none}}
+
+.photoIntro[hidden]{display:none!important}
+.photoButtons{flex-wrap:wrap}
+.photoTool[data-stage=line] .photoButtons .main{flex:1 0 100%}
