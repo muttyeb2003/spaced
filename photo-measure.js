@@ -195,6 +195,9 @@ export function photoMeasure({axes=[0,1,2],inside=false,what='',done}){
  }
  function grab(e,pin,list,i){
  if(!e.isPrimary)return
+ // A small sheet puts the pins on top of each other, so take the nearest one.
+ const near=[...pins.children].map((el,j)=>{const r=el.getBoundingClientRect();return [Math.hypot(r.x+r.width/2-e.clientX,r.y+r.height/2-e.clientY),el,j]}).sort((a,b)=>a[0]-b[0])[0]
+ pin=near[1];i=near[2];list=stage==='sheet'?sheet:tapeEnds(axis)
  e.preventDefault();pin.focus({preventScroll:true});pin.setPointerCapture(e.pointerId);pin.classList.add('held')
  let last=[e.clientX,e.clientY],when=e.timeStamp
  const px=W/frame.clientWidth

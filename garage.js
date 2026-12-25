@@ -11,7 +11,7 @@ export function garage({modal,dialog,esc,icon,icons,dims,notify,choose,other}){
  function pick(query=''){
  modal('Which car?',`<div class="carSearch">${icon('search')}<input id="carQuery" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Honda Civic, Swift, Alto" aria-label="Car brand and model"></div>
  <p id="carNote" role="status"></p><div id="carList"></div>
- <div class="elsewhere"><button type="button" data-car="mine">Add my car</button><button type="button" data-car="other">It’s not a car</button></div><p class="credit">Sizes measured by <a href="https://ridc.org.uk/" target="_blank" rel="noopener">RiDC</a>. Litres from PakWheels.</p>`)
+ <div class="elsewhere"><button type="button" data-car="mine">Add my car</button><button type="button" data-car="other">It’s not a car</button></div><p class="credit">Sizes measured by <a href="https://ridc.org.uk/" target="_blank" rel="noopener">RiDC</a> and <a href="https://www.km77.com/" target="_blank" rel="noopener">km77</a>. Litres from PakWheels.</p>`)
  const input=dialog.querySelector('#carQuery'),list=dialog.querySelector('#carList'),note=dialog.querySelector('#carNote')
  let shown=[]
  const search=()=>{

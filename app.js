@@ -71,7 +71,7 @@ function ask(space,ms){
  return {sure:a.sure,ms:a.ms,list:a.list.map(b=>({...plan.items.find(t=>t.id===b.id),d:b.d,p:b.p}))}
 }
 const boot=()=>anyCar(plan.car)
-const shape=()=>{const c=boot();if(!c)return null;const b=bootOf(c);return b.fold?{d:b.d,fold:b.fold}:null}
+const shape=()=>{const c=boot();if(!c)return null;const b=bootOf(c);return {d:b.d,fold:b.fold||b.d+60}}
 // Put the chosen car's boot into the plan.
 function fitBoot(){
  const c=boot()
@@ -157,8 +157,10 @@ function settle(answer,reset,deep,hold=false){
  $('#container').innerHTML=`<b>${icon(['car-front','luggage','package','box','car-front'][plan.type])}</b><div><strong>${esc(plan.vehicle||types[plan.type])}</strong>${c&&c.from?carYears(c)+'<br>':''}<span class="bootSize">${c?.litres?c.litres+' L, ':''}${dimensions(plan.space)}</span></div><em>Change</em>`
  $('#seats').hidden=!b?.fold
  $('#seats').querySelectorAll('button').forEach((q,i)=>q.setAttribute('aria-pressed',String((plan.seats==='down')===!!i)))
- $('#heightNote').hidden=!b?.guessed
- $('#heightNote').innerHTML=b?.guessed?'The '+cm(b.h)+' height is our guess. <u>Set yours</u>':''
+ $('#heightNote').hidden=!c
+ $('#heightNote').dataset.a=b?.guessed?'height':'bootSizes'
+ $('#heightNote').classList.toggle('quiet',!b?.guessed)
+ $('#heightNote').innerHTML=b?.guessed?'The '+cm(b.h)+' height is our guess. <u>Set yours</u>':(c?.noFold&&!b.fold?'The back seats don’t fold. ':'')+'<u>Change the size</u>'
  $('#count').textContent=all
  $('#sampleNote').hidden=!sameLoad()
  $('#list').innerHTML=plan.items.map(t=>`<button data-a="item${t.id}" class="entry${!hold&&left.includes(t)?' out':''}">${t.kind==='case'?thumb(t):'<b style="background:'+t.color+'1c;color:'+t.color+'">'+icon(t.kind==='bag'?'luggage':'package')+'</b>'}<div><strong>${esc(t.name)}</strong>${t.owner?esc(t.owner)+', ':''}${dimensions(t.d)}</div>${!hold&&left.includes(t)?'<em>Out</em>':icon('pencil')}</button>`).join('')||'<p>No bags yet.</p>'

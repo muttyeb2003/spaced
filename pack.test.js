@@ -390,7 +390,7 @@ test('car search copes with how people type',()=>{
  assert.equal(first('wagonr'),'Suzuki Wagon R2014')
  assert.equal(findCars('honda accord').exact,false)
  assert.equal(findCars('xyz').list.length,0)
- assert.equal(bootOf(findCars('civic 2020').list[0]).guessed,true)
+ assert.deepEqual([bootOf(findCars('civic 2020').list[0]).h,bootOf(findCars('civic 2020').list[0]).fold,bootOf(findCars('swift').list[0]).h,bootOf(findCars('celerio').list[0]).guessed],[55,null,54,true])
  assert.ok(!throughOpening([90,60,60],findCars('civic 2020').list[0]))
 })
 test('a room says no with a reason and a size that works',()=>{

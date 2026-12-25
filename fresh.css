@@ -313,3 +313,10 @@ html :is(#roomNav,#packingNav) nav button.houseBack,.dusk :is(#roomNav,#packingN
 html dialog .bagPick button{justify-content:start}
 html #packing .packBar button.primary{height:auto;align-self:stretch}
 @media(max-width:400px){:is(#roomNav,#packingNav) nav .logo b{width:22px;height:24px}:is(#roomNav,#packingNav) nav .logo{font-size:18px!important;gap:5px}}
+#heightNote.quiet{background:none;padding:9px 2px 0;font-weight:560}
+html #room #workbench button[hidden]{display:none!important}
+html #room #workbench:has([data-room=arView][hidden]){grid-template-columns:repeat(4,1fr)!important}
+
+dialog [data-a=close]{min-width:44px;min-height:44px;display:grid;place-items:center;padding:0}
+@media(max-width:360px){#sceneTools button,[data-a=orbit]{min-width:36px}}
+#visual{overflow:clip!important}

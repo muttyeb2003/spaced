@@ -45,7 +45,7 @@ try{
  await p.screenshot({path:out+'/walk.png'})
  await p.click('#stand');await p.click('#endWalk')
  await room('pack');await p.click('#container');await p.fill('#carQuery','swift');await p.click('.carRow')
- await p.click('#heightNote');await p.fill('[name=height]','42');await p.click('dialog .primary')
+ await p.click('#heightNote');await p.locator('[name=d]').nth(2).fill('42');await p.click('dialog .primary')
  assert.match(await p.innerText('#container'),/100 × 67 × 42/)
  assert.match(await p.innerText('#container'),/Swift/)
  await room('home');await room('housePlan')

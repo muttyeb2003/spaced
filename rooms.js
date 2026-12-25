@@ -1,3 +1,4 @@
+import {arReady} from './measure.js'
 import {lengthField,areaText,lengthText,dimensions,cmValue,imperial} from './units.js'
 import {checkmark,floatingTools} from './interactions.js'
 import {mark,roll,celebrate} from './motion.js'
@@ -129,6 +130,7 @@ export function rooms({$,icons,icon,modal,dialog,nameField,dims,esc,notify,stop,
  R('housePlan').innerHTML=icon('house')+(home.isEditing()?'Back':'House')
  R('walk').disabled=!engine
  R('arView').disabled=!engine
+ arReady().then(ok=>{R('arView').hidden=!ok})
  R('back').disabled=!history.length
  $('#meters').innerHTML=icon('house')+dimensions(room.size)
  $('#paletteName').textContent=palettes[room.theme][0]

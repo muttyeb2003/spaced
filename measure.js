@@ -11,7 +11,7 @@ export function scanSize(points){
  return result.every(n=>n>=1&&n<=1500)?result:null
 }
 // Many browsers have the AR objects but no AR, so ask before offering it.
-const arReady=async()=>{
+export const arReady=async()=>{
  try{
  if(!window.isSecureContext||location.protocol==='file:'||!navigator.xr)return false
  return !navigator.xr.isSessionSupported||await navigator.xr.isSessionSupported('immersive-ar')

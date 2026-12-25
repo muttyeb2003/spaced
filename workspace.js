@@ -75,7 +75,7 @@ export function workspace({modal,dialog,esc,notify,icons,B,item,load,get,change,
  const transition=document.startViewTransition(theme)
  transition.ready.then(()=>document.documentElement.animate({
  clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+Math.hypot(innerWidth,innerHeight)+'px at '+x+'px '+y+'px)']
- },{duration:400,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})
+ },{duration:220,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})
  }
  const rail=dialog.querySelector('.modeRail'),thumb=rail.firstElementChild
  let drag=null
