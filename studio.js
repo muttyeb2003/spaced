@@ -39,7 +39,7 @@ export function studio(el,select){
  if(!w||!h||!span)return
  renderer.setSize(w,h)
  // Leave room for the buttons along the top and the line at the bottom.
- const bar=Math.min(62,h*.14),foot=Math.min(30,h*.07)
+ const bar=Math.min(16,h*.03),foot=Math.min(36,h*.075)
  const unit=Math.max(span[0]/w,span[1]/(h-bar-foot)),drop=Math.max(0,bar-(h-span[1]/unit)/2)*unit
  Object.assign(cam,{left:-w*unit/2,right:w*unit/2,top:h*unit/2+drop,bottom:-h*unit/2+drop})
  cam.updateProjectionMatrix();draw()

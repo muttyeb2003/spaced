@@ -22,7 +22,7 @@ with sync_playwright() as p:
         if n%12==0:
             if b:b.close()
             b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox','--disable-background-networking'])
-        n+=1;dev=D[s%len(D)];R=random.Random(1000+s);place=['','#packing','#rooms','car','room','house','','#packing','car','room'][s//len(D)%10]
+        n+=1;dev=D[s%len(D)];R=random.Random(1000+s);place=['template','#packing','#rooms','car','room','house','template','#packing','car','room'][s//len(D)%10]
         c=b.new_context(viewport={'width':dev[1],'height':dev[2]},is_mobile=bool(dev[3]),has_touch=bool(dev[3]),reduced_motion='reduce' if s%3==0 else 'no-preference',color_scheme='dark' if s%2 else 'light')
         c.add_init_script("for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'])WebGL2RenderingContext.prototype[n]=()=>{}")
         g=c.new_page();g.set_default_timeout(3500);log=[]
@@ -32,6 +32,8 @@ with sync_playwright() as p:
             g.goto(U+(place if place.startswith('#') else ''));g.wait_for_timeout(250)
             if place=='car':
                 g.click('[data-go=car]');g.fill('#carQuery',R.choice(['civic','swift','sportage','vezel','tucson','rav4','fit']));g.click('.carRow')
+            if place=='template':
+                g.goto(U+'#3d');g.reload();g.wait_for_timeout(500);g.evaluate("()=>document.querySelector('#studioTabs [data-room=ideas]').click()");g.wait_for_timeout(200);g.evaluate("n=>document.querySelector('[data-pro=idea'+n+']').click()",R.randint(0,11));g.wait_for_timeout(300)
             if place=='room':
                 g.click('[data-go=room]');g.click(f'.kinds button:nth-child({R.randint(1,8)})')
                 if R.random()<.5:g.fill('[name=rw]',str(R.randint(180,520)));g.fill('[name=rd]',str(R.randint(180,520)))
